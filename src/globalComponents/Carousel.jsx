@@ -1,4 +1,5 @@
 import { ChevronLeft, ChevronRight, ArrowRight } from 'lucide-react';
+import { SLIDES } from '../mocks/slidesMock';
 
 /**
  * Composant Carousel Flottant & Bannières
@@ -11,7 +12,7 @@ import { ChevronLeft, ChevronRight, ArrowRight } from 'lucide-react';
  * - Hauteur calibrée pour l'équilibre zéro-scroll
  */
 export default function Carousel({
-  slides = [],
+  slides = SLIDES,
   currentSlide = 0,
   setCurrentSlide,
   handlePrevSlide,

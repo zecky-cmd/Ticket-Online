@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { THEMES } from '../theme/themes';
+import { SLIDES } from '../mocks/slidesMock';
 import { agencyService } from '../services/agencyService';
 import { openModal, closeModal } from '../features/modalSlice';
 import Layout from '../layout/Layout';
@@ -18,7 +19,7 @@ import TicketScreen from './ticket/TicketScreen';
 import SatisfactionScreen from './satisfaction/SatisfactionScreen';
 import AgencyMapScreen from './map/AgencyMapScreen';
 
-export { THEMES };
+export { THEMES, SLIDES };
 
 /**
  * Screen Principal : Portail d'Accueil S2Q (Template Multi-Clients)
@@ -66,7 +67,7 @@ export default function OnlineScreen() {
     }, 200);
   };
 
-  // Chargement des agences depuis l'API
+  // Chargement des agences depuis l'API ou le mock
   useEffect(() => {
     let active = true;
     agencyService

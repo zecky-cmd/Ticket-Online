@@ -1,4 +1,5 @@
 import { Clock, ArrowRight } from 'lucide-react';
+import { SERVICES_MOCK } from '../mocks/servicesMock';
 
 /**
  * Composant ServiceCards (Grille des 3 actions principales)
@@ -10,7 +11,7 @@ import { Clock, ArrowRight } from 'lucide-react';
  */
 export default function ServiceCards({
   theme,
-  services = [],
+  services = SERVICES_MOCK,
   onSelectService,
   title = "Que souhaitez-vous faire ?",
   hint = "Quelques clics suffisent",

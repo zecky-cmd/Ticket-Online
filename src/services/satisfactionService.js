@@ -1,5 +1,11 @@
 import { apiClient } from './api';
-import { API_BASE_URL, SOC_ID, API_SERVICES } from './serveur';
+import { API_BASE_URL, SOC_ID, API_SERVICES, USE_MOCK } from './serveur';
+
+// ── MODE DÉMONSTRATION ──────────────────────────────────────────────────────
+// USE_MOCK (voir src/services/serveur.js) pilote les données de repli ci-dessous :
+// true  → émoticônes, justificatifs et vote simulés localement ;
+// false → appels réels aux endpoints publics (backend requis).
+// ============================================================================
 
 /**
  * Émoticônes de repli (identiques au fallback de la borne) si l'API
@@ -83,12 +89,14 @@ export const satisfactionService = {
    * Route réelle : GET parametre-service/satisfaction/listSatisfaction
    */
   async getSatisfactions() {
-    const response = await apiClient.get(`/${API_SERVICES.parametre}/satisfaction/listSatisfaction`, {
-      params: { lg_socid: SOC_ID, search_value: '', start: 0, length: 100, active_group: true },
-    });
-    const list = response.data?.data || response.data || [];
-    const normalized = (Array.isArray(list) ? list : []).map(normalizeSatisfaction).sort((a, b) => a.order - b.order);
-    if (normalized.length > 0) return normalized;
+    if (!USE_MOCK) {
+      const response = await apiClient.get(`/${API_SERVICES.parametre}/satisfaction/listSatisfaction`, {
+        params: { lg_socid: SOC_ID, search_value: '', start: 0, length: 100, active_group: true },
+      });
+      const list = response.data?.data || response.data || [];
+      const normalized = (Array.isArray(list) ? list : []).map(normalizeSatisfaction).sort((a, b) => a.order - b.order);
+      if (normalized.length > 0) return normalized;
+    }
     return FALLBACK_SATISFACTIONS;
   },
 
@@ -97,12 +105,14 @@ export const satisfactionService = {
    * Route réelle : GET parametre-service/justificatif/listJustificatif
    */
   async getJustificatifs(lgSatisid, satisOrder = 5) {
-    const response = await apiClient.get(`/${API_SERVICES.parametre}/justificatif/listJustificatif`, {
-      params: { lg_socid: SOC_ID, lg_satisid: String(lgSatisid), length: 10000 },
-    });
-    const list = response.data?.data || response.data || [];
-    const normalized = (Array.isArray(list) ? list : []).map(normalizeJustificatif);
-    if (normalized.length > 0) return normalized.sort((a, b) => a.order - b.order);
+    if (!USE_MOCK) {
+      const response = await apiClient.get(`/${API_SERVICES.parametre}/justificatif/listJustificatif`, {
+        params: { lg_socid: SOC_ID, lg_satisid: String(lgSatisid), length: 10000 },
+      });
+      const list = response.data?.data || response.data || [];
+      const normalized = (Array.isArray(list) ? list : []).map(normalizeJustificatif);
+      if (normalized.length > 0) return normalized.sort((a, b) => a.order - b.order);
+    }
     return buildFallbackJustificatifs(satisOrder);
   },
 
@@ -146,12 +156,21 @@ export const satisfactionService = {
     if (ci.tel) body.str_telcli = ci.tel;
     if (ci.email) body.str_emailcli = ci.email;
 
-    const response = await apiClient.post(`/${API_SERVICES.parametre}/satisfaction/saveVote`, body);
-    const data = response.data?.data || response.data;
+    if (!USE_MOCK) {
+      const response = await apiClient.post(`/${API_SERVICES.parametre}/satisfaction/saveVote`, body);
+      const data = response.data?.data || response.data;
+      return {
+        success: true,
+        voteId: data?.lg_satvid || payload.lg_satvid || null,
+        data,
+      };
+    }
+
+    await new Promise((resolve) => setTimeout(resolve, 250));
     return {
       success: true,
-      voteId: data?.lg_satvid || payload.lg_satvid || null,
-      data,
+      voteId: payload.lg_satvid || `VOTE-${Date.now()}`,
+      data: body,
     };
   },
 };
