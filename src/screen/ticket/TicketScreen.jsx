@@ -1,6 +1,6 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { X, ArrowLeft, ArrowRight, Ticket, Loader2 } from 'lucide-react';
+import { X, Ticket, Loader2 } from 'lucide-react';
 import { catalogService } from '../../services/catalogService';
 import { gestionnaireService } from '../../services/gestionnaireService';
 import { ticketService } from '../../services/ticketService';
@@ -9,9 +9,7 @@ import { setSelectedAgency as setReduxAgency } from '../../features/agencySlice'
 
 import TicketSidebarStepper from './components/TicketSidebarStepper';
 import TicketFeedbackBanner from './components/TicketFeedbackBanner';
-import StepAgency from './components/StepAgency';
-import StepService from './components/StepService';
-import StepPrestation from './components/StepPrestation';
+import StepAgencyPrestation from './components/StepAgencyPrestation';
 import StepTimeslot from './components/StepTimeslot';
 import StepCustomerInfo from './components/StepCustomerInfo';
 import TicketReceipt from './components/TicketReceipt';
@@ -51,12 +49,12 @@ function formatShortDay(iso) {
 }
 
 /**
- * Screen / Modal Prise de Ticket S2Q — Layout Strict Conforme Maquette
+ * Screen / Modal Prise de Ticket S2Q — Parcours Optimisé en 3 Étapes
  * 
- * - Sidebar collapsible avec stepper dynamique à gauche
- * - Carte blanche intérieure pour le contenu de l'étape
- * - Zone bleue (Currently Selected ou Erreur) sous la carte
- * - Boutons Back & Next en bas à droite
+ * 1. Opération (Agence + Opérations groupées façon Borne Physique)
+ * 2. Créneau (Date & Heure)
+ * 3. Vos coordonnées (Validation du ticket)
+ * 4. Reçu final
  */
 export default function TicketScreen({
   isOpen,
@@ -72,20 +70,20 @@ export default function TicketScreen({
   // État de réduction de la sidebar gauche
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
 
-  // Navigation (1: Agence, 2: Service, 3: Prestation, 4: Créneau, 5: Vos infos, 6: Reçu)
+  // Navigation (1: Opération, 2: Créneau, 3: Vos infos, 4: Reçu)
   const [currentStep, setCurrentStep] = useState(1);
 
   // 1. Agence
   const [selectedAgencyIdOverride, setSelectedAgencyIdOverride] = useState(/** @type {string | null} */ (null));
   const selectedAgencyId = selectedAgencyIdOverride ?? reduxSelectedAgency?.id ?? null;
 
-  // 2. Catalogue services + prestations
+  // 2. Catalogue services + prestations (chargé automatiquement pour l'agence)
   const [services, setServices] = useState(/** @type {any[]} */ ([]));
   const [servicesLoading, setServicesLoading] = useState(false);
   const [selectedServiceId, setSelectedServiceId] = useState(/** @type {string | null} */ (null));
-
-  // 3. Prestation + Gestionnaire
   const [selectedPrestationId, setSelectedPrestationId] = useState(/** @type {string | null} */ (null));
+
+  // 3. Gestionnaire (si l'opération est de type gestionnaire)
   const [gestionnaires, setGestionnaires] = useState(/** @type {any[]} */ ([]));
   const [gestionnairesLoading, setGestionnairesLoading] = useState(false);
   const [selectedGestionnaireId, setSelectedGestionnaireId] = useState('auto');
@@ -114,58 +112,62 @@ export default function TicketScreen({
   const needsGestionnaire = currentPrestation?.serviceType === 'gestionnaire';
   const currentGestionnaire = gestionnaires.find((g) => g.id === selectedGestionnaireId) || gestionnaires[0] || null;
 
-  // Étapes dynamiques épurées façon maquette (Service, Personal details, etc.)
+  // Étapes épurées en 3 temps
   const steps = useMemo(() => {
     return [
-      { id: 1, key: 'agency', label: 'Agence' },
-      { id: 2, key: 'service', label: 'Service' },
-      { id: 3, key: 'prestation', label: 'Prestation' },
-      { id: 4, key: 'timeslot', label: 'Créneau' },
-      { id: 5, key: 'customer', label: 'Vos informations' },
+      { id: 1, key: 'operation', label: 'Opération' },
+      { id: 2, key: 'timeslot', label: 'Créneau' },
+      { id: 3, key: 'customer', label: 'Vos informations' },
     ];
   }, []);
 
-  // Chargement du catalogue à la validation de l'agence (étape 1 → 2)
-  const handleAgencyValidated = async () => {
-    if (!selectedAgencyId) {
-      setErrorMessage('Veuillez sélectionner une agence avant de poursuivre.');
+  // Chargement automatique des opérations dès qu'une agence est active
+  useEffect(() => {
+    if (!isOpen || !selectedAgencyId) {
+      setServices([]);
       return;
     }
-    setErrorMessage('');
+    let isMounted = true;
     setServicesLoading(true);
-    try {
-      const list = await catalogService.getAgencyPrestations(selectedAgencyId);
-      setServices(list);
-      setSelectedServiceId(null);
-      setSelectedPrestationId(null);
-      setGestionnaires([]);
-      setSelectedGestionnaireId('auto');
-      setCurrentStep(2);
-    } catch (err) {
-      console.error('Erreur de chargement du catalogue :', err);
-      setErrorMessage('Impossible de charger les services de cette agence. Veuillez réessayer.');
-    } finally {
-      setServicesLoading(false);
-    }
-  };
+    setErrorMessage('');
 
-  // Changement de service
-  const handleSelectService = (/** @type {string} */ serviceId) => {
-    setSelectedServiceId(serviceId);
+    catalogService
+      .getAgencyPrestations(selectedAgencyId)
+      .then((list) => {
+        if (isMounted) {
+          setServices(list);
+        }
+      })
+      .catch((err) => {
+        console.error('Erreur chargement opérations :', err);
+        if (isMounted) {
+          setErrorMessage('Impossible de charger les opérations de cette agence.');
+        }
+      })
+      .finally(() => {
+        if (isMounted) setServicesLoading(false);
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [isOpen, selectedAgencyId]);
+
+  // Changement d'agence : réinitialise l'opération
+  const handleSelectAgency = (/** @type {string} */ agencyId) => {
+    setSelectedAgencyIdOverride(agencyId);
+    const ag = agencies.find((a) => String(a.id) === String(agencyId));
+    if (ag) dispatch(setReduxAgency(ag));
+    setSelectedServiceId(null);
     setSelectedPrestationId(null);
-    setSelectedGestionnaireId('auto');
     setGestionnaires([]);
+    setSelectedGestionnaireId('auto');
     setErrorMessage('');
   };
 
   // Chargement des gestionnaires pour une prestation
   const loadGestionnaires = async (/** @type {string} */ prestationId) => {
     if (!selectedAgencyId || !prestationId) return;
-    const prestation = currentService?.prestations?.find((p) => p.id === prestationId);
-    if (!prestation || prestation.serviceType !== 'gestionnaire') {
-      setGestionnaires([]);
-      return;
-    }
     setGestionnairesLoading(true);
     setErrorMessage('');
     try {
@@ -180,12 +182,18 @@ export default function TicketScreen({
     }
   };
 
-  // Changement de prestation
-  const handleSelectPrestation = (/** @type {string} */ id) => {
-    setSelectedPrestationId(id);
-    setSelectedGestionnaireId('auto');
+  // Clic sur une tuile d'opération
+  const handleSelectPrestation = (/** @type {any} */ pres, /** @type {any} */ serviceGroup) => {
+    setSelectedServiceId(serviceGroup.id);
+    setSelectedPrestationId(pres.id);
     setErrorMessage('');
-    loadGestionnaires(id);
+
+    if (pres.serviceType === 'gestionnaire') {
+      loadGestionnaires(pres.id);
+    } else {
+      setGestionnaires([]);
+      setSelectedGestionnaireId('auto');
+    }
   };
 
   // Réinitialisation complète
@@ -211,7 +219,7 @@ export default function TicketScreen({
     }
 
     if (!currentAgency || !currentService || !currentPrestation) {
-      setErrorMessage('Veuillez sélectionner une agence, un service et une opération.');
+      setErrorMessage('Veuillez sélectionner une agence et une opération.');
       return;
     }
 
@@ -264,7 +272,7 @@ export default function TicketScreen({
 
       setCreatedTicket(ticket);
       dispatch(setReduxTicket(ticket));
-      setCurrentStep(6);
+      setCurrentStep(4);
     } catch (error) {
       const err = /** @type {any} */ (error);
       const msg =
@@ -280,25 +288,28 @@ export default function TicketScreen({
 
   // Résumé d'étape pour la zone bleue
   const currentSummary = useMemo(() => {
-    if (currentStep === 4 && selectedDate && selectedTime) {
+    if (currentStep === 1) {
+      if (currentPrestation) {
+        return `${currentPrestation.name} (${currentService?.name || 'Opération'}) — Agence ${currentAgency?.name || ''}`;
+      }
+      if (currentAgency) {
+        return `Agence : ${currentAgency.name} — Choisissez votre opération`;
+      }
+      return null;
+    }
+    if (currentStep === 2 && selectedDate && selectedTime) {
       const endTime = calculateEndTime(selectedTime, 15);
       return `${formatDateLabel(selectedDate)}, ${selectedTime} - ${endTime}`;
     }
-    if (currentStep === 3 && currentPrestation) {
-      return `${currentPrestation.name}${needsGestionnaire && currentGestionnaire ? ` (Conseiller : ${currentGestionnaire.name})` : ''}`;
-    }
-    if (currentStep === 2 && currentService) {
-      return `Service : ${currentService.name}`;
-    }
-    if (currentStep === 1 && currentAgency) {
-      return `Agence : ${currentAgency.name}`;
+    if (currentStep === 3) {
+      return lastName || firstName ? `${lastName} ${firstName} (${phoneNumber || 'Tél'})` : 'Coordonnées de validation';
     }
     return null;
-  }, [currentStep, selectedDate, selectedTime, currentPrestation, currentService, currentAgency, needsGestionnaire, currentGestionnaire]);
+  }, [currentStep, selectedDate, selectedTime, currentPrestation, currentService, currentAgency, lastName, firstName, phoneNumber]);
 
-  // Logique de navigation unifiée (boutons Back et Next)
-  const canGoBack = currentStep > 1 && currentStep <= 5;
-  const isLastStep = currentStep === 5;
+  // Logique de navigation unifiée
+  const canGoBack = currentStep > 1 && currentStep <= 3;
+  const isLastStep = currentStep === 3;
 
   const handleBack = () => {
     setErrorMessage('');
@@ -311,58 +322,42 @@ export default function TicketScreen({
     setErrorMessage('');
 
     if (currentStep === 1) {
-      handleAgencyValidated();
+      if (!selectedAgencyId) {
+        setErrorMessage('Veuillez sélectionner une agence bancaire.');
+        return;
+      }
+      if (!selectedPrestationId) {
+        setErrorMessage('Veuillez choisir votre opération.');
+        return;
+      }
+      setCurrentStep(2);
       return;
     }
 
     if (currentStep === 2) {
-      if (!selectedServiceId) {
-        setErrorMessage('Veuillez sélectionner un service pour continuer.');
-        return;
-      }
-      setCurrentStep(3);
-      loadGestionnaires(selectedPrestationId);
-      return;
-    }
-
-    if (currentStep === 3) {
-      if (!selectedPrestationId) {
-        setErrorMessage('Veuillez sélectionner une prestation pour continuer.');
-        return;
-      }
-      setCurrentStep(4);
-      return;
-    }
-
-    if (currentStep === 4) {
       if (!selectedDate || !selectedTime) {
         setErrorMessage('Veuillez sélectionner une date et un créneau horaire.');
         return;
       }
-      setCurrentStep(5);
+      setCurrentStep(3);
       return;
     }
 
-    if (currentStep === 5) {
+    if (currentStep === 3) {
       handleGenerateTicket(null);
     }
   };
 
   const isNextDisabled = useMemo(() => {
-    if (currentStep === 1) return !selectedAgencyId || servicesLoading;
-    if (currentStep === 2) return !selectedServiceId;
-    if (currentStep === 3) return !selectedPrestationId || (needsGestionnaire && gestionnairesLoading);
-    if (currentStep === 4) return !selectedDate || !selectedTime;
-    if (currentStep === 5) return isSubmitting;
+    if (currentStep === 1) return !selectedAgencyId || !selectedPrestationId || servicesLoading;
+    if (currentStep === 2) return !selectedDate || !selectedTime;
+    if (currentStep === 3) return isSubmitting;
     return false;
   }, [
     currentStep,
     selectedAgencyId,
-    servicesLoading,
-    selectedServiceId,
     selectedPrestationId,
-    needsGestionnaire,
-    gestionnairesLoading,
+    servicesLoading,
     selectedDate,
     selectedTime,
     isSubmitting,
@@ -378,8 +373,8 @@ export default function TicketScreen({
       size="xl"
       className="p-0 overflow-hidden flex flex-col md:flex-row h-[94dvh] sm:h-[90vh] md:min-h-[640px] bg-[#fbfdfc]"
     >
-      {/* ── COLONNE GAUCHE : SIDEBAR STEPPER COLLAPSIBLE (ÉTAPES 1 À 5) ── */}
-      {currentStep <= 5 && (
+      {/* ── COLONNE GAUCHE : SIDEBAR STEPPER COLLAPSIBLE (ÉTAPES 1 À 3) ── */}
+      {currentStep <= 3 && (
         <TicketSidebarStepper
           steps={steps}
           activeStepId={currentStep}
@@ -413,59 +408,30 @@ export default function TicketScreen({
           </button>
         </div>
 
-        {/* ── CARTE BLANCHE INTÉRIEURE (ZONE ENCADRÉE EN ROUGE DANS LA MAQUETTE) ── */}
+        {/* ── CARTE BLANCHE INTÉRIEURE (ZONE ENCADRÉE EN ROUGE) ── */}
         <div className="flex-1 overflow-y-auto overscroll-contain bg-white rounded-2xl border border-slate-200/80 p-4 sm:p-5 shadow-2xs">
-          {/* Étape 1 : Choix Agence */}
+          {/* Étape 1 : Agence & Opération Unifiées (Style Borne) */}
           {currentStep === 1 && (
-            <StepAgency
+            <StepAgencyPrestation
               agencies={agencies}
+              agenciesLoading={agenciesLoading}
               selectedAgencyId={selectedAgencyId}
-              onSelectAgencyId={(id) => {
-                setSelectedAgencyIdOverride(id);
-                const ag = agencies.find((a) => String(a.id) === String(id));
-                if (ag) dispatch(setReduxAgency(ag));
-              }}
-              isLoading={agenciesLoading}
-              onNext={handleAgencyValidated}
-              theme={theme}
-              hideActions={true}
-            />
-          )}
-
-          {/* Étape 2 : Choix Service */}
-          {currentStep === 2 && (
-            <StepService
+              onSelectAgencyId={handleSelectAgency}
               services={services}
-              selectedServiceId={selectedServiceId}
-              onSelectServiceId={handleSelectService}
-              isLoading={servicesLoading}
-              onBack={() => setCurrentStep(1)}
-              onNext={handleNext}
-              theme={theme}
-              hideActions={true}
-            />
-          )}
-
-          {/* Étape 3 : Choix Prestation & Gestionnaire */}
-          {currentStep === 3 && (
-            <StepPrestation
-              prestations={currentService?.prestations || []}
+              servicesLoading={servicesLoading}
               selectedPrestationId={selectedPrestationId}
-              onSelectPrestationId={handleSelectPrestation}
-              serviceName={currentService?.name}
+              onSelectPrestation={handleSelectPrestation}
+              needsGestionnaire={needsGestionnaire}
               gestionnaires={gestionnaires}
+              gestionnairesLoading={gestionnairesLoading}
               selectedGestionnaireId={selectedGestionnaireId}
               onSelectGestionnaireId={(id) => setSelectedGestionnaireId(id)}
-              isLoadingGestionnaires={gestionnairesLoading}
-              onBack={() => setCurrentStep(2)}
-              onNext={handleNext}
               theme={theme}
-              hideActions={true}
             />
           )}
 
-          {/* Étape 4 : Choix Créneau (Nouvelle interface interactive) */}
-          {currentStep === 4 && (
+          {/* Étape 2 : Choix Créneau (Date & Heure) */}
+          {currentStep === 2 && (
             <StepTimeslot
               selectedDate={selectedDate}
               setSelectedDate={(d) => {
@@ -481,8 +447,8 @@ export default function TicketScreen({
             />
           )}
 
-          {/* Étape 5 : Coordonnées Client & Validation */}
-          {currentStep === 5 && (
+          {/* Étape 3 : Coordonnées Client & Validation */}
+          {currentStep === 3 && (
             <StepCustomerInfo
               lastName={lastName}
               setLastName={setLastName}
@@ -507,14 +473,14 @@ export default function TicketScreen({
               }
               isSubmitting={isSubmitting}
               onSubmit={handleGenerateTicket}
-              onBack={() => setCurrentStep(4)}
+              onBack={() => setCurrentStep(2)}
               theme={theme}
               hideActions={true}
             />
           )}
 
-          {/* Étape 6 : Reçu & Confirmation du Ticket */}
-          {currentStep === 6 && (
+          {/* Étape 4 : Reçu & Confirmation du Ticket */}
+          {currentStep === 4 && (
             <TicketReceipt
               ticket={createdTicket}
               theme={theme}
@@ -524,7 +490,7 @@ export default function TicketScreen({
         </div>
 
         {/* ── ZONE BLEUE : BANDEAU FEEDBACK OU ERREUR (SOUS LA CARTE BLANCHE) ── */}
-        {currentStep <= 5 && (
+        {currentStep <= 3 && (
           <div className="pt-2 shrink-0">
             <TicketFeedbackBanner
               errorMessage={errorMessage}
@@ -536,7 +502,7 @@ export default function TicketScreen({
         )}
 
         {/* ── BOUTONS D'ACTION (BACK & NEXT) : ALIGNÉS EN BAS À DROITE ── */}
-        {currentStep <= 5 && (
+        {currentStep <= 3 && (
           <div className="pt-2 flex items-center justify-end gap-2.5 shrink-0">
             {canGoBack && (
               <button

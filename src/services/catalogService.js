@@ -14,7 +14,7 @@ function normalizePrestation(p) {
     id: String(p.lg_presid ?? p.id ?? ''),
     name: p.str_presname || p.name || '',
     description: p.str_presdescription || p.description || '',
-    image: p.urlImage || null,
+    image: p.str_presimageurl || p.urlImage || p.image || null,
     serviceType: resolveType(p.str_prestype ?? p.serviceType),
   };
 }
@@ -24,7 +24,7 @@ function normalizeService(s) {
     id: String(s.lg_serid ?? s.id ?? ''),
     name: s.str_sername || s.name || '',
     description: s.str_serdescription || s.description || '',
-    image: s.urlImage || null,
+    image: s.str_serimageurl || s.urlImage || s.image || null,
     serviceType: resolveType(s.str_prestype ?? s.serviceType),
     prestations: (s.prestations || []).map(normalizePrestation),
   };
