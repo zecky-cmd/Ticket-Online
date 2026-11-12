@@ -49,6 +49,7 @@ export default function StepCustomerInfo({
   hideActions = false,
 }) {
   const primaryColor = theme?.colors?.primary || '#008056';
+  const fieldClass = 'pr-3 min-h-[48px] bg-white';
 
   return (
     <form onSubmit={onSubmit} className="space-y-4 animate-in fade-in-50 duration-200">
@@ -58,7 +59,7 @@ export default function StepCustomerInfo({
         </label>
       </div>
 
-      {/* ─── Question Statut Client : Êtes-vous client de la banque ? ─── */}
+      {/* ─── Question Statut Client : Style d'origine conservé ─── */}
       <div className="p-3.5 sm:p-4 rounded-2xl bg-slate-50 border border-slate-200/90 space-y-2.5">
         <label className="block text-xs font-extrabold text-slate-800">
           Êtes-vous déjà client de la banque ? <span className="text-rose-500">*</span>
@@ -124,7 +125,10 @@ export default function StepCustomerInfo({
 
         {/* Message de bienvenue si Non */}
         {isClient === false && (
-          <div className="pt-1 flex items-center gap-1.5 text-[11px] font-medium animate-in fade-in-50 duration-150" style={{ color: primaryColor }}>
+          <div
+            className="pt-1 flex items-center gap-1.5 text-[11px] font-medium animate-in fade-in-50 duration-150"
+            style={{ color: primaryColor }}
+          >
             <Sparkles className="w-3.5 h-3.5 shrink-0" />
             <span>Bienvenue ! Vos démarches d'ouverture et d'orientation seront facilitées.</span>
           </div>
@@ -138,19 +142,19 @@ export default function StepCustomerInfo({
         )}
       </div>
 
-      {/* ─── Formulaire de coordonnées : Masqué par défaut, affiché dès réponse ─── */}
+      {/* ─── Formulaire de coordonnées : Style épuré validé (Image 2) ─── */}
       {isClient !== null && (
         <div className="space-y-4 animate-in fade-in-50 duration-200">
-          {/* Saisie Nom et Prénoms (deux champs) */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <FormField
               id="last-name-input"
-              label="Nom de famille"
+              label="Nom"
               required
               icon={User}
-              placeholder="ex: Yao"
+              placeholder="Ex: Bamba"
               value={lastName}
               onChange={(e) => setLastName(e.target.value)}
+              className={fieldClass}
             />
 
             <FormField
@@ -158,36 +162,34 @@ export default function StepCustomerInfo({
               label="Prénoms"
               required
               icon={User}
-              placeholder="ex: Koffi Jean"
+              placeholder="Ex: Ali"
               value={firstName}
               onChange={(e) => setFirstName(e.target.value)}
+              className={fieldClass}
             />
-          </div>
 
-          {/* Saisie Téléphone + Email (2 colonnes sur desktop) */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <FormField
               id="phone-number-input"
-              label="Téléphone (réception SMS)"
+              label="Téléphone"
               required
               icon={Phone}
               type="tel"
-              placeholder="07 00 00 00 00"
+              placeholder="Ex: 0101010101"
               value={phoneNumber}
               onChange={(e) => setPhoneNumber(e.target.value)}
-              className="pr-4 min-h-[48px] bg-slate-50"
+              className={fieldClass}
             />
 
             <FormField
               id="email-input"
-              label="Adresse E-mail"
+              label="Email"
               hint="(optionnel)"
               icon={Mail}
               type="email"
-              placeholder="jean.yao@example.com"
+              placeholder="Ex: alibamba@exemple.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="pr-4 min-h-[48px] bg-slate-50"
+              className={fieldClass}
             />
           </div>
 
