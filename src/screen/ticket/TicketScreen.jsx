@@ -83,17 +83,17 @@ export default function TicketScreen({
   const [selectedServiceId, setSelectedServiceId] = useState(/** @type {string | null} */ (null));
   const [selectedPrestationId, setSelectedPrestationId] = useState(/** @type {string | null} */ (null));
 
-  // 3. Gestionnaire (si l'opération est de type gestionnaire)
+  // 3. Gestionnaire (si l'opération est de type gestionnaire) — aucun choix par défaut
   const [gestionnaires, setGestionnaires] = useState(/** @type {any[]} */ ([]));
   const [gestionnairesLoading, setGestionnairesLoading] = useState(false);
-  const [selectedGestionnaireId, setSelectedGestionnaireId] = useState('auto');
+  const [selectedGestionnaireId, setSelectedGestionnaireId] = useState(/** @type {string | null} */ (null));
 
   // 4. Créneau (date + heure)
   const [selectedDate, setSelectedDate] = useState('');
   const [selectedTime, setSelectedTime] = useState('');
 
-  // 5. Coordonnées & Statut Client
-  const [isClient, setIsClient] = useState(false);
+  // 5. Coordonnées & Statut Client (masqué tant que le statut client n'est pas choisi)
+  const [isClient, setIsClient] = useState(/** @type {boolean | null} */ (null));
   const [accountNumber, setAccountNumber] = useState('');
   const [lastName, setLastName] = useState('');
   const [firstName, setFirstName] = useState('');
@@ -110,7 +110,13 @@ export default function TicketScreen({
   const currentService = services.find((s) => s.id === selectedServiceId) || null;
   const currentPrestation = currentService?.prestations?.find((p) => p.id === selectedPrestationId) || null;
   const needsGestionnaire = currentPrestation?.serviceType === 'gestionnaire';
-  const currentGestionnaire = gestionnaires.find((g) => g.id === selectedGestionnaireId) || gestionnaires[0] || null;
+  const currentGestionnaire = useMemo(() => {
+    if (!selectedGestionnaireId) return null;
+    if (selectedGestionnaireId === 'auto') {
+      return { id: 'auto', name: 'Sans préférence', isAuto: true };
+    }
+    return gestionnaires.find((g) => String(g.id) === String(selectedGestionnaireId)) || null;
+  }, [gestionnaires, selectedGestionnaireId]);
 
   // Étapes épurées en 3 temps
   const steps = useMemo(() => {
@@ -161,7 +167,7 @@ export default function TicketScreen({
     setSelectedServiceId(null);
     setSelectedPrestationId(null);
     setGestionnaires([]);
-    setSelectedGestionnaireId('auto');
+    setSelectedGestionnaireId(null);
     setErrorMessage('');
   };
 
@@ -173,7 +179,7 @@ export default function TicketScreen({
     try {
       const list = await gestionnaireService.getGestionnairesWithAuto(selectedAgencyId, prestationId);
       setGestionnaires(list);
-      setSelectedGestionnaireId('auto');
+      setSelectedGestionnaireId(null);
     } catch (err) {
       console.error('Erreur de chargement des gestionnaires :', err);
       setErrorMessage('Impossible de charger la liste des gestionnaires.');
@@ -186,13 +192,13 @@ export default function TicketScreen({
   const handleSelectPrestation = (/** @type {any} */ pres, /** @type {any} */ serviceGroup) => {
     setSelectedServiceId(serviceGroup.id);
     setSelectedPrestationId(pres.id);
+    setSelectedGestionnaireId(null);
     setErrorMessage('');
 
     if (pres.serviceType === 'gestionnaire') {
       loadGestionnaires(pres.id);
     } else {
       setGestionnaires([]);
-      setSelectedGestionnaireId('auto');
     }
   };
 
@@ -204,9 +210,15 @@ export default function TicketScreen({
     setSelectedServiceId(null);
     setSelectedPrestationId(null);
     setGestionnaires([]);
-    setSelectedGestionnaireId('auto');
+    setSelectedGestionnaireId(null);
     setSelectedDate('');
     setSelectedTime('');
+    setIsClient(null);
+    setAccountNumber('');
+    setLastName('');
+    setFirstName('');
+    setPhoneNumber('');
+    setEmail('');
     setCreatedTicket(null);
     setErrorMessage('');
     onClose();
@@ -228,6 +240,16 @@ export default function TicketScreen({
       return;
     }
 
+    if (isClient === null) {
+      setErrorMessage('Veuillez indiquer si vous êtes déjà client de la banque.');
+      return;
+    }
+
+    if (isClient === true && !accountNumber.trim()) {
+      setErrorMessage('En tant que client de la banque, veuillez renseigner votre numéro de compte.');
+      return;
+    }
+
     if (!lastName.trim() || !firstName.trim()) {
       setErrorMessage('Veuillez renseigner votre nom et vos prénoms.');
       return;
@@ -235,11 +257,6 @@ export default function TicketScreen({
 
     if (!phoneNumber.trim()) {
       setErrorMessage('Veuillez renseigner votre numéro de téléphone pour la réception du SMS.');
-      return;
-    }
-
-    if (isClient && !accountNumber.trim()) {
-      setErrorMessage('En tant que client de la banque, veuillez renseigner votre numéro de compte.');
       return;
     }
 
@@ -259,7 +276,7 @@ export default function TicketScreen({
           date: selectedDate,
           time: selectedTime,
         },
-        isClient,
+        isClient: isClient === true,
         accountNumber: isClient ? accountNumber.trim() : '',
         fullName,
         lastName: lastName.trim(),
@@ -330,6 +347,10 @@ export default function TicketScreen({
         setErrorMessage('Veuillez choisir votre opération.');
         return;
       }
+      if (needsGestionnaire && !selectedGestionnaireId) {
+        setErrorMessage('Veuillez sélectionner un conseiller ou opter pour « Sans préférence ».');
+        return;
+      }
       setCurrentStep(2);
       return;
     }
@@ -349,17 +370,33 @@ export default function TicketScreen({
   };
 
   const isNextDisabled = useMemo(() => {
-    if (currentStep === 1) return !selectedAgencyId || !selectedPrestationId || servicesLoading;
+    if (currentStep === 1) {
+      if (!selectedAgencyId || !selectedPrestationId || servicesLoading) return true;
+      if (needsGestionnaire && !selectedGestionnaireId) return true;
+      return false;
+    }
     if (currentStep === 2) return !selectedDate || !selectedTime;
-    if (currentStep === 3) return isSubmitting;
+    if (currentStep === 3) {
+      if (isClient === null) return true;
+      if (!lastName.trim() || !firstName.trim() || !phoneNumber.trim()) return true;
+      if (isClient === true && !accountNumber.trim()) return true;
+      return isSubmitting;
+    }
     return false;
   }, [
     currentStep,
     selectedAgencyId,
     selectedPrestationId,
     servicesLoading,
+    needsGestionnaire,
+    selectedGestionnaireId,
     selectedDate,
     selectedTime,
+    isClient,
+    lastName,
+    firstName,
+    phoneNumber,
+    accountNumber,
     isSubmitting,
   ]);
 

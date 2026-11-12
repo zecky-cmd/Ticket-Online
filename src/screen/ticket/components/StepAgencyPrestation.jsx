@@ -193,7 +193,7 @@ function ServicePrestationsPagedGrid({
 function GestionnairesBorneView({
   gestionnaires = [],
   gestionnairesLoading = false,
-  selectedGestionnaireId = 'auto',
+  selectedGestionnaireId = null,
   onSelectGestionnaireId,
   onBackToPrestations,
   selectedPrestation,
@@ -298,7 +298,7 @@ function GestionnairesBorneView({
 
             <div className="flex-1 grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-2.5">
               {visibleGestionnaires.map((g) => {
-                const isSelected = String(selectedGestionnaireId) === String(g.id);
+                const isSelected = Boolean(selectedGestionnaireId) && String(selectedGestionnaireId) === String(g.id);
 
                 return (
                   <button
@@ -389,7 +389,7 @@ export default function StepAgencyPrestation({
   needsGestionnaire = false,
   gestionnaires = [],
   gestionnairesLoading = false,
-  selectedGestionnaireId = 'auto',
+  selectedGestionnaireId = null,
   onSelectGestionnaireId,
   theme,
 }) {

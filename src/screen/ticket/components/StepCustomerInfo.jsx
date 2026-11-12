@@ -38,7 +38,7 @@ export default function StepCustomerInfo({
   setPhoneNumber,
   email,
   setEmail,
-  isClient,
+  isClient = null,
   setIsClient,
   accountNumber,
   setAccountNumber,
@@ -48,11 +48,13 @@ export default function StepCustomerInfo({
   theme,
   hideActions = false,
 }) {
+  const primaryColor = theme?.colors?.primary || '#008056';
+
   return (
     <form onSubmit={onSubmit} className="space-y-4 animate-in fade-in-50 duration-200">
       <div>
         <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
-          5. Renseignez vos coordonnées
+          3. Renseignez vos coordonnées
         </label>
       </div>
 
@@ -67,12 +69,16 @@ export default function StepCustomerInfo({
             type="button"
             onClick={() => setIsClient(true)}
             className={`min-h-[46px] px-3 py-2 rounded-xl border text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-2 ${
-              isClient
-                ? 'bg-primary-500 border-primary-500 text-white shadow-xs'
+              isClient === true
+                ? 'text-white shadow-xs'
                 : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-100/80'
             }`}
+            style={{
+              backgroundColor: isClient === true ? primaryColor : undefined,
+              borderColor: isClient === true ? primaryColor : undefined,
+            }}
           >
-            {isClient && <Check className="w-3.5 h-3.5 stroke-[3]" />}
+            {isClient === true && <Check className="w-3.5 h-3.5 stroke-[3]" />}
             <span>Oui, je suis client</span>
           </button>
 
@@ -83,18 +89,22 @@ export default function StepCustomerInfo({
               setAccountNumber('');
             }}
             className={`min-h-[46px] px-3 py-2 rounded-xl border text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-2 ${
-              !isClient
-                ? 'bg-primary-500 border-primary-500 text-white shadow-xs'
+              isClient === false
+                ? 'text-white shadow-xs'
                 : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-100/80'
             }`}
+            style={{
+              backgroundColor: isClient === false ? primaryColor : undefined,
+              borderColor: isClient === false ? primaryColor : undefined,
+            }}
           >
-            {!isClient && <Check className="w-3.5 h-3.5 stroke-[3]" />}
+            {isClient === false && <Check className="w-3.5 h-3.5 stroke-[3]" />}
             <span>Non, 1ère visite</span>
           </button>
         </div>
 
         {/* Champ conditionnel : Numéro de compte bancaire si Oui */}
-        {isClient ? (
+        {isClient === true && (
           <div className="pt-2 animate-in fade-in-50 duration-150">
             <FormField
               id="account-number-input"
@@ -110,66 +120,83 @@ export default function StepCustomerInfo({
               Permet au conseiller de préparer votre dossier avant votre arrivée.
             </p>
           </div>
-        ) : (
-          <div className="pt-1 flex items-center gap-1.5 text-[11px] text-primary-500 font-medium">
+        )}
+
+        {/* Message de bienvenue si Non */}
+        {isClient === false && (
+          <div className="pt-1 flex items-center gap-1.5 text-[11px] font-medium animate-in fade-in-50 duration-150" style={{ color: primaryColor }}>
             <Sparkles className="w-3.5 h-3.5 shrink-0" />
             <span>Bienvenue ! Vos démarches d'ouverture et d'orientation seront facilitées.</span>
           </div>
         )}
+
+        {/* Indication si pas encore répondu */}
+        {isClient === null && (
+          <p className="text-[11px] text-slate-400 text-center pt-1">
+            Sélectionnez une option ci-dessus pour afficher le formulaire de coordonnées.
+          </p>
+        )}
       </div>
 
-      {/* Saisie Nom et Prénoms (deux champs) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <FormField
-          id="last-name-input"
-          label="Nom de famille"
-          required
-          icon={User}
-          placeholder="ex: Yao"
-          value={lastName}
-          onChange={(e) => setLastName(e.target.value)}
-        />
+      {/* ─── Formulaire de coordonnées : Masqué par défaut, affiché dès réponse ─── */}
+      {isClient !== null && (
+        <div className="space-y-4 animate-in fade-in-50 duration-200">
+          {/* Saisie Nom et Prénoms (deux champs) */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <FormField
+              id="last-name-input"
+              label="Nom de famille"
+              required
+              icon={User}
+              placeholder="ex: Yao"
+              value={lastName}
+              onChange={(e) => setLastName(e.target.value)}
+            />
 
-        <FormField
-          id="first-name-input"
-          label="Prénoms"
-          required
-          icon={User}
-          placeholder="ex: Koffi Jean"
-          value={firstName}
-          onChange={(e) => setFirstName(e.target.value)}
-        />
-      </div>
+            <FormField
+              id="first-name-input"
+              label="Prénoms"
+              required
+              icon={User}
+              placeholder="ex: Koffi Jean"
+              value={firstName}
+              onChange={(e) => setFirstName(e.target.value)}
+            />
+          </div>
 
-      {/* Saisie Téléphone + Email (2 colonnes sur desktop) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <FormField
-          id="phone-number-input"
-          label="Téléphone (réception SMS)"
-          required
-          icon={Phone}
-          type="tel"
-          placeholder="07 00 00 00 00"
-          value={phoneNumber}
-          onChange={(e) => setPhoneNumber(e.target.value)}
-          className="pr-4 min-h-[48px] bg-slate-50"
-        />
+          {/* Saisie Téléphone + Email (2 colonnes sur desktop) */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <FormField
+              id="phone-number-input"
+              label="Téléphone (réception SMS)"
+              required
+              icon={Phone}
+              type="tel"
+              placeholder="07 00 00 00 00"
+              value={phoneNumber}
+              onChange={(e) => setPhoneNumber(e.target.value)}
+              className="pr-4 min-h-[48px] bg-slate-50"
+            />
 
-        <FormField
-          id="email-input"
-          label="Adresse E-mail"
-          hint="(optionnel)"
-          icon={Mail}
-          type="email"
-          placeholder="jean.yao@example.com"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          className="pr-4 min-h-[48px] bg-slate-50"
-        />
-      </div>
+            <FormField
+              id="email-input"
+              label="Adresse E-mail"
+              hint="(optionnel)"
+              icon={Mail}
+              type="email"
+              placeholder="jean.yao@example.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className="pr-4 min-h-[48px] bg-slate-50"
+            />
+          </div>
 
-      {/* Carte Récapitulative du Rendez-Vous */}
-
+          <p className="text-[11px] text-center text-slate-400 flex items-center justify-center gap-1.5 pt-1">
+            <CheckCircle2 className="w-3.5 h-3.5" style={{ color: primaryColor }} />
+            Votre ticket officiel S2Q sera généré immédiatement et sécurisé par QR Code.
+          </p>
+        </div>
+      )}
 
       {/* Actions */}
       {!hideActions && (
@@ -190,19 +217,15 @@ export default function StepCustomerInfo({
             size="lg"
             variant="primary"
             isLoading={isSubmitting}
-            primaryColor={theme?.colors?.primary || '#008056'}
+            primaryColor={primaryColor}
             iconStart={Ticket}
+            disabled={isClient === null || isSubmitting}
             className="flex-1 min-h-[50px] font-bold text-sm sm:text-base cursor-pointer"
           >
             {isSubmitting ? 'Génération en cours...' : 'Valider et Obtenir le Ticket'}
           </Button>
         </div>
       )}
-
-      <p className="text-[11px] text-center text-slate-400 flex items-center justify-center gap-1.5 pt-1">
-        <CheckCircle2 className="w-3.5 h-3.5 text-primary-500" />
-        Votre ticket officiel S2Q sera généré immédiatement et sécurisé par QR Code.
-      </p>
     </form>
   );
 }
