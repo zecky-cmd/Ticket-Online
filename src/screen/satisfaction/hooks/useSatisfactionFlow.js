@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { useSelector } from 'react-redux';
 import { catalogService } from '../../../services/catalogService';
 import { satisfactionService } from '../../../services/satisfactionService';
 
@@ -24,6 +25,7 @@ export default function useSatisfactionFlow({ isOpen, onClose }) {
   const [submitted, setSubmitted] = useState(false);
   const [secondsLeft, setSecondsLeft] = useState(0);
   const closeRef = useRef(/** @type {(() => void) | null} */ (null));
+  const reduxSelectedAgency = useSelector((state) => /** @type {any} */ (state)?.agency?.selectedAgency);
 
   // ── 1. Contexte (Agence → Service → Prestation) ──────────────────────────
   const [selectedAgencyId, setSelectedAgencyId] = useState(null);
@@ -78,6 +80,20 @@ export default function useSatisfactionFlow({ isOpen, onClose }) {
       active = false;
     };
   }, [isOpen]);
+
+  // Présélection de l'agence si ouverte depuis la carte ou le store Redux
+  useEffect(() => {
+    if (!isOpen) {
+      setSelectedAgencyId(null);
+      setServices([]);
+      setSelectedServiceId(null);
+      setSelectedPrestationId(null);
+      return;
+    }
+    if (reduxSelectedAgency?.id && !selectedAgencyId) {
+      selectAgency(String(reduxSelectedAgency.id));
+    }
+  }, [isOpen, reduxSelectedAgency?.id]);
 
   // Fermeture automatique après soumission : compte à rebours + fermeture différée
   useEffect(() => {

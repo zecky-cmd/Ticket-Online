@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { MapContainer, TileLayer, Marker, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { Map as MapIcon, ArrowRight, Building2 } from 'lucide-react';
+import { Map as MapIcon, Clock, Users, Ticket, Navigation, Star } from 'lucide-react';
 import { getAffluence } from '../../../theme/affluence';
 
 /**
@@ -46,11 +46,27 @@ function MiniMapResize() {
   return null;
 }
 
+/**
+ * Détermine l'heure de fermeture au format minuscule (ex: "18h00" ou "20h00")
+ */
+function formatClosingTime(agency) {
+  if (agency?.openUntil) return agency.openUntil.toLowerCase();
+  if (agency?.hours) {
+    const parts = agency.hours.split(/[-–à]/);
+    if (parts.length > 1) {
+      return parts[parts.length - 1].trim().toLowerCase();
+    }
+  }
+  return '18h00';
+}
+
 export default function HomeMiniMap({
   agencies = [],
   selectedAgency,
   onSelectAgency,
   onOpenMap,
+  onOpenTicket,
+  onOpenSatisfaction,
   primaryColor = '#00865D'
 }) {
   const defaultCenter = [5.3484, -4.0150]; // Abidjan Cocody
@@ -88,7 +104,7 @@ export default function HomeMiniMap({
         <MiniMapResize />
         <MiniMapRecenter center={mapCenter} />
 
-        {/* Marqueurs des agences */}
+        {/* Marqueurs des agences avec détection au survol et au clic */}
         {agencies
           .filter((a) => a.lat != null && a.lng != null)
           .map((agency) => {
@@ -102,48 +118,122 @@ export default function HomeMiniMap({
                 icon={createMiniPin(color, isSelected)}
                 eventHandlers={{
                   click: () => onSelectAgency && onSelectAgency(agency),
+                  mouseover: () => onSelectAgency && onSelectAgency(agency),
                 }}
               />
             );
           })}
       </MapContainer>
 
-      {/* ── Popover Flottant au Centre : Agence Active ── */}
+      {/* ── Fiche Flottante Google Maps en Bas : Agence Active ── */}
       {selectedAgency && (() => {
         const selectedAff = getAffluence(selectedAgency.affluence);
+        const waitTime = selectedAgency.currentWaitTime || (selectedAgency.waitMinutes != null ? `${selectedAgency.waitMinutes} min` : '0 min');
+        const waitingCount = selectedAgency.waitingClients ?? 0;
+        const closingTime = formatClosingTime(selectedAgency);
+        const isOpen = selectedAgency.status !== 'Fermé';
+        const hasCoordinates = selectedAgency.lat != null && selectedAgency.lng != null;
+        const directionsUrl = hasCoordinates
+          ? `https://www.google.com/maps/dir/?api=1&destination=${selectedAgency.lat},${selectedAgency.lng}`
+          : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent((selectedAgency.name || 'BNI') + ' ' + (selectedAgency.commune || ''))}`;
+
         return (
-          <div className="absolute bottom-4 left-4 right-4 sm:left-auto sm:right-auto sm:left-1/2 sm:-translate-x-1/2 z-[1000] pointer-events-auto">
-            <button
-              type="button"
-              onClick={onOpenMap}
-              className="w-full sm:w-auto inline-flex items-center justify-between sm:justify-center gap-3 px-4 py-2.5 bg-white/95 backdrop-blur-md rounded-2xl shadow-xl border border-slate-200 text-left hover:scale-[1.02] transition-transform cursor-pointer"
-            >
+          <div className="absolute bottom-3 left-3 right-3 sm:left-4 sm:right-4 z-[1000] pointer-events-auto animate-in fade-in-50 duration-150">
+            <div className="bg-white/95 backdrop-blur-md rounded-2xl shadow-xl border border-slate-200/90 p-3 sm:p-3.5 flex items-center justify-between gap-3">
+              {/* Informations textuelles compactes en minuscule (style Google Maps) */}
               <div
-                className="w-8 h-8 rounded-full border flex items-center justify-center shrink-0"
-                style={{
-                  backgroundColor: selectedAff.color + '18',
-                  borderColor: selectedAff.color + '40',
-                  color: selectedAff.color,
-                }}
+                onClick={onOpenMap}
+                className="min-w-0 flex-1 cursor-pointer select-none"
+                title="Cliquer pour voir le détail de l'agence"
               >
-                <Building2 className="w-4 h-4" />
-              </div>
-              <div className="min-w-0 pr-2">
-                <p className="text-xs font-bold text-slate-900 truncate">
-                  {selectedAgency.name || 'Agence'}
-                </p>
-                <p className="text-[11px] font-semibold flex items-center gap-1.5" style={{ color: selectedAff.color }}>
-                  <span>{selectedAff.label?.split(' ')[0] || 'Fluide'}</span>
+                {/* Ligne 1 : Nom + pastille affluence */}
+                <div className="flex items-center gap-2">
+                  <h4 className="text-xs sm:text-sm font-extrabold text-slate-900 truncate tracking-tight">
+                    {selectedAgency.name || 'Agence'}
+                  </h4>
+                  <span
+                    className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold lowercase shrink-0 border"
+                    style={{
+                      backgroundColor: selectedAff.color + '15',
+                      color: selectedAff.color,
+                      borderColor: selectedAff.color + '30',
+                    }}
+                  >
+                    <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: selectedAff.color }} />
+                    {selectedAff.label?.toLowerCase() || 'fluide'}
+                  </span>
+                </div>
+
+                {/* Ligne 2 : Statut d'ouverture en vert minuscule */}
+                <div className="mt-0.5 text-[11px] font-semibold text-emerald-700 lowercase flex items-center gap-1.5">
+                  <span>{isOpen ? `ouvert · ferme à ${closingTime}` : 'fermé'}</span>
+                </div>
+
+                {/* Ligne 3 : Temps estimé et personnes en attente */}
+                <div className="mt-0.5 text-[10px] sm:text-[11px] text-slate-500 lowercase flex items-center gap-2 flex-wrap">
+                  <span className="inline-flex items-center gap-1">
+                    <Clock className="w-3 h-3 text-slate-400 shrink-0" />
+                    <span>{waitTime} d'attente</span>
+                  </span>
                   <span className="text-slate-300">•</span>
-                  <span className="text-slate-600">{selectedAgency.currentWaitTime || (selectedAgency.waitMinutes != null ? `${selectedAgency.waitMinutes} min` : '0 min')}</span>
-                </p>
+                  <span className="inline-flex items-center gap-1">
+                    <Users className="w-3 h-3 text-slate-400 shrink-0" />
+                    <span>{waitingCount} {waitingCount > 1 ? 'personnes' : 'personne'} en attente</span>
+                  </span>
+                </div>
               </div>
-              <ArrowRight className="w-4 h-4 text-slate-400 shrink-0" />
-            </button>
+
+              {/* Boutons d'action circulaires */}
+              <div className="flex items-center gap-2 shrink-0">
+                {/* Bouton Itinéraire (Rond bleu ciel style Google Maps) */}
+                <a
+                  href={directionsUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={(e) => e.stopPropagation()}
+                  title="Itinéraire Google Maps"
+                  className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-sky-100 hover:bg-sky-200 text-sky-700 border border-sky-200/90 flex items-center justify-center transition-all hover:scale-105 active:scale-95 shadow-xs cursor-pointer"
+                >
+                  <Navigation className="w-4 h-4 fill-sky-700 text-sky-700" />
+                </a>
+
+                {/* Bouton Avis / Satisfaction (Rond ambre doré) */}
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    if (onOpenSatisfaction) {
+                      onOpenSatisfaction(selectedAgency);
+                    }
+                  }}
+                  title="Donner votre avis (Satisfaction)"
+                  className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-amber-100 hover:bg-amber-200 text-amber-700 border border-amber-200/90 flex items-center justify-center transition-all hover:scale-105 active:scale-95 shadow-xs cursor-pointer"
+                >
+                  <Star className="w-4 h-4 fill-amber-500 text-amber-600" />
+                </button>
+
+                {/* Bouton Prendre un ticket (Rond vert BNI) */}
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    if (onOpenTicket) {
+                      onOpenTicket(selectedAgency);
+                    } else if (onOpenMap) {
+                      onOpenMap();
+                    }
+                  }}
+                  title="Prendre un ticket directement"
+                  className="w-9 h-9 sm:w-10 sm:h-10 rounded-full text-white flex items-center justify-center transition-all hover:scale-105 active:scale-95 shadow-md cursor-pointer"
+                  style={{ backgroundColor: primaryColor }}
+                >
+                  <Ticket className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
           </div>
         );
       })()}
     </div>
   );
 }
-

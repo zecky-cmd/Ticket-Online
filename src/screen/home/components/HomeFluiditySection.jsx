@@ -14,6 +14,8 @@ export default function HomeFluiditySection({
   selectedAgency,
   onSelectAgency,
   onOpenMap,
+  onOpenTicket,
+  onOpenSatisfaction,
   primaryColor = '#00865D'
 }) {
   // Agence par défaut : celle sélectionnée ou première agence
@@ -162,6 +164,8 @@ export default function HomeFluiditySection({
             selectedAgency={activeAgency}
             onSelectAgency={onSelectAgency}
             onOpenMap={onOpenMap}
+            onOpenTicket={onOpenTicket}
+            onOpenSatisfaction={onOpenSatisfaction}
             primaryColor={primaryColor}
           />
         </div>

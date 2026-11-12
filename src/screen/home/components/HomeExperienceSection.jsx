@@ -67,27 +67,7 @@ export default function HomeExperienceSection({
         </button>
 
         {/* ── Bloc 3 : Notifications ── */}
-        <button
-          type="button"
-          onClick={() => alert("Les notifications par SMS / WhatsApp sont activées dès la confirmation de votre ticket.")}
-          className="lg:col-span-3 bg-white rounded-2xl sm:rounded-3xl p-5 shadow-sm hover:shadow-md border border-slate-200/80 flex items-center gap-4 text-left transition-all duration-200 hover:scale-[1.01] active:scale-[0.99] cursor-pointer group"
-        >
-          <div
-            className="w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105"
-            style={{ backgroundColor: '#E5F5EF', color: primaryColor }}
-          >
-            <Bell className="w-5 h-5 sm:w-6 sm:h-6" />
-          </div>
-          <div className="min-w-0 flex-1">
-            <p className="text-sm sm:text-base font-bold text-slate-900 group-hover:text-emerald-800 transition-colors">
-              Notifications
-            </p>
-            <p className="text-xs text-slate-500 flex items-center gap-1.5 mt-0.5">
-              <span>Restez informé en temps réel</span>
-              <ArrowRight className="w-3.5 h-3.5 text-slate-400 group-hover:translate-x-1 transition-transform" />
-            </p>
-          </div>
-        </button>
+
 
         {/* ── Bloc 4 : Encart Promotionnel ── */}
         <div

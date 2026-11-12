@@ -4,6 +4,7 @@ import { THEMES } from '../theme/themes';
 import { SLIDES } from '../mocks/slidesMock';
 import { agencyService } from '../services/agencyService';
 import { openModal, closeModal } from '../features/modalSlice';
+import { setSelectedAgency as setReduxSelectedAgency } from '../features/agencySlice';
 import Layout from '../layout/Layout';
 import Container from '../layout/Container';
 
@@ -67,6 +68,22 @@ export default function OnlineScreen() {
     }, 200);
   };
 
+  const handleOpenTicketForAgency = (/** @type {any} */ agency) => {
+    if (agency) {
+      setSelectedAgency(agency);
+      dispatch(setReduxSelectedAgency(agency));
+    }
+    handleOpenModal('ticket');
+  };
+
+  const handleOpenSatisfactionForAgency = (/** @type {any} */ agency) => {
+    if (agency) {
+      setSelectedAgency(agency);
+      dispatch(setReduxSelectedAgency(agency));
+    }
+    handleOpenModal('satisfaction');
+  };
+
   // Chargement des agences depuis l'API ou le mock
   useEffect(() => {
     let active = true;
@@ -118,6 +135,8 @@ export default function OnlineScreen() {
             selectedAgency={selectedAgency}
             onSelectAgency={setSelectedAgency}
             onOpenMap={() => handleOpenModal('map')}
+            onOpenTicket={handleOpenTicketForAgency}
+            onOpenSatisfaction={handleOpenSatisfactionForAgency}
             primaryColor={primaryColor}
           />
 
