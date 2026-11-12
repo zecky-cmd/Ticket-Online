@@ -1,13 +1,14 @@
 /**
- * ⚠️ MODE DÉMONSTRATION — le backend n'est pas disponible.
+ * ⚠️ BASCULE MOCK / API RÉELLE
  *
  * true  → tous les services retournent des données mock locales
  *         (aucun appel réseau ; sources dans src/mocks/).
  * false → appels réels vers l'API (backend requis).
  *
- * À repasser sur false dès que le backend est de nouveau joignable.
+ * Les mocks sont conservés dans src/mocks/ pour travailler hors ligne :
+ * repasser sur true suffit quand le backend n'est pas joignable.
  */
-export const USE_MOCK = true;
+export const USE_MOCK = false;
 
 /** Simule la latence réseau des appels mock (ms). */
 export const MOCK_DELAY = (ms = 300) => new Promise((resolve) => setTimeout(resolve, ms));
