@@ -62,7 +62,7 @@ export default function HomeFluiditySection({
                 }}
               >
                 <span className="w-2 h-2 rounded-full" style={{ backgroundColor: aff.color }} />
-                {aff.label?.split(' ')[0] || 'Fluide'}
+                {aff.label || 'Fluide'}
               </span>
             </div>
 

@@ -9,7 +9,7 @@
 export const AFFLUENCE = {
   fluide: {
     key: 'fluide',
-    label: 'Fluide (≤ 10 min)',
+    label: 'Fluide',
     shortLabel: 'Fluides',
     color: '#008056',
     bg: 'bg-emerald-50',
@@ -18,7 +18,7 @@ export const AFFLUENCE = {
   },
   moyenne: {
     key: 'moyenne',
-    label: 'Moyenne (11 à 25 min)',
+    label: 'Moyenne',
     shortLabel: 'Moyennes',
     color: '#f59e0b',
     bg: 'bg-amber-50',
@@ -27,7 +27,7 @@ export const AFFLUENCE = {
   },
   forte: {
     key: 'forte',
-    label: 'Forte (> 25 min)',
+    label: 'Forte',
     shortLabel: 'Fortes',
     color: '#ef4444',
     bg: 'bg-rose-50',

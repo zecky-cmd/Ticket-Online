@@ -121,9 +121,14 @@ export default function useSatisfactionFlow({ isOpen, onClose }) {
     setSelectedPrestationId(null);
   };
 
-  /** Sélectionne la prestation */
-  const selectPrestation = (/** @type {string} */ id) => {
-    setSelectedPrestationId(id);
+  /** Sélectionne la prestation et son service */
+  const selectPrestation = (/** @type {any} */ pres, /** @type {any} */ serviceGroup) => {
+    const pId = pres && typeof pres === 'object' ? pres.id : pres;
+    const sId = serviceGroup && typeof serviceGroup === 'object' ? serviceGroup.id : serviceGroup;
+    setSelectedPrestationId(pId);
+    if (sId) {
+      setSelectedServiceId(sId);
+    }
   };
 
   /**

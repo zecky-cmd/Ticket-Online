@@ -11,7 +11,7 @@ import TicketFeedbackBanner from '../ticket/components/TicketFeedbackBanner';
 import Modal from '../../globalComponents/ui/Modal';
 
 const STEPS = [
-  { id: 1, label: 'Contexte' },
+  { id: 1, label: 'Opération' },
   { id: 2, label: 'Votre avis' },
   { id: 3, label: 'Recommandation' },
   { id: 4, label: 'Vos coordonnées' },
@@ -47,7 +47,11 @@ export default function SatisfactionScreen({
     if (step === 1 && context.selectedAgencyId) {
       const ag = agencies.find((a) => String(a.id) === String(context.selectedAgencyId));
       const s = context.services.find((ser) => ser.id === context.selectedServiceId);
-      return ag ? `${ag.name}${s ? ` • ${s.name}` : ''}` : null;
+      const p = s?.prestations?.find((pres) => pres.id === context.selectedPrestationId);
+      if (p) {
+        return `${p.name} (${s?.name || 'Opération'}) — Agence ${ag?.name || ''}`;
+      }
+      return ag ? `Agence : ${ag.name} — Choisissez votre opération` : null;
     }
     if (step === 2 && rating.selectedSatis) {
       const satisName = rating.selectedSatis.label || rating.selectedSatis.name || 'Avis enregistré';
@@ -144,9 +148,8 @@ export default function SatisfactionScreen({
                   services={context.services}
                   servicesLoading={context.servicesLoading}
                   selectedServiceId={context.selectedServiceId}
-                  onSelectServiceId={actions.selectService}
                   selectedPrestationId={context.selectedPrestationId}
-                  onSelectPrestationId={actions.selectPrestation}
+                  onSelectPrestation={actions.selectPrestation}
                   onNext={handleNext}
                   theme={theme}
                   hideActions={true}
