@@ -12,18 +12,11 @@ const NAV_ITEMS = [
   { id: 'agences', label: 'Agences', type: 'modal', value: 'map' },
   { id: 'tickets', label: 'Tickets', type: 'modal', value: 'ticket' },
   { id: 'avis', label: 'Avis', type: 'modal', value: 'satisfaction' },
-  {
-    id: 'faq',
-    label: 'FAQ',
-    type: 'info',
-    message:
-      "Besoin d'aide ? Contactez notre assistance téléphonique ou adressez-vous directement à votre agence.",
-  },
 ];
 
 // Style unique des boutons du menu central
 const NAV_BUTTON_CLASS =
-  'px-3 py-1.5 rounded-full text-white/90 hover:text-white hover:bg-white/10 text-xs font-semibold transition-colors cursor-pointer';
+  'px-4 py-2 rounded-full text-white/95 hover:text-white hover:bg-white/15 text-sm font-bold tracking-tight transition-all cursor-pointer';
 
 /**
  * Composant Header — Template Synapse S2Q
@@ -52,7 +45,7 @@ export default function Header({ theme }) {
         <HeaderBrand />
 
         {/* ── Menu Central (Desktop uniquement) ── */}
-        <nav className="hidden md:flex items-center gap-1.5 lg:gap-2" aria-label="Navigation principale">
+        <nav className="hidden md:flex items-center gap-2 lg:gap-3" aria-label="Navigation principale">
           {NAV_ITEMS.map((item) => (
             <button
               key={item.id}

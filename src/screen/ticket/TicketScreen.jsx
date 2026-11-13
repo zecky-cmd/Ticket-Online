@@ -413,6 +413,7 @@ export default function TicketScreen({
       {/* ── COLONNE GAUCHE : SIDEBAR STEPPER COLLAPSIBLE (ÉTAPES 1 À 3) ── */}
       {currentStep <= 3 && (
         <TicketSidebarStepper
+          title="Ticket"
           steps={steps}
           activeStepId={currentStep}
           isCollapsed={isSidebarCollapsed}
@@ -526,14 +527,12 @@ export default function TicketScreen({
           )}
         </div>
 
-        {/* ── ZONE BLEUE : BANDEAU FEEDBACK OU ERREUR (SOUS LA CARTE BLANCHE) ── */}
-        {currentStep <= 3 && (
+        {/* ── BANDEAU ERREUR (S'AFFICHE UNIQUEMENT EN CAS D'ERREUR) ── */}
+        {currentStep <= 3 && errorMessage && (
           <div className="pt-2 shrink-0">
             <TicketFeedbackBanner
               errorMessage={errorMessage}
               onClearError={() => setErrorMessage('')}
-              summary={currentSummary}
-              summaryTitle="Currently Selected:"
             />
           </div>
         )}

@@ -104,6 +104,7 @@ export default function SatisfactionScreen({
       {/* ── COLONNE GAUCHE : SIDEBAR STEPPER (MASQUÉE SUR L'ÉCRAN DE SUCCÈS) ── */}
       {!submitted && (
         <TicketSidebarStepper
+          title="Satisfaction"
           steps={STEPS}
           activeStepId={step}
           isCollapsed={isSidebarCollapsed}
@@ -134,7 +135,11 @@ export default function SatisfactionScreen({
         </div>
 
         {/* ── CARTE BLANCHE INTÉRIEURE ── */}
-        <div className="flex-1 overflow-y-auto overscroll-contain bg-white rounded-2xl border border-slate-200/80 p-4 sm:p-5 shadow-2xs">
+        <div
+          className={`flex-1 ${
+            step >= 2 ? 'overflow-hidden p-3 sm:p-5' : 'overflow-y-auto p-4 sm:p-5'
+          } overscroll-contain bg-white rounded-2xl border border-slate-200/80 shadow-2xs flex flex-col`}
+        >
           {submitted ? (
             <SatisfactionSuccess theme={theme} secondsLeft={secondsLeft} onClose={actions.close} />
           ) : (
@@ -201,14 +206,12 @@ export default function SatisfactionScreen({
           )}
         </div>
 
-        {/* ── ZONE BLEUE : BANDEAU FEEDBACK OU ERREUR (SOUS LA CARTE BLANCHE) ── */}
-        {!submitted && (
+        {/* ── BANDEAU ERREUR (S'AFFICHE UNIQUEMENT EN CAS D'ERREUR) ── */}
+        {!submitted && survey.errorMessage && (
           <div className="pt-2 shrink-0">
             <TicketFeedbackBanner
               errorMessage={survey.errorMessage}
               onClearError={() => actions.setErrorMessage?.('')}
-              summary={currentSummary}
-              summaryTitle="Votre sélection actuelle :"
             />
           </div>
         )}

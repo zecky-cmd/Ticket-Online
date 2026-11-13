@@ -18,6 +18,7 @@ import { Check, ChevronLeft, ChevronRight, HelpCircle } from 'lucide-react';
  * @param {string} [props.className='']
  */
 export default function TicketSidebarStepper({
+  title = 'Ticket',
   steps = [],
   activeStepId,
   onStepClick,
@@ -81,7 +82,7 @@ export default function TicketSidebarStepper({
                 <span className="w-2.5 h-2.5 rounded-full bg-emerald-600" />
               </div>
               <div className="truncate">
-                <p className="font-black text-base tracking-tight text-slate-900 truncate">S2Q Pass</p>
+                <p className="font-black text-base tracking-tight text-slate-900 truncate">{title}</p>
               </div>
             </div>
           )}

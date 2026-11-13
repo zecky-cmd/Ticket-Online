@@ -22,7 +22,7 @@ export default function TicketFeedbackBanner({
   summaryIcon: SummaryIcon = Clock,
   className = '',
 }) {
-  // Cas 1 : Alerte d'erreur bloquante
+  // S'affiche UNIQUEMENT lorsqu'il y a une erreur à afficher
   if (errorMessage) {
     return (
       <div
@@ -51,22 +51,6 @@ export default function TicketFeedbackBanner({
     );
   }
 
-  // Cas 2 : Récapitulatif sélection active (exactement conforme à la maquette)
-  if (summary) {
-    return (
-      <div
-        className={`w-full rounded-xl p-2.5 sm:p-3 bg-gradient-to-r from-emerald-50/90 via-teal-50/50 to-emerald-50/30 border border-emerald-200/60 text-slate-800 text-xs flex flex-col justify-center shadow-2xs animate-in fade-in-50 duration-200 ${className}`}
-      >
-        <span className="text-[10px] font-medium text-slate-500 tracking-tight">
-          {summaryTitle}
-        </span>
-        <div className="flex items-center gap-2 mt-0.5 text-slate-900 font-bold">
-          <SummaryIcon className="w-3.5 h-3.5 text-slate-700 shrink-0" />
-          <span className="truncate">{summary}</span>
-        </div>
-      </div>
-    );
-  }
-
+  // Aucun bandeau récapitulatif en mode normal
   return null;
 }
