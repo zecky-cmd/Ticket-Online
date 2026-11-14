@@ -1,7 +1,6 @@
-import { MessageSquareHeart, Ticket, Bell, Clock, ArrowRight } from 'lucide-react';
+import { Clock, ArrowRight } from 'lucide-react';
 
 /**
- * Section "L'expérience Synapse, c'est aussi..."
  *
  * 3 Cartes de raccourcis indépendantes + 1 Encart promotionnel
  * Chaque élément est strictement indépendant, avec coins très arrondis et ombre douce.
@@ -9,7 +8,7 @@ import { MessageSquareHeart, Ticket, Bell, Clock, ArrowRight } from 'lucide-reac
 export default function HomeExperienceSection({
   onOpenSatisfaction,
   onOpenTicket,
-  primaryColor = '#00865D'
+  primaryColor = '#00865D',
 }) {
   return (
     <section className="mt-10 sm:mt-14 pb-8 sm:pb-14">
@@ -26,11 +25,8 @@ export default function HomeExperienceSection({
           onClick={onOpenSatisfaction}
           className="lg:col-span-3 bg-white rounded-2xl sm:rounded-3xl p-5 shadow-sm hover:shadow-md border border-slate-200/80 flex items-center gap-4 text-left transition-all duration-200 hover:scale-[1.01] active:scale-[0.99] cursor-pointer group"
         >
-          <div
-            className="w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105"
-            style={{ backgroundColor: '#E5F5EF', color: primaryColor }}
-          >
-            <MessageSquareHeart className="w-5 h-5 sm:w-6 sm:h-6" />
+          <div className="shrink-0 transition-transform duration-200 group-hover:scale-110">
+            <img src="/satisfaction.png" alt="Satisfaction" className="w-14 h-14 sm:w-16 sm:h-16 object-contain drop-shadow-sm" />
           </div>
           <div className="min-w-0 flex-1">
             <p className="text-sm sm:text-base font-bold text-slate-900 group-hover:text-emerald-800 transition-colors">
@@ -49,11 +45,8 @@ export default function HomeExperienceSection({
           onClick={onOpenTicket}
           className="lg:col-span-3 bg-white rounded-2xl sm:rounded-3xl p-5 shadow-sm hover:shadow-md border border-slate-200/80 flex items-center gap-4 text-left transition-all duration-200 hover:scale-[1.01] active:scale-[0.99] cursor-pointer group"
         >
-          <div
-            className="w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105"
-            style={{ backgroundColor: '#E5F5EF', color: primaryColor }}
-          >
-            <Ticket className="w-5 h-5 sm:w-6 sm:h-6" />
+          <div className="shrink-0 transition-transform duration-200 group-hover:scale-110">
+            <img src="/ticket.png" alt="Ticket" className="w-14 h-14 sm:w-16 sm:h-16 object-contain drop-shadow-sm" />
           </div>
           <div className="min-w-0 flex-1">
             <p className="text-sm sm:text-base font-bold text-slate-900 group-hover:text-emerald-800 transition-colors">

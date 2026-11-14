@@ -1,4 +1,4 @@
-import { ArrowRight, Play, Ticket } from 'lucide-react';
+import { ArrowRight, Play } from 'lucide-react';
 
 /**
  * Hero Banner Immersive — Conforme au découpage de la maquette
@@ -59,9 +59,7 @@ export default function HomeHero({ onOpenTicket, primaryColor = '#00865D' }) {
             className="inline-flex items-center justify-center gap-2.5 px-6 sm:px-7 py-3.5 sm:py-4 rounded-full text-white font-bold text-sm sm:text-base shadow-xl shadow-emerald-950/20 hover:shadow-2xl transition-all duration-200 hover:scale-[1.02] active:scale-[0.98] cursor-pointer"
             style={{ backgroundColor: primaryColor }}
           >
-            <span className="p-1 rounded-md bg-white/20">
-              <Ticket className="w-4 h-4 sm:w-5 sm:h-5" />
-            </span>
+            <img src="/ticket.png" alt="Ticket" className="w-7 h-7 sm:w-8 sm:h-8 object-contain drop-shadow-sm" />
             <span>Prendre un ticket en ligne</span>
             <ArrowRight className="w-4 h-4 sm:w-5 sm:h-5 ml-0.5" />
           </button>

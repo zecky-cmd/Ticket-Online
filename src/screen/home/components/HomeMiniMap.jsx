@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { MapContainer, TileLayer, Marker, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { Map as MapIcon, Clock, Users, Ticket, Navigation, Star } from 'lucide-react';
+import { Map as MapIcon, Clock, Users, Navigation } from 'lucide-react';
 import { getAffluence } from '../../../theme/affluence';
 
 /**
@@ -209,7 +209,7 @@ export default function HomeMiniMap({
                   title="Donner votre avis (Satisfaction)"
                   className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-amber-100 hover:bg-amber-200 text-amber-700 border border-amber-200/90 flex items-center justify-center transition-all hover:scale-105 active:scale-95 shadow-xs cursor-pointer"
                 >
-                  <Star className="w-4 h-4 fill-amber-500 text-amber-600" />
+                  <img src="/satisfaction.png" alt="Satisfaction" className="w-5 h-5 object-contain" />
                 </button>
 
                 {/* Bouton Prendre un ticket (Rond vert BNI) */}
@@ -227,7 +227,7 @@ export default function HomeMiniMap({
                   className="w-9 h-9 sm:w-10 sm:h-10 rounded-full text-white flex items-center justify-center transition-all hover:scale-105 active:scale-95 shadow-md cursor-pointer"
                   style={{ backgroundColor: primaryColor }}
                 >
-                  <Ticket className="w-4 h-4" />
+                  <img src="/ticket.png" alt="Ticket" className="w-5 h-5 object-contain" />
                 </button>
               </div>
             </div>

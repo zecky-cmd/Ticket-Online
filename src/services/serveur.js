@@ -8,7 +8,7 @@
  * Les mocks sont conservés dans src/mocks/ pour travailler hors ligne :
  * repasser sur true suffit quand le backend n'est pas joignable.
  */
-export const USE_MOCK = false;
+export const USE_MOCK = true;
 
 /** Simule la latence réseau des appels mock (ms). */
 export const MOCK_DELAY = (ms = 300) => new Promise((resolve) => setTimeout(resolve, ms));

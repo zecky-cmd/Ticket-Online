@@ -1,4 +1,4 @@
-import { MapPin, Phone, Clock, X, RotateCcw, Compass, Ticket, Navigation } from 'lucide-react';
+import { MapPin, Phone, Clock, X, RotateCcw, Compass, Navigation } from 'lucide-react';
 import Button from '../../../globalComponents/ui/Button';
 import Link from '../../../globalComponents/ui/Link';
 import { SITE_CONFIG } from '../../../config/siteConfig';
@@ -81,7 +81,7 @@ export default function AgencyFloatingCard({ agency, theme, onClose, onReset, on
           variant="primary"
           size="sm"
           primaryColor={theme?.colors?.primary}
-          iconStart={Ticket}
+          iconStart={<img src="/ticket.png" alt="Ticket" className="w-5 h-5 object-contain" />}
           onClick={() => onTakeTicket(agency)}
           className="w-full min-h-[44px] font-bold text-xs"
         >

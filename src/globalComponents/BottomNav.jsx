@@ -1,4 +1,4 @@
-import { Home, MapPin, Star, Ticket, MoreHorizontal } from 'lucide-react';
+import { Home, MapPin, MoreHorizontal } from 'lucide-react';
 
 /**
  * Bottom Navigation Bar — Mobile First (Fidèle à la maquette)
@@ -36,7 +36,7 @@ export default function BottomNav({
     {
       id: 'avis',
       label: 'Avis',
-      icon: Star,
+      image: '/satisfaction.png',
       onClick: () => {
         if (onTabChange) onTabChange('avis');
         if (onOpenSatisfaction) onOpenSatisfaction();
@@ -45,7 +45,7 @@ export default function BottomNav({
     {
       id: 'tickets',
       label: 'Tickets',
-      icon: Ticket,
+      image: '/ticket.png',
       onClick: () => {
         if (onTabChange) onTabChange('tickets');
         if (onOpenTicket) onOpenTicket();
@@ -74,12 +74,20 @@ export default function BottomNav({
             onClick={tab.onClick}
             className="flex-1 flex flex-col items-center justify-center py-1 px-1 transition-colors cursor-pointer"
           >
-            <Icon
-              className="w-5 h-5 transition-transform active:scale-90"
-              style={{
-                color: isActive ? primaryColor : '#94A3B8',
-              }}
-            />
+            {tab.image ? (
+              <img
+                src={tab.image}
+                alt={tab.label}
+                className="w-6 h-6 object-contain transition-transform active:scale-90"
+              />
+            ) : (
+              <Icon
+                className="w-5 h-5 transition-transform active:scale-90"
+                style={{
+                  color: isActive ? primaryColor : '#94A3B8',
+                }}
+              />
+            )}
             <span
               className="text-[10px] font-bold mt-1 tracking-tight"
               style={{

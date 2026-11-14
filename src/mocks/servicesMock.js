@@ -1,4 +1,4 @@
-import { Ticket, MessageSquareQuote, MapPin } from 'lucide-react';
+import { MessageSquareQuote, MapPin } from 'lucide-react';
 
 /**
  * Cartes d'actions rapides (alignées fidèlement sur la maquette)
@@ -8,7 +8,7 @@ export const SERVICES_MOCK = [
     id: 'ticket',
     title: 'Ticket en ligne',
     description: 'Préparez votre passage',
-    icon: Ticket,
+    image: '/ticket.png',
     iconBgType: 'primary', // fond vert primary
   },
   {
