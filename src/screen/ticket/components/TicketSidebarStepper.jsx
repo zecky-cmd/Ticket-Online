@@ -107,7 +107,6 @@ export default function TicketSidebarStepper({
             {steps.map((step, index) => {
               const isCompleted = index < activeIndex;
               const isActive = index === activeIndex;
-              const isFuture = index > activeIndex;
               const isClickable = isCompleted && Boolean(onStepClick);
               const isLast = index === steps.length - 1;
 

@@ -59,6 +59,25 @@ export default function useSatisfactionFlow({ isOpen, onClose }) {
   const currentPrestation =
     currentService?.prestations?.find((p) => p.id === selectedPrestationId) || null;
 
+  /** Sélectionne l'agence et charge ses services */
+  const selectAgency = async (/** @type {string} */ id) => {
+    setSelectedAgencyId(id);
+    setSelectedServiceId(null);
+    setSelectedPrestationId(null);
+    setServices([]);
+    setServicesLoading(true);
+    setErrorMessage('');
+    try {
+      const list = await catalogService.getAgencyPrestations(id);
+      setServices(list);
+    } catch (err) {
+      console.error('Chargement des services échoué.', err);
+      setErrorMessage('Impossible de charger les services de cette agence.');
+    } finally {
+      setServicesLoading(false);
+    }
+  };
+
   // ── Effets ───────────────────────────────────────────────────────────────
 
   // Chargement des émoticônes à l'ouverture de la modale
@@ -82,18 +101,16 @@ export default function useSatisfactionFlow({ isOpen, onClose }) {
   }, [isOpen]);
 
   // Présélection de l'agence si ouverte depuis la carte ou le store Redux
-  useEffect(() => {
-    if (!isOpen) {
-      setSelectedAgencyId(null);
-      setServices([]);
-      setSelectedServiceId(null);
-      setSelectedPrestationId(null);
-      return;
-    }
-    if (reduxSelectedAgency?.id && !selectedAgencyId) {
-      selectAgency(String(reduxSelectedAgency.id));
-    }
-  }, [isOpen, reduxSelectedAgency?.id]);
+  // (ajustement pendant le rendu : déclenche selectAgency une seule fois)
+  const preselectKey =
+    isOpen && reduxSelectedAgency?.id && !selectedAgencyId ? String(reduxSelectedAgency.id) : null;
+  const [lastPreselectKey, setLastPreselectKey] = useState(/** @type {string | null} */ (null));
+  if (preselectKey && lastPreselectKey !== preselectKey) {
+    setLastPreselectKey(preselectKey);
+    selectAgency(preselectKey);
+  } else if (!preselectKey && lastPreselectKey !== null) {
+    setLastPreselectKey(null);
+  }
 
   // Fermeture automatique après soumission : compte à rebours + fermeture différée
   useEffect(() => {
@@ -111,25 +128,6 @@ export default function useSatisfactionFlow({ isOpen, onClose }) {
   }, [submitted]);
 
   // ── Actions ──────────────────────────────────────────────────────────────
-
-  /** Sélectionne l'agence et charge ses services */
-  const selectAgency = async (/** @type {string} */ id) => {
-    setSelectedAgencyId(id);
-    setSelectedServiceId(null);
-    setSelectedPrestationId(null);
-    setServices([]);
-    setServicesLoading(true);
-    setErrorMessage('');
-    try {
-      const list = await catalogService.getAgencyPrestations(id);
-      setServices(list);
-    } catch (err) {
-      console.error('Chargement des services échoué.', err);
-      setErrorMessage('Impossible de charger les services de cette agence.');
-    } finally {
-      setServicesLoading(false);
-    }
-  };
 
   /** Sélectionne un service et réinitialise la prestation */
   const selectService = (/** @type {string} */ id) => {

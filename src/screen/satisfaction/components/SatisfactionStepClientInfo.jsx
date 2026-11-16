@@ -1,5 +1,5 @@
-import { User, Phone, Mail, ArrowLeft, Send, SkipForward, ShieldCheck } from 'lucide-react';
-import Button from '../../../globalComponents/ui/Button';
+import { User, Phone, Mail, Send, ShieldCheck } from 'lucide-react';
+import StepActions from '../../../globalComponents/ui/StepActions';
 import FormField from '../../../globalComponents/ui/FormField';
 
 /**
@@ -89,45 +89,16 @@ export default function SatisfactionStepClientInfo({
 
       {/* Actions de secours (si non gérées par le footer parent) */}
       {!hideActions && (
-        <div className="flex items-center gap-3 pt-4 w-full max-w-xl mx-auto shrink-0 flex-wrap sm:flex-nowrap">
-          <Button
-            type="button"
-            size="md"
-            variant="secondary"
-            iconStart={ArrowLeft}
-            onClick={onBack}
-            disabled={isSubmitting}
-            className="font-bold text-xs cursor-pointer px-4"
-          >
-            Retour
-          </Button>
-
-          <div className="flex items-center gap-2 ml-auto">
-            <Button
-              type="button"
-              size="md"
-              variant="secondary"
-              iconStart={SkipForward}
-              onClick={() => onFinish(false)}
-              disabled={isSubmitting}
-              className="font-bold text-xs cursor-pointer px-4"
-            >
-              Passer et terminer
-            </Button>
-            <Button
-              type="button"
-              size="md"
-              variant="primary"
-              primaryColor={theme?.colors?.primary || '#008056'}
-              iconEnd={Send}
-              onClick={() => onFinish(true)}
-              disabled={isSubmitting}
-              className="font-bold text-xs cursor-pointer px-6"
-            >
-              {isSubmitting ? 'Envoi…' : 'Valider mon avis'}
-            </Button>
-          </div>
-        </div>
+        <StepActions
+          onBack={onBack}
+          onSkip={() => onFinish(false)}
+          skipLabel="Passer et terminer"
+          onNext={() => onFinish(true)}
+          nextLabel="Valider mon avis"
+          nextIcon={Send}
+          isLoading={isSubmitting}
+          primaryColor={theme?.colors?.primary || '#008056'}
+        />
       )}
     </div>
   );

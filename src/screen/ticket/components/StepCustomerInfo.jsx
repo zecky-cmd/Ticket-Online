@@ -1,5 +1,6 @@
-import { User, Phone, Mail, CreditCard, Ticket, ArrowLeft, CheckCircle2, Check, Sparkles } from 'lucide-react';
-import Button from '../../../globalComponents/ui/Button';
+import { useState } from 'react';
+import { User, Phone, Mail, CreditCard, Ticket, Check, Sparkles } from 'lucide-react';
+import StepActions from '../../../globalComponents/ui/StepActions';
 import FormField from '../../../globalComponents/ui/FormField';
 
 /**
@@ -47,9 +48,17 @@ export default function StepCustomerInfo({
   onBack,
   theme,
   hideActions = false,
+  consentChecked: consentCheckedProp,
+  setConsentChecked: setConsentCheckedProp,
 }) {
   const primaryColor = theme?.colors?.primary || '#008056';
   const fieldClass = 'pr-3 min-h-[48px] bg-white';
+
+  // Si le parent gère le consentement (hideActions=true), on utilise ses props,
+  // sinon on gère localement (cas autonome)
+  const [localConsent, setLocalConsent] = useState(false);
+  const consentChecked = consentCheckedProp !== undefined ? consentCheckedProp : localConsent;
+  const setConsentChecked = setConsentCheckedProp ?? setLocalConsent;
 
   return (
     <form onSubmit={onSubmit} className="space-y-4 animate-in fade-in-50 duration-200">
@@ -100,7 +109,7 @@ export default function StepCustomerInfo({
             }}
           >
             {isClient === false && <Check className="w-3.5 h-3.5 stroke-[3]" />}
-            <span>Non, 1ère visite</span>
+            <span>Non, je ne suis pas client </span>
           </button>
         </div>
 
@@ -142,14 +151,14 @@ export default function StepCustomerInfo({
         )}
       </div>
 
-      {/* ─── Formulaire de coordonnées : Style épuré validé (Image 2) ─── */}
+      {/* ─── Formulaire de coordonnées : Style épuré validé ─── */}
       {isClient !== null && (
         <div className="space-y-4 animate-in fade-in-50 duration-200">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <FormField
               id="last-name-input"
               label="Nom"
-              required
+              // required
               icon={User}
               placeholder="Ex: Bamba"
               value={lastName}
@@ -171,6 +180,7 @@ export default function StepCustomerInfo({
             <FormField
               id="phone-number-input"
               label="Téléphone"
+              hint={"(Whatsapp)"}
               required
               icon={Phone}
               type="tel"
@@ -183,7 +193,7 @@ export default function StepCustomerInfo({
             <FormField
               id="email-input"
               label="Email"
-              hint="(optionnel)"
+              // hint="(optionnel)"
               icon={Mail}
               type="email"
               placeholder="Ex: alibamba@exemple.com"
@@ -193,40 +203,52 @@ export default function StepCustomerInfo({
             />
           </div>
 
-          <p className="text-[11px] text-center text-slate-400 flex items-center justify-center gap-1.5 pt-1">
-            <CheckCircle2 className="w-3.5 h-3.5" style={{ color: primaryColor }} />
-            Votre ticket officiel S2Q sera généré immédiatement et sécurisé par QR Code.
-          </p>
+          {/* ─── Case à cocher consentement RGPD ─── */}
+          <label
+            className={`flex items-start gap-3 p-3.5 rounded-2xl border cursor-pointer transition-all duration-150 select-none ${
+              consentChecked
+                ? 'bg-emerald-50/60 border-emerald-200'
+                : 'bg-slate-50 border-slate-200 hover:border-slate-300'
+            }`}
+          >
+            {/* Checkbox custom */}
+            <div className="relative shrink-0 mt-0.5">
+              <input
+                type="checkbox"
+                className="sr-only"
+                checked={consentChecked}
+                onChange={(e) => setConsentChecked(e.target.checked)}
+              />
+              <div
+                className={`w-5 h-5 rounded-md border-2 flex items-center justify-center transition-all duration-150 ${
+                  consentChecked ? 'border-transparent' : 'border-slate-300 bg-white'
+                }`}
+                style={consentChecked ? { backgroundColor: primaryColor, borderColor: primaryColor } : {}}
+              >
+                {consentChecked && <Check className="w-3 h-3 text-white stroke-[3]" />}
+              </div>
+            </div>
+
+            {/* Texte */}
+            <p className="text-[11px] sm:text-xs text-slate-600 leading-relaxed">
+         J'accepte que mes données personnelles soient transmises aux partenaires concernés dans le cadre du traitement de ma demande.
+              <span className="text-rose-500 font-bold">*</span>
+            </p>
+          </label>
         </div>
       )}
 
       {/* Actions */}
       {!hideActions && (
-        <div className="flex items-center gap-3 pt-2">
-          <Button
-            type="button"
-            size="lg"
-            variant="secondary"
-            iconStart={ArrowLeft}
-            onClick={onBack}
-            disabled={isSubmitting}
-            className="min-h-[50px] font-bold text-sm sm:text-base cursor-pointer px-4 sm:px-6"
-          >
-            Retour
-          </Button>
-          <Button
-            type="submit"
-            size="lg"
-            variant="primary"
-            isLoading={isSubmitting}
-            primaryColor={primaryColor}
-            iconStart={Ticket}
-            disabled={isClient === null || isSubmitting}
-            className="flex-1 min-h-[50px] font-bold text-sm sm:text-base cursor-pointer"
-          >
-            {isSubmitting ? 'Génération en cours...' : 'Valider et Obtenir le Ticket'}
-          </Button>
-        </div>
+        <StepActions
+          onBack={onBack}
+          isSubmit
+          nextLabel={isSubmitting ? 'Génération en cours...' : 'Valider et Obtenir le Ticket'}
+          nextIcon={Ticket}
+          isLoading={isSubmitting}
+          isNextDisabled={isClient === null || !consentChecked}
+          primaryColor={primaryColor}
+        />
       )}
     </form>
   );

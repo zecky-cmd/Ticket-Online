@@ -1,9 +1,7 @@
 import { useState } from 'react';
-import { Angry, Frown, Meh, Smile, Laugh, Loader2, ArrowRight, ArrowLeft, Check, Sparkles } from 'lucide-react';
-import Button from '../../../globalComponents/ui/Button';
+import { Angry, Frown, Meh, Smile, Laugh, Loader2, ArrowRight, Check } from 'lucide-react';
+import StepActions from '../../../globalComponents/ui/StepActions';
 import { resolveSatisfactionImageUrl } from '../../../services/satisfactionService';
-
-const ORDER_ICONS = { 1: Angry, 2: Frown, 3: Meh, 4: Smile, 5: Laugh };
 
 // Paroles visuelles & animations selon chaque niveau de sentiment (1..5)
 const EMOTICON_SPEECH = {
@@ -54,12 +52,34 @@ function getSpeechForEmoticon(satis, totalCount = 5) {
   return EMOTICON_SPEECH[bucket] || EMOTICON_SPEECH[3];
 }
 
-function getIconForEmoticon(order, totalCount = 5) {
+/**
+ * Mappe l'ordre d'une émoticône (qu'il y en ait 5, 7 ou 10) vers une échelle de sentiment 1..5
+ */
+function getEmoticonBucket(order, totalCount = 5) {
   const count = Math.max(totalCount, 1);
-  if (count <= 5) return ORDER_ICONS[order] || Meh;
+  if (count <= 5) {
+    return Math.min(5, Math.max(1, Number(order) || 1));
+  }
+  // Normalisation dynamique pour 6 à 10 émoticônes
   const ratio = (Number(order || 1) - 1) / (count - 1);
-  const bucket = Math.min(5, Math.max(1, Math.round(ratio * 4) + 1));
-  return ORDER_ICONS[bucket] || Meh;
+  return Math.min(5, Math.max(1, Math.round(ratio * 4) + 1));
+}
+
+/** Visage lucide selon le niveau de sentiment (1..5) */
+function EmoticonGlyph({ bucket = 3, className = '', color }) {
+  const style = { color };
+  switch (bucket) {
+    case 1:
+      return <Angry className={className} style={style} />;
+    case 2:
+      return <Frown className={className} style={style} />;
+    case 4:
+      return <Smile className={className} style={style} />;
+    case 5:
+      return <Laugh className={className} style={style} />;
+    default:
+      return <Meh className={className} style={style} />;
+  }
 }
 
 /**
@@ -69,7 +89,7 @@ function getIconForEmoticon(order, totalCount = 5) {
 function EmoticonVisual({ satis, isSelected, isLarge, isCompactSet, totalCount }) {
   const [imgError, setImgError] = useState(false);
   const imgUrl = resolveSatisfactionImageUrl(satis.image);
-  const Icon = getIconForEmoticon(satis.order, totalCount);
+  const bucket = getEmoticonBucket(satis.order, totalCount);
   const speech = getSpeechForEmoticon(satis, totalCount);
 
   // Tailles adaptatives : calculées selon le mode (5 ou 10 émoticônes) et avant/après clic
@@ -120,9 +140,10 @@ function EmoticonVisual({ satis, isSelected, isLarge, isCompactSet, totalCount }
             className="w-full h-full object-contain drop-shadow-sm select-none pointer-events-none"
           />
         ) : (
-          <Icon
+          <EmoticonGlyph
+            bucket={bucket}
             className={`${iconSizeClass} transition-transform`}
-            style={{ color: satis.color }}
+            color={satis.color}
           />
         )}
 
@@ -364,30 +385,13 @@ export default function SatisfactionStepRating({
 
       {/* ── 5. Actions de navigation de secours (si activées) ── */}
       {!hideActions && (
-        <div className="flex items-center gap-3 pt-1 shrink-0">
-          <Button
-            type="button"
-            size="md"
-            variant="secondary"
-            iconStart={ArrowLeft}
-            onClick={onBack}
-            className="font-bold text-xs cursor-pointer px-4"
-          >
-            Retour
-          </Button>
-          <Button
-            type="button"
-            size="md"
-            variant="primary"
-            primaryColor={theme?.colors?.primary || '#008056'}
-            iconEnd={ArrowRight}
-            onClick={onNext}
-            disabled={!selectedSatis}
-            className="flex-1 font-bold text-xs cursor-pointer"
-          >
-            Continuer
-          </Button>
-        </div>
+        <StepActions
+          onBack={onBack}
+          onNext={onNext}
+          nextIcon={ArrowRight}
+          isNextDisabled={!selectedSatis}
+          primaryColor={theme?.colors?.primary || '#008056'}
+        />
       )}
     </div>
   );

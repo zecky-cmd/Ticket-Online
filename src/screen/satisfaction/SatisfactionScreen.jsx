@@ -42,32 +42,6 @@ export default function SatisfactionScreen({
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const primaryColor = theme?.colors?.primary || '#008056';
 
-  // Résumé d'étape pour la zone bleue
-  const currentSummary = useMemo(() => {
-    if (step === 1 && context.selectedAgencyId) {
-      const ag = agencies.find((a) => String(a.id) === String(context.selectedAgencyId));
-      const s = context.services.find((ser) => ser.id === context.selectedServiceId);
-      const p = s?.prestations?.find((pres) => pres.id === context.selectedPrestationId);
-      if (p) {
-        return `${p.name} (${s?.name || 'Opération'}) — Agence ${ag?.name || ''}`;
-      }
-      return ag ? `Agence : ${ag.name} — Choisissez votre opération` : null;
-    }
-    if (step === 2 && rating.selectedSatis) {
-      const satisName = rating.selectedSatis.label || rating.selectedSatis.name || 'Avis enregistré';
-      const justifName = rating.selectedJustificatif?.label ? ` — Motif : ${rating.selectedJustificatif.label}` : '';
-      return `${satisName}${justifName}`;
-    }
-    if (step === 3 && survey.npsNote !== null) {
-      return `Note de recommandation : ${survey.npsNote} / 10`;
-    }
-    if (step === 4) {
-      const { nom, prenoms } = survey.clientInfo;
-      return nom || prenoms ? `${nom} ${prenoms}`.trim() : 'Avis anonyme (coordonnées facultatives)';
-    }
-    return null;
-  }, [step, context.selectedAgencyId, context.selectedServiceId, context.services, agencies, rating.selectedSatis, rating.selectedJustificatif, survey.npsNote, survey.clientInfo]);
-
   // Logique des boutons unifiés
   const canGoBack = step > 1 && !submitted;
   const isContextValid = Boolean(context.selectedAgencyId && context.selectedServiceId && context.selectedPrestationId);

@@ -1,5 +1,5 @@
-import { ArrowRight, ArrowLeft, SkipForward, Sparkles, Check } from 'lucide-react';
-import Button from '../../../globalComponents/ui/Button';
+import { ArrowRight } from 'lucide-react';
+import StepActions from '../../../globalComponents/ui/StepActions';
 
 const NPS_OPTIONS = Array.from({ length: 11 }, (_, score) => {
   let color = '#dc2626'; // Rouge (0-3)
@@ -132,40 +132,15 @@ export default function SatisfactionStepNps({
 
       {/* Actions de secours (si non gérées par le footer parent) */}
       {!hideActions && (
-        <div className="flex items-center gap-3 pt-4 w-full max-w-xl mx-auto shrink-0">
-          <Button
-            type="button"
-            size="md"
-            variant="secondary"
-            iconStart={ArrowLeft}
-            onClick={onBack}
-            className="font-bold text-xs cursor-pointer px-4"
-          >
-            Retour
-          </Button>
-          <Button
-            type="button"
-            size="md"
-            variant="secondary"
-            iconStart={SkipForward}
-            onClick={onNext}
-            className="font-bold text-xs cursor-pointer px-4"
-          >
-            Passer
-          </Button>
-          <Button
-            type="button"
-            size="md"
-            variant="primary"
-            primaryColor={theme?.colors?.primary || '#008056'}
-            iconEnd={ArrowRight}
-            onClick={onNext}
-            disabled={npsNote === null}
-            className="flex-1 font-bold text-xs cursor-pointer"
-          >
-            Continuer
-          </Button>
-        </div>
+        <StepActions
+          onBack={onBack}
+          onSkip={onNext}
+          skipLabel="Passer"
+          onNext={onNext}
+          nextIcon={ArrowRight}
+          isNextDisabled={npsNote === null}
+          primaryColor={theme?.colors?.primary || '#008056'}
+        />
       )}
     </div>
   );

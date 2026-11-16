@@ -29,16 +29,6 @@ function formatDateLabel(iso) {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-/** Calcule l'heure de fin à partir d'une heure de début et d'une durée (ex: 07:15 + 15 min = 07:30) */
-function calculateEndTime(timeStr, durationMinutes = 15) {
-  if (!timeStr) return '';
-  const [h, m] = timeStr.split(':').map(Number);
-  const totalMin = h * 60 + m + durationMinutes;
-  const endH = String(Math.floor(totalMin / 60)).padStart(2, '0');
-  const endM = String(totalMin % 60).padStart(2, '0');
-  return `${endH}:${endM}`;
-}
-
 /** Jour court pour le payload de rendez-vous (ex: "Mer"). */
 function formatShortDay(iso) {
   if (!iso) return '';
@@ -99,6 +89,7 @@ export default function TicketScreen({
   const [firstName, setFirstName] = useState('');
   const [phoneNumber, setPhoneNumber] = useState('');
   const [email, setEmail] = useState('');
+  const [consentChecked, setConsentChecked] = useState(false);
 
   // États réseau & résultat
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -127,18 +118,29 @@ export default function TicketScreen({
     ];
   }, []);
 
+  // Déclencheur de chargement du catalogue (dérivé de l'ouverture + agence active)
+  const catalogKey = isOpen && selectedAgencyId ? String(selectedAgencyId) : null;
+  const [lastCatalogKey, setLastCatalogKey] = useState(/** @type {string | null} */ (null));
+  const [fetchKey, setFetchKey] = useState(/** @type {string | null} */ (null));
+  if (lastCatalogKey !== catalogKey) {
+    setLastCatalogKey(catalogKey);
+    if (catalogKey) {
+      setServicesLoading(true);
+      setErrorMessage('');
+      setFetchKey(catalogKey);
+    } else {
+      setServices([]);
+      setFetchKey(null);
+    }
+  }
+
   // Chargement automatique des opérations dès qu'une agence est active
   useEffect(() => {
-    if (!isOpen || !selectedAgencyId) {
-      setServices([]);
-      return;
-    }
+    if (!fetchKey) return;
     let isMounted = true;
-    setServicesLoading(true);
-    setErrorMessage('');
 
     catalogService
-      .getAgencyPrestations(selectedAgencyId)
+      .getAgencyPrestations(fetchKey)
       .then((list) => {
         if (isMounted) {
           setServices(list);
@@ -157,7 +159,7 @@ export default function TicketScreen({
     return () => {
       isMounted = false;
     };
-  }, [isOpen, selectedAgencyId]);
+  }, [fetchKey]);
 
   // Changement d'agence : réinitialise l'opération
   const handleSelectAgency = (/** @type {string} */ agencyId) => {
@@ -303,27 +305,6 @@ export default function TicketScreen({
     }
   };
 
-  // Résumé d'étape pour la zone bleue
-  const currentSummary = useMemo(() => {
-    if (currentStep === 1) {
-      if (currentPrestation) {
-        return `${currentPrestation.name} (${currentService?.name || 'Opération'}) — Agence ${currentAgency?.name || ''}`;
-      }
-      if (currentAgency) {
-        return `Agence : ${currentAgency.name} — Choisissez votre opération`;
-      }
-      return null;
-    }
-    if (currentStep === 2 && selectedDate && selectedTime) {
-      const endTime = calculateEndTime(selectedTime, 15);
-      return `${formatDateLabel(selectedDate)}, ${selectedTime} - ${endTime}`;
-    }
-    if (currentStep === 3) {
-      return lastName || firstName ? `${lastName} ${firstName} (${phoneNumber || 'Tél'})` : 'Coordonnées de validation';
-    }
-    return null;
-  }, [currentStep, selectedDate, selectedTime, currentPrestation, currentService, currentAgency, lastName, firstName, phoneNumber]);
-
   // Logique de navigation unifiée
   const canGoBack = currentStep > 1 && currentStep <= 3;
   const isLastStep = currentStep === 3;
@@ -380,6 +361,7 @@ export default function TicketScreen({
       if (isClient === null) return true;
       if (!lastName.trim() || !firstName.trim() || !phoneNumber.trim()) return true;
       if (isClient === true && !accountNumber.trim()) return true;
+      if (!consentChecked) return true;
       return isSubmitting;
     }
     return false;
@@ -397,6 +379,7 @@ export default function TicketScreen({
     firstName,
     phoneNumber,
     accountNumber,
+    consentChecked,
     isSubmitting,
   ]);
 
@@ -514,6 +497,8 @@ export default function TicketScreen({
               onBack={() => setCurrentStep(2)}
               theme={theme}
               hideActions={true}
+              consentChecked={consentChecked}
+              setConsentChecked={setConsentChecked}
             />
           )}
 

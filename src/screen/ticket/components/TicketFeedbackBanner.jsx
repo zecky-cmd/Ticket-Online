@@ -1,25 +1,17 @@
-import { AlertCircle, Clock, X } from 'lucide-react';
+import { AlertCircle, X } from 'lucide-react';
 
 /**
- * Composant Bandeau de Feedback & Erreur (La « Zone Bleue » de la maquette)
- * 
- * - Mode normal : Dégradé menthe délicat, libellé "Currently Selected:" et valeur
- * - Mode erreur : Alerte rose/rouge avec icône d'avertissement et message clair
- * 
+ * Bandeau d'erreur des parcours Ticket & Satisfaction
+ * S'affiche uniquement lorsqu'une erreur est à afficher.
+ *
  * @param {Object} props
  * @param {string|null} [props.errorMessage]
  * @param {() => void} [props.onClearError]
- * @param {string|React.ReactNode} [props.summary]
- * @param {string} [props.summaryTitle='Currently Selected:']
- * @param {any} [props.summaryIcon]
  * @param {string} [props.className='']
  */
 export default function TicketFeedbackBanner({
   errorMessage = null,
   onClearError,
-  summary = null,
-  summaryTitle = 'Currently Selected:',
-  summaryIcon: SummaryIcon = Clock,
   className = '',
 }) {
   // S'affiche UNIQUEMENT lorsqu'il y a une erreur à afficher

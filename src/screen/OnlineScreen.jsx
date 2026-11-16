@@ -1,7 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { THEMES } from '../theme/themes';
-import { SLIDES } from '../mocks/slidesMock';
 import { agencyService } from '../services/agencyService';
 import { openModal, closeModal } from '../features/modalSlice';
 import { setSelectedAgency as setReduxSelectedAgency } from '../features/agencySlice';
@@ -20,7 +19,7 @@ import TicketScreen from './ticket/TicketScreen';
 import SatisfactionScreen from './satisfaction/SatisfactionScreen';
 import AgencyMapScreen from './map/AgencyMapScreen';
 
-export { THEMES, SLIDES };
+export { THEMES };
 
 /**
  * Screen Principal : Portail d'Accueil S2Q (Template Multi-Clients)
@@ -132,6 +131,7 @@ export default function OnlineScreen() {
           {/* 3. Section Fluidité en Temps Réel (Stats + Mini-Carte) */}
           <HomeFluiditySection
             agencies={agencies}
+            agenciesLoading={agenciesLoading}
             selectedAgency={selectedAgency}
             onSelectAgency={setSelectedAgency}
             onOpenMap={() => handleOpenModal('map')}
