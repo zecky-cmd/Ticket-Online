@@ -1,7 +1,6 @@
-import { Users, Clock, ArrowRight, AlertTriangle } from 'lucide-react';
+import { Users, Clock, ArrowRight } from 'lucide-react';
 import HomeMiniMap from './HomeMiniMap';
 import { getAffluence } from '../../../theme/affluence';
-import { USE_MOCK } from '../../../services/serveur';
 
 /**
  * Section Fluidité en Temps Réel
@@ -11,6 +10,7 @@ import { USE_MOCK } from '../../../services/serveur';
  */
 export default function HomeFluiditySection({
   agencies = [],
+  agenciesLoading = false,
   selectedAgency,
   onSelectAgency,
   onOpenMap,
@@ -18,16 +18,44 @@ export default function HomeFluiditySection({
   onOpenSatisfaction,
   primaryColor = '#00865D'
 }) {
-  // Agence par défaut : celle sélectionnée ou première agence
-  const activeAgency = selectedAgency || agencies[0] || {
-    id: 'default',
-    name: 'Agence Principale',
-    commune: '',
-    affluence: 'fluide',
-    currentWaitTime: '0 min',
-    waitingClients: 0,
-    waitMinutes: 0,
-  };
+  // Agence active : celle sélectionnée ou la première de la liste (aucune donnée simulée)
+  const activeAgency = selectedAgency || agencies[0] || null;
+
+  // Aucune donnée d'agence : état vide honnête (pas de fausse agence de secours)
+  if (!activeAgency) {
+    return (
+      <section className="mt-8 sm:mt-12">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+          <div className="lg:col-span-6 bg-white rounded-3xl p-5 sm:p-7 shadow-sm border border-slate-100 flex flex-col items-center justify-center text-center min-h-[220px]">
+            {agenciesLoading ? (
+              <>
+                <p className="text-sm font-bold text-slate-500">Chargement des agences…</p>
+              </>
+            ) : (
+              <>
+                <p className="text-sm font-bold text-slate-500">Aucune agence disponible</p>
+                <p className="text-xs text-slate-400 mt-1">
+                  Les données temps réel sont momentanément indisponibles.
+                </p>
+              </>
+            )}
+          </div>
+
+          <div className="lg:col-span-6 min-h-[320px] sm:min-h-[380px] lg:min-h-full">
+            <HomeMiniMap
+              agencies={agencies}
+              selectedAgency={null}
+              onSelectAgency={onSelectAgency}
+              onOpenMap={onOpenMap}
+              onOpenTicket={onOpenTicket}
+              onOpenSatisfaction={onOpenSatisfaction}
+              primaryColor={primaryColor}
+            />
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   const aff = getAffluence(activeAgency.affluence);
   const waitTime = activeAgency.currentWaitTime || (activeAgency.waitMinutes != null ? `${activeAgency.waitMinutes} min` : '0 min');
@@ -39,16 +67,6 @@ export default function HomeFluiditySection({
         {/* ── Colonne Gauche : Carte Statistique de l'Agence ── */}
         <div className="lg:col-span-6 bg-white rounded-3xl p-5 sm:p-7 shadow-sm border border-slate-100 flex flex-col justify-between">
           <div>
-            {/* Badge transparence : données de démonstration (backend indisponible) */}
-            {USE_MOCK && (
-              <div className="flex items-center gap-2 pb-2">
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-warning-light text-warning border border-warning/25">
-                  <AlertTriangle className="w-3 h-3" />
-                  Données de démonstration
-                </span>
-              </div>
-            )}
-
             {/* Nom de l'agence & Statut */}
             <div className="mt-2 flex items-center justify-between gap-3 flex-wrap">
               <h2 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">

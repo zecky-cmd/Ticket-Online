@@ -1,19 +1,4 @@
 /**
- * ⚠️ BASCULE MOCK / API RÉELLE
- *
- * true  → tous les services retournent des données mock locales
- *         (aucun appel réseau ; sources dans src/mocks/).
- * false → appels réels vers l'API (backend requis).
- *
- * Les mocks sont conservés dans src/mocks/ pour travailler hors ligne :
- * repasser sur true suffit quand le backend n'est pas joignable.
- */
-export const USE_MOCK = true;
-
-/** Simule la latence réseau des appels mock (ms). */
-export const MOCK_DELAY = (ms = 300) => new Promise((resolve) => setTimeout(resolve, ms));
-
-/**
  * Configuration des Endpoints Serveur / GFA
  * Adapté pour le développement Synapse et le déploiement client.
  */

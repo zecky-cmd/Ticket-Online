@@ -1,6 +1,6 @@
 import { apiClient } from './api';
-import { API_SERVICES, USE_MOCK } from './serveur';
-import { buildMockTicketResponse } from '../mocks/rendezvousMock';
+import { API_SERVICES } from './serveur';
+import { extractData } from './apiHelpers';
 
 /**
  * Service Métier : Gestion des Tickets / Rendez-vous en ligne S2Q
@@ -63,14 +63,8 @@ export const ticketService = {
       str_ticphone: phoneNumber || '',
     };
 
-    // ── MODE DÉMONSTRATION : backend indisponible → réponse simulée ──
-    let data;
-    if (USE_MOCK) {
-      data = await buildMockTicketResponse(payload);
-    } else {
-      const response = await apiClient.post(`/${API_SERVICES.admin}/public/rendezvous`, body);
-      data = response.data?.data || response.data;
-    }
+    const response = await apiClient.post(`/${API_SERVICES.admin}/public/rendezvous`, body);
+    const data = extractData(response);
 
     return {
       id: data.lg_ticid || null,
