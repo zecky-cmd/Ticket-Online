@@ -40,6 +40,7 @@ export default function SatisfactionScreen({
   });
 
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+  const [consentChecked, setConsentChecked] = useState(false);
   const primaryColor = theme?.colors?.primary || '#008056';
 
   // Logique des boutons unifiés
@@ -48,13 +49,15 @@ export default function SatisfactionScreen({
   const isRatingValid = Boolean(rating.selectedSatis);
   const isNpsValid = survey.npsNote !== null;
 
+  const hasContact = Boolean(survey.clientInfo?.tel?.trim() || survey.clientInfo?.email?.trim());
+
   const isNextDisabled = useMemo(() => {
     if (step === 1) return !isContextValid;
     if (step === 2) return !isRatingValid;
     if (step === 3) return !isNpsValid;
-    if (step === 4) return survey.isSubmitting;
+    if (step === 4) return survey.isSubmitting || !hasContact || !consentChecked;
     return false;
-  }, [step, isContextValid, isRatingValid, isNpsValid, survey.isSubmitting]);
+  }, [step, isContextValid, isRatingValid, isNpsValid, survey.isSubmitting, hasContact, consentChecked]);
 
   const handleNext = () => {
     if (step === 1 && isContextValid) actions.goTo(2);
@@ -174,6 +177,8 @@ export default function SatisfactionScreen({
                   onBack={handleBack}
                   theme={theme}
                   hideActions={true}
+                  consentChecked={consentChecked}
+                  setConsentChecked={setConsentChecked}
                 />
               )}
             </>
@@ -204,7 +209,7 @@ export default function SatisfactionScreen({
               </button>
             )}
 
-            {/* Bouton Passer (uniquement aux étapes 3 et 4 où c'est facultatif) */}
+            {/* Bouton Passer (uniquement à l'étape 3 où c'est facultatif) */}
             {step === 3 && (
               <button
                 type="button"
@@ -213,18 +218,6 @@ export default function SatisfactionScreen({
               >
                 <SkipForward className="w-3.5 h-3.5" />
                 <span>Passer</span>
-              </button>
-            )}
-
-            {step === 4 && (
-              <button
-                type="button"
-                onClick={() => actions.finish(false)}
-                disabled={survey.isSubmitting}
-                className="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200/80 text-slate-600 font-semibold text-xs sm:text-sm tracking-tight border border-slate-200/60 shadow-2xs cursor-pointer transition-colors flex items-center gap-1.5"
-              >
-                <SkipForward className="w-3.5 h-3.5" />
-                <span>Passer et terminer</span>
               </button>
             )}
 
