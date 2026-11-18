@@ -187,23 +187,15 @@ export default function SatisfactionStepRating({
   const isAutreSelected = Boolean(selectedJustificatif?.isAutre);
   const totalCount = satisfactions.length || 5;
   const isLargeSet = totalCount > 5; // Détection du mode 10 émoticônes
-  const activeSpeech = selectedSatis ? getSpeechForEmoticon(selectedSatis, totalCount) : null;
-  const isBeforeClick = !selectedSatis;
 
   // Configuration de grille réactive selon le nombre d'émoticônes (5 ou 10)
   const gridLayoutClass = isLargeSet
-    ? 'grid grid-cols-5 sm:grid-cols-10 gap-1 sm:gap-2 items-end justify-items-center'
-    : 'grid grid-cols-5 items-end justify-items-center gap-1.5 sm:gap-3';
+    ? 'grid grid-cols-5 sm:grid-cols-10 gap-1 sm:gap-2 items-start justify-items-center'
+    : 'grid grid-cols-5 items-start justify-items-center gap-1.5 sm:gap-3';
 
   return (
-    <div
-      className={`h-full w-full flex flex-col overflow-hidden select-none py-1 transition-all duration-300 ${
-        isBeforeClick
-          ? 'justify-center items-center my-auto gap-5 sm:gap-7'
-          : 'justify-between'
-      }`}
-    >
-      {/* Animations CSS injectées pour l'expressivité visuelle */}
+    <div className="h-full w-full flex flex-col overflow-hidden select-none py-2 justify-center gap-5 sm:gap-7">
+      {/* Animations CSS */}
       <style>{`
         @keyframes speakBounce {
           0%, 100% { transform: translateY(0) scale(1.08); }
@@ -229,32 +221,24 @@ export default function SatisfactionStepRating({
         }
       `}</style>
 
-      {/* ── 1. En-tête (centré au-dessus des émoticônes) ── */}
+      {/* ── 1. En-tête ── */}
       <div className="text-center shrink-0">
-        <h3
-          className={`font-black text-slate-900 tracking-tight transition-all duration-300 ${
-            isBeforeClick ? 'text-base sm:text-lg md:text-xl' : 'text-sm sm:text-base'
-          }`}
-        >
+        <h3 className="font-black text-slate-900 tracking-tight text-base sm:text-lg">
           Comment avez-vous trouvé le service ?
         </h3>
-        <p
-          className={`text-slate-500 transition-all duration-300 ${
-            isBeforeClick ? 'text-xs sm:text-sm mt-1' : 'text-[11px] sm:text-xs mt-0.5'
-          }`}
-        >
+        <p className="text-slate-500 text-xs sm:text-sm mt-1">
           Sélectionnez l'émoticône qui résume votre visite
         </p>
       </div>
 
-      {/* ── 2. Grille des Émoticônes (compatible 5 à 10 éléments sans déborder) ── */}
+      {/* ── 2. Grille des Émoticônes ── */}
       {satisfactionsLoading ? (
-        <div className="flex flex-col items-center justify-center gap-2 py-8 text-xs text-slate-400 my-auto">
+        <div className="flex flex-col items-center justify-center gap-2 py-8 text-xs text-slate-400 flex-1">
           <Loader2 className="w-6 h-6 animate-spin text-emerald-600" />
           <span>Chargement des émoticônes…</span>
         </div>
       ) : (
-        <div className={`w-full ${isLargeSet ? 'max-w-3xl' : 'max-w-xl'} mx-auto px-1 shrink-0 ${isBeforeClick ? '' : 'my-1'}`}>
+        <div className={`w-full ${isLargeSet ? 'max-w-3xl' : 'max-w-2xl'} mx-auto px-2 sm:px-4 shrink-0`}>
           <div className={gridLayoutClass}>
             {satisfactions.map((satis) => {
               const isSelected = selectedSatis?.id === satis.id;
@@ -269,9 +253,7 @@ export default function SatisfactionStepRating({
                   className={`group rounded-2xl flex flex-col items-center justify-center transition-all duration-200 cursor-pointer ${
                     isLargeSet
                       ? 'p-1 sm:p-1.5 gap-1'
-                      : isBeforeClick
-                      ? 'p-2 sm:p-3 gap-2'
-                      : 'p-1.5 sm:p-2.5 gap-1.5'
+                      : 'p-2 sm:p-3 gap-2'
                   } ${
                     isSelected
                       ? 'bg-white scale-105 sm:scale-108 z-10'
@@ -283,17 +265,15 @@ export default function SatisfactionStepRating({
                   <EmoticonVisual
                     satis={satis}
                     isSelected={isSelected}
-                    isLarge={isBeforeClick}
+                    isLarge={!selectedSatis}
                     isCompactSet={isLargeSet}
                     totalCount={totalCount}
                   />
                   <span
-                    className={`font-extrabold text-center leading-tight transition-colors line-clamp-1 ${
+                    className={`font-extrabold text-center leading-tight transition-colors whitespace-normal break-words w-full ${
                       isLargeSet
                         ? 'text-[9px] sm:text-[10px]'
-                        : isBeforeClick
-                        ? 'text-xs sm:text-sm mt-0.5'
-                        : 'text-[10px] sm:text-[11px]'
+                        : 'text-xs sm:text-sm mt-0.5'
                     } ${isSelected ? 'text-slate-900' : 'text-slate-600 group-hover:text-slate-900'}`}
                     style={isSelected ? { color: satis.color } : {}}
                   >
@@ -306,36 +286,7 @@ export default function SatisfactionStepRating({
         </div>
       )}
 
-      {/* ── 3. BULLE DE PAROLE VISUELLE (l'émoticône « parle ») ── */}
-      {selectedSatis && activeSpeech && (
-        <div className="w-full max-w-xl mx-auto shrink-0 animate-in fade-in-50 zoom-in-95 duration-200 my-1">
-          <div
-            className="relative rounded-2xl p-2.5 sm:p-3 text-center shadow-xs border transition-colors"
-            style={{
-              backgroundColor: (selectedSatis.colorSec || '#f8fafc'),
-              borderColor: `${selectedSatis.color}40`,
-            }}
-          >
-            {/* Flèche de bulle pointant vers le haut */}
-            <div
-              className="absolute -top-1.5 left-1/2 -translate-x-1/2 w-3 h-3 rotate-45 border-l border-t"
-              style={{
-                backgroundColor: (selectedSatis.colorSec || '#f8fafc'),
-                borderColor: `${selectedSatis.color}40`,
-              }}
-            />
-
-            <p className="text-xs sm:text-sm font-black text-slate-900 tracking-tight flex items-center justify-center gap-1.5">
-              <span>{activeSpeech.quote}</span>
-            </p>
-            <p className="text-[10px] sm:text-[11px] font-medium text-slate-600 mt-0.5">
-              {activeSpeech.prompt}
-            </p>
-          </div>
-        </div>
-      )}
-
-      {/* ── 4. JUSTIFICATIFS & MOTIFS COMPACTS (sans scroll) ── */}
+      {/* ── 3. JUSTIFICATIFS (apparaît après sélection) ── */}
       {selectedSatis && (
         <div className="w-full max-w-xl mx-auto shrink-0 space-y-2 animate-in fade-in-50 slide-in-from-bottom-2 duration-200">
           {justificatifsLoading ? (
@@ -352,7 +303,7 @@ export default function SatisfactionStepRating({
                     key={justif.id}
                     type="button"
                     onClick={() => onSelectJustificatif(isChecked ? null : justif)}
-                    className={`px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full border text-[11px] font-bold transition-all duration-150 cursor-pointer ${
+                    className={`px-3 py-1.5 sm:px-4 sm:py-2 rounded-full border text-xs sm:text-sm font-bold transition-all duration-150 cursor-pointer ${
                       isChecked
                         ? 'text-white border-transparent shadow-xs scale-102'
                         : 'bg-white border-slate-200 text-slate-600 hover:border-slate-300 hover:bg-slate-50'
@@ -366,7 +317,7 @@ export default function SatisfactionStepRating({
             </div>
           )}
 
-          {/* Champ commentaire compact si « Autre » est coché */}
+          {/* Champ commentaire si « Autre » coché */}
           {isAutreSelected && (
             <div className="animate-in fade-in-50 duration-150">
               <input
@@ -376,14 +327,14 @@ export default function SatisfactionStepRating({
                 placeholder="Précisez brièvement votre motif…"
                 value={comment}
                 onChange={(e) => setComment(e.target.value)}
-                className="w-full h-8 px-3 bg-white border border-slate-200 focus:border-primary-500 rounded-xl text-xs text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-primary-500/20 shadow-2xs"
+                className="w-full h-9 px-3 bg-white border border-slate-200 focus:border-primary-500 rounded-xl text-xs text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-primary-500/20 shadow-2xs"
               />
             </div>
           )}
         </div>
       )}
 
-      {/* ── 5. Actions de navigation de secours (si activées) ── */}
+      {/* ── 4. Actions de navigation (si activées) ── */}
       {!hideActions && (
         <StepActions
           onBack={onBack}
