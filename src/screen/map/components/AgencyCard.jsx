@@ -1,4 +1,4 @@
-import { ChevronRight, Navigation } from 'lucide-react';
+import { ChevronRight, Navigation, Users } from 'lucide-react';
 import { getAffluence } from '../../../theme/affluence';
 import { formatDistance } from '../utils/geoUtils';
 
@@ -47,14 +47,22 @@ export default function AgencyCard({ agency, isSelected, onClick }) {
         </div>
       </div>
 
-      {/* Temps d'attente + flèche */}
+      {/* Temps d'attente + personnes en attente + flèche */}
       <div className="flex items-center gap-1.5 flex-shrink-0 ml-3">
-        {agency.waitMinutes != null && (
-          <span className="font-extrabold text-slate-900 text-sm">
-            {agency.waitMinutes}
-            <span className="font-normal text-slate-500 text-xs"> min</span>
-          </span>
-        )}
+        <div className="flex flex-col items-end gap-0.5">
+          {agency.waitMinutes != null && (
+            <span className="font-extrabold text-slate-900 text-sm">
+              {agency.waitMinutes}
+              <span className="font-normal text-slate-500 text-xs"> min</span>
+            </span>
+          )}
+          {agency.waitingClients != null && (
+            <span className="flex items-center gap-1 text-[10px] text-slate-500 font-semibold">
+              <Users className="w-3 h-3" />
+              {agency.waitingClients} en attente
+            </span>
+          )}
+        </div>
         <ChevronRight className="w-4 h-4 text-slate-400" />
       </div>
     </button>
