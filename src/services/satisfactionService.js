@@ -114,7 +114,6 @@ export const satisfactionService = {
    * @param {string} payload.lg_serid
    * @param {string} payload.lg_presid
    * @param {string} payload.lg_satisid
-   * @param {number} payload.int_satisnote - note 1-5 cachée derrière l'émoticône
    * @param {number} [payload.int_npsnote] - note de recommandation 0-10
    * @param {string} [payload.lg_jusid] - justificatif unique
    * @param {string} [payload.str_satvautre] - commentaire libre
@@ -129,7 +128,6 @@ export const satisfactionService = {
       lg_serid: payload.lg_serid || undefined,
       lg_presid: payload.lg_presid || undefined,
       lg_satisid: payload.lg_satisid || undefined,
-      int_satisnote: payload.int_satisnote,
     };
 
     if (payload.int_npsnote !== null && payload.int_npsnote !== undefined) {

@@ -50,10 +50,18 @@ export default function TicketReceipt({ ticket, theme, onDone }) {
           </div>
         </div>
 
-        {/* QR Code Virtuel Stylisé pour scan à la borne d'accueil */}
+        {/* QR Code pour scan à la borne (image réelle renvoyée par le backend) */}
         <div className="flex items-center justify-center py-1">
           <div className="p-3 bg-white border border-slate-200 rounded-2xl shadow-xs inline-flex flex-col items-center">
-            <QrCode className="w-24 h-24 sm:w-28 sm:h-28 text-slate-900" />
+            {ticket?.qrCodeDataUrl ? (
+              <img
+                src={ticket.qrCodeDataUrl}
+                alt={`QR code du ticket ${ticket?.code || ''}`}
+                className="w-24 h-24 sm:w-28 sm:h-28 object-contain"
+              />
+            ) : (
+              <QrCode className="w-24 h-24 sm:w-28 sm:h-28 text-slate-900" />
+            )}
             <span className="text-[10px] text-slate-400 font-mono mt-1 font-bold">SCAN BORNE EN AGENCE</span>
           </div>
         </div>

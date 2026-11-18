@@ -162,7 +162,6 @@ export default function useSatisfactionFlow({ isOpen, onClose }) {
         lg_serid: currentService?.id,
         lg_presid: currentPrestation?.id,
         lg_satisid: satis.id,
-        int_satisnote: satis.note,
       });
       if (res?.success) setVoteId(res.voteId || null);
     } catch (err) {
@@ -198,7 +197,6 @@ export default function useSatisfactionFlow({ isOpen, onClose }) {
         lg_serid: currentService?.id,
         lg_presid: currentPrestation?.id,
         lg_satisid: selectedSatis?.id,
-        int_satisnote: selectedSatis?.note,
         int_npsnote: npsNote,
         lg_jusid: selectedJustificatif?.id || undefined,
         str_satvautre: comment,

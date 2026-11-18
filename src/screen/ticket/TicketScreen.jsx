@@ -82,6 +82,16 @@ export default function TicketScreen({
   const [selectedDate, setSelectedDate] = useState('');
   const [selectedTime, setSelectedTime] = useState('');
 
+  // Créneaux disponibles chargés depuis l'API (rendezvous/disponibilites)
+  const [availableSlots, setAvailableSlots] = useState(/** @type {string[]} */ ([]));
+  const [slotsLoading, setSlotsLoading] = useState(false);
+
+  // CAPTCHA anti-robot (rendezvous/captcha)
+  const [captcha, setCaptcha] = useState(/** @type {any} */ (null));
+  const [captchaAnswer, setCaptchaAnswer] = useState('');
+  const [captchaLoading, setCaptchaLoading] = useState(false);
+  const [captchaError, setCaptchaError] = useState('');
+
   // 5. Coordonnées & Statut Client (masqué tant que le statut client n'est pas choisi)
   const [isClient, setIsClient] = useState(/** @type {boolean | null} */ (null));
   const [accountNumber, setAccountNumber] = useState('');
@@ -104,7 +114,7 @@ export default function TicketScreen({
   const currentGestionnaire = useMemo(() => {
     if (!selectedGestionnaireId) return null;
     if (selectedGestionnaireId === 'auto') {
-      return { id: 'auto', name: 'Sans préférence', isAuto: true };
+      return { id: 'auto', name: 'Sans préférence', isAuto: true, managerToken: '' };
     }
     return gestionnaires.find((g) => String(g.id) === String(selectedGestionnaireId)) || null;
   }, [gestionnaires, selectedGestionnaireId]);
@@ -160,6 +170,104 @@ export default function TicketScreen({
       isMounted = false;
     };
   }, [fetchKey]);
+
+  // Déclencheur de chargement des créneaux (dépend de l'agence, prestation, date, gestionnaire)
+  const slotsKey =
+    selectedDate && selectedPrestationId && selectedAgencyId
+      ? `${selectedAgencyId}|${selectedPrestationId}|${selectedDate}|${currentGestionnaire?.managerToken ?? ''}`
+      : null;
+  const [lastSlotsKey, setLastSlotsKey] = useState(/** @type {string | null} */ (null));
+  const [slotsFetchKey, setSlotsFetchKey] = useState(/** @type {string | null} */ (null));
+  if (lastSlotsKey !== slotsKey) {
+    setLastSlotsKey(slotsKey);
+    if (slotsKey) {
+      setSlotsLoading(true);
+      setSlotsFetchKey(slotsKey);
+    } else {
+      setAvailableSlots([]);
+      setSlotsFetchKey(null);
+    }
+  }
+
+  // Chargement automatique des créneaux dès que la date est choisie
+  useEffect(() => {
+    if (!slotsFetchKey) return;
+    let active = true;
+    const [agencyId, prestationId, date, token] = slotsFetchKey.split('|');
+
+    ticketService
+      .getAvailabilities({ lgAgeid: agencyId, lgPresid: prestationId, date, managerToken: token })
+      .then((slots) => {
+        if (active) setAvailableSlots(slots);
+      })
+      .catch((err) => {
+        console.error('Erreur chargement des créneaux :', err);
+        if (active) {
+          setAvailableSlots([]);
+          setErrorMessage('Impossible de charger les créneaux disponibles.');
+        }
+      })
+      .finally(() => {
+        if (active) setSlotsLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [slotsFetchKey]);
+
+  // Déclencheur de chargement du CAPTCHA à l'arrivée sur l'étape Coordonnées
+  const [lastCaptchaStep, setLastCaptchaStep] = useState(0);
+  const [captchaFetchId, setCaptchaFetchId] = useState(0);
+  if (currentStep === 3 && lastCaptchaStep !== 3) {
+    setLastCaptchaStep(3);
+    setCaptchaLoading(true);
+    setCaptchaError('');
+    setCaptchaAnswer('');
+    setCaptchaFetchId((n) => n + 1);
+  } else if (currentStep !== 3 && lastCaptchaStep !== 0) {
+    setLastCaptchaStep(0);
+  }
+
+  // Recharge le challenge (bouton Rafraîchir / erreur CAPTCHA_FAILED)
+  const refreshCaptcha = () => {
+    setCaptchaLoading(true);
+    setCaptchaError('');
+    setCaptchaAnswer('');
+    setCaptchaFetchId((n) => n + 1);
+  };
+
+  // Chargement du challenge CAPTCHA
+  useEffect(() => {
+    if (!captchaFetchId) return;
+    let active = true;
+
+    ticketService
+      .getCaptcha()
+      .then((challenge) => {
+        if (!active) return;
+        setCaptcha(challenge.token ? challenge : null);
+        setCaptchaLoading(false);
+      })
+      .catch((err) => {
+        console.error('Erreur chargement du captcha :', err);
+        if (!active) return;
+        const status = /** @type {any} */ (err)?.response?.status;
+        setCaptcha(null);
+        setCaptchaLoading(false);
+        setCaptchaError(
+          status === 429
+            ? 'Trop de tentatives. Réessayez dans quelques secondes.'
+            : status === 503
+            ? 'Service anti-robot momentanément indisponible. Réessayez ou validez sans code.'
+            : 'Impossible de charger le code de sécurité.'
+        );
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [captchaFetchId]);
 
   // Changement d'agence : réinitialise l'opération
   const handleSelectAgency = (/** @type {string} */ agencyId) => {
@@ -262,6 +370,11 @@ export default function TicketScreen({
       return;
     }
 
+    if (captcha?.token && !captchaAnswer.trim()) {
+      setErrorMessage('Veuillez recopier le code de sécurité affiché.');
+      return;
+    }
+
     try {
       setIsSubmitting(true);
       setErrorMessage('');
@@ -285,6 +398,8 @@ export default function TicketScreen({
         firstName: firstName.trim(),
         phoneNumber: phoneNumber.trim(),
         email: email.trim(),
+        captchaToken: captcha?.token || '',
+        captchaAnswer: captchaAnswer.trim(),
       };
 
       const ticket = await ticketService.createTicket(ticketPayload);
@@ -294,11 +409,32 @@ export default function TicketScreen({
       setCurrentStep(4);
     } catch (error) {
       const err = /** @type {any} */ (error);
-      const msg =
-        err?.response?.data?.message ||
-        err?.message ||
-        'Impossible de joindre le serveur S2Q. Veuillez réessayer.';
-      setErrorMessage(msg);
+      const status = err?.response?.status;
+      const apiMessage = err?.response?.data?.message;
+
+      if (status === 403) {
+        setErrorMessage('Code de sécurité incorrect ou expiré. Recopiez le nouveau code affiché.');
+        refreshCaptcha();
+        return;
+      }
+
+      if (status === 400 && !captcha?.token) {
+        setErrorMessage('Veuillez recopier le code de sécurité pour valider.');
+        refreshCaptcha();
+        return;
+      }
+
+      if (status === 409) {
+        setErrorMessage(
+          apiMessage || 'Créneau indisponible ou quota atteint. Choisissez un autre créneau.'
+        );
+        setLastSlotsKey(null);
+        return;
+      }
+
+      setErrorMessage(
+        apiMessage || err?.message || 'Impossible de joindre le serveur S2Q. Veuillez réessayer.'
+      );
       console.error('Erreur lors de la création du ticket:', error);
     } finally {
       setIsSubmitting(false);
@@ -362,6 +498,7 @@ export default function TicketScreen({
       if (!lastName.trim() || !firstName.trim() || !phoneNumber.trim()) return true;
       if (isClient === true && !accountNumber.trim()) return true;
       if (!consentChecked) return true;
+      if (captcha?.token && !captchaAnswer.trim()) return true;
       return isSubmitting;
     }
     return false;
@@ -380,6 +517,8 @@ export default function TicketScreen({
     phoneNumber,
     accountNumber,
     consentChecked,
+    captcha,
+    captchaAnswer,
     isSubmitting,
   ]);
 
@@ -464,6 +603,8 @@ export default function TicketScreen({
                 setSelectedTime(t);
                 setErrorMessage('');
               }}
+              availableSlots={availableSlots}
+              slotsLoading={slotsLoading}
               theme={theme}
             />
           )}
@@ -499,6 +640,12 @@ export default function TicketScreen({
               hideActions={true}
               consentChecked={consentChecked}
               setConsentChecked={setConsentChecked}
+              captcha={captcha}
+              captchaLoading={captchaLoading}
+              captchaError={captchaError}
+              captchaAnswer={captchaAnswer}
+              setCaptchaAnswer={setCaptchaAnswer}
+              onRefreshCaptcha={refreshCaptcha}
             />
           )}
 

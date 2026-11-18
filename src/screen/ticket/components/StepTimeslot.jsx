@@ -1,20 +1,5 @@
 import { useState, useMemo } from 'react';
-import { ChevronLeft, ChevronRight, ChevronUp } from 'lucide-react';
-
-/**
- * Créneaux horaires types en agence (de 08h30 à 16h30)
- * Tranches de 15 minutes.
- */
-const DEFAULT_TIMESLOTS = [
-  '08:30', '08:45',
-  '09:00', '09:15', '09:30', '09:45',
-  '10:00', '10:15', '10:30', '10:45',
-  '11:00', '11:15', '11:30', '11:45',
-  '12:00', '12:15', '14:00', '14:15',
-  '14:30', '14:45', '15:00', '15:15',
-  '15:30', '15:45', '16:00', '16:15',
-  '16:30',
-];
+import { ChevronLeft, ChevronRight, ChevronUp, Loader2 } from 'lucide-react';
 
 /** Nombre de créneaux visibles par défaut (2 lignes de 7 = 14) */
 const INITIAL_VISIBLE_COUNT = 14;
@@ -65,7 +50,8 @@ export default function StepTimeslot({
   setSelectedDate,
   selectedTime,
   setSelectedTime,
-  availableSlots = DEFAULT_TIMESLOTS,
+  availableSlots = [],
+  slotsLoading = false,
   theme,
 }) {
   const primaryColor = theme?.colors?.primary || '#008056';
@@ -245,32 +231,43 @@ export default function StepTimeslot({
 
       {/* ── 3. GRILLE DE CRÉNEAUX HORAIRES (TIME SLOTS) ── */}
       <div className="pt-2">
-        <div className="grid grid-cols-4 sm:grid-cols-7 gap-2">
-          {displayedSlots.map((slot) => {
-            const isSelected = selectedTime === slot;
+        {slotsLoading ? (
+          <div className="flex flex-col items-center justify-center py-8 gap-2 text-slate-400">
+            <Loader2 className="w-5 h-5 animate-spin text-slate-500" />
+            <span className="text-xs font-medium">Chargement des créneaux disponibles…</span>
+          </div>
+        ) : availableSlots.length === 0 ? (
+          <div className="p-6 text-center rounded-2xl bg-white border border-slate-200 text-slate-400 text-xs">
+            Aucun créneau disponible pour cette date.
+          </div>
+        ) : (
+          <div className="grid grid-cols-4 sm:grid-cols-7 gap-2">
+            {displayedSlots.map((slot) => {
+              const isSelected = selectedTime === slot;
 
-            return (
-              <button
-                key={slot}
-                type="button"
-                onClick={() => setSelectedTime(slot)}
-                className={`py-2 px-1 rounded-xl text-xs sm:text-[13px] tracking-tight font-medium text-center transition-all cursor-pointer ${
-                  isSelected
-                    ? 'text-white font-bold shadow-xs'
-                    : 'bg-slate-100/70 hover:bg-slate-200/70 text-slate-800'
-                }`}
-                style={{
-                  backgroundColor: isSelected ? primaryColor : undefined,
-                }}
-              >
-                {slot}
-              </button>
-            );
-          })}
-        </div>
+              return (
+                <button
+                  key={slot}
+                  type="button"
+                  onClick={() => setSelectedTime(slot)}
+                  className={`py-2 px-1 rounded-xl text-xs sm:text-[13px] tracking-tight font-medium text-center transition-all cursor-pointer ${
+                    isSelected
+                      ? 'text-white font-bold shadow-xs'
+                      : 'bg-slate-100/70 hover:bg-slate-200/70 text-slate-800'
+                  }`}
+                  style={{
+                    backgroundColor: isSelected ? primaryColor : undefined,
+                  }}
+                >
+                  {slot}
+                </button>
+              );
+            })}
+          </div>
+        )}
 
         {/* Bouton Accordéon : « Show more slots ⌵ (X available) » */}
-        {remainingSlotsCount > 0 && (
+        {!slotsLoading && remainingSlotsCount > 0 && (
           <div className="pt-2.5">
             <button
               type="button"

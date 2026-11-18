@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { User, Phone, Mail, CreditCard, Ticket, Check, Sparkles } from 'lucide-react';
+import { User, Phone, Mail, CreditCard, Ticket, Check, Sparkles, ShieldCheck, RefreshCw } from 'lucide-react';
 import StepActions from '../../../globalComponents/ui/StepActions';
 import FormField from '../../../globalComponents/ui/FormField';
 
@@ -29,6 +29,12 @@ import FormField from '../../../globalComponents/ui/FormField';
  * @param {(e: any) => void} props.onSubmit
  * @param {() => void} props.onBack
  * @param {any} [props.theme]
+ * @param {any} [props.captcha] - Challenge { token, image, instructions… }
+ * @param {boolean} [props.captchaLoading]
+ * @param {string} [props.captchaError]
+ * @param {string} [props.captchaAnswer]
+ * @param {(value: string) => void} [props.setCaptchaAnswer]
+ * @param {() => void} [props.onRefreshCaptcha]
  */
 export default function StepCustomerInfo({
   lastName,
@@ -50,6 +56,12 @@ export default function StepCustomerInfo({
   hideActions = false,
   consentChecked: consentCheckedProp,
   setConsentChecked: setConsentCheckedProp,
+  captcha = null,
+  captchaLoading = false,
+  captchaError = '',
+  captchaAnswer = '',
+  setCaptchaAnswer,
+  onRefreshCaptcha,
 }) {
   const primaryColor = theme?.colors?.primary || '#008056';
   const fieldClass = 'pr-3 min-h-[48px] bg-white';
@@ -235,6 +247,65 @@ export default function StepCustomerInfo({
               <span className="text-rose-500 font-bold">*</span>
             </p>
           </label>
+
+          {/* ─── Vérification anti-robot (CAPTCHA) ─── */}
+          <div className="p-3.5 sm:p-4 rounded-2xl bg-slate-50 border border-slate-200/90 space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-extrabold text-slate-800 flex items-center gap-1.5">
+                <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                Vérification anti-robot <span className="text-rose-500">*</span>
+              </span>
+              <button
+                type="button"
+                onClick={onRefreshCaptcha}
+                disabled={captchaLoading}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 text-[11px] font-bold transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                title="Charger un nouveau code"
+              >
+                <RefreshCw className={`w-3 h-3 ${captchaLoading ? 'animate-spin' : ''}`} />
+                <span>Rafraîchir</span>
+              </button>
+            </div>
+
+            {captcha?.image ? (
+              <div className="flex items-center gap-3 flex-wrap">
+                <img
+                  src={captcha.image}
+                  alt="Code de sécurité anti-robot"
+                  className="h-14 sm:h-16 rounded-lg border border-slate-200 bg-white shadow-2xs select-none"
+                />
+                <div className="flex-1 min-w-[180px]">
+                  <FormField
+                    id="captcha-answer-input"
+                    label="Code affiché"
+                    required
+                    icon={ShieldCheck}
+                    placeholder="Ex: ABC12"
+                    autoComplete="off"
+                    value={captchaAnswer}
+                    onChange={(e) => setCaptchaAnswer?.(e.target.value)}
+                    className="pr-3 min-h-[44px] bg-white tracking-widest"
+                  />
+                </div>
+              </div>
+            ) : captchaLoading ? (
+              <div className="flex items-center gap-2 text-xs text-slate-400 py-2">
+                <RefreshCw className="w-4 h-4 animate-spin" />
+                <span>Chargement du code de sécurité…</span>
+              </div>
+            ) : (
+              <p className="text-[11px] text-slate-400 py-1">
+                {captchaError || 'Code de sécurité indisponible pour le moment.'}
+              </p>
+            )}
+
+            {captcha?.image && captcha?.instructions && (
+              <p className="text-[10px] text-slate-400">{captcha.instructions}</p>
+            )}
+            {captcha?.image && captchaError && (
+              <p className="text-[11px] text-rose-600 font-medium">{captchaError}</p>
+            )}
+          </div>
         </div>
       )}
 

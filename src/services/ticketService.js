@@ -39,6 +39,8 @@ export const ticketService = {
       firstName,
       phoneNumber,
       email,
+      captchaToken = '',
+      captchaAnswer = '',
     } = payload;
 
     const resolvedFullName = fullName || [lastName, firstName].filter(Boolean).join(' ') || 'Client';
@@ -47,7 +49,9 @@ export const ticketService = {
     const body = {
       lg_ageid: String(agency?.id ?? ''),
       lg_presid: String(prestation?.id ?? ''),
-      lg_usrid: String(gestionnaire?.usrid ?? ''),
+      manager_token: String(gestionnaire?.managerToken ?? gestionnaire?.usrid ?? ''),
+      captcha_token: captchaToken,
+      captcha_answer: String(captchaAnswer).trim(),
       int_ticclient: isClient ? '1' : '0',
       timeslot: {
         day: timeslot?.day || '',
@@ -78,16 +82,66 @@ export const ticketService = {
         : gestionnaire?.name || '',
       isClient: Boolean(isClient),
       accountNumber: isClient ? accountNumber : '',
-      appointmentTime: timeslot?.date && timeslot?.time
+      appointmentTime: data.dt_rdv && data.hr_debut
+        ? `${data.dt_rdv} à ${String(data.hr_debut).slice(0, 5)}`
+        : timeslot?.date && timeslot?.time
         ? `${timeslot.day || timeslot.date} à ${timeslot.time}`
         : 'Créneau à confirmer',
       fullName: resolvedFullName,
       phoneNumber: phoneNumber || '',
       email: email || '',
-      date: timeslot?.date || '',
-      time: timeslot?.time || '',
+      date: data.dt_rdv || timeslot?.date || '',
+      time: data.hr_debut ? String(data.hr_debut).slice(0, 5) : timeslot?.time || '',
+      endTime: data.hr_fin ? String(data.hr_fin).slice(0, 5) : '',
       status: data.str_rdvstatut || 'pending',
       createdAt: data.dt_created || null,
+      qrCodeDataUrl: data.qr_code_data_url || '',
+      qrCodeContent: data.qr_code_content || '',
     };
+  },
+
+  /**
+   * CAPTCHA étape 1/2 — récupère un challenge anti-robot.
+   * Route réelle : GET admin-service/public/rendezvous/captcha
+   *
+   * @returns {Promise<{token: string, image: string, mimeType: string, expiresIn: number, instructions: string}>}
+   */
+  async getCaptcha() {
+    const response = await apiClient.get(`/${API_SERVICES.admin}/public/rendezvous/captcha`);
+    const data = extractData(response) || {};
+    return {
+      token: data.captcha_token || '',
+      image: data.captcha_image || '',
+      mimeType: data.captcha_mime_type || 'image/svg+xml',
+      expiresIn: Number(data.expires_in) || 300,
+      instructions: data.instructions || 'Recopiez les caractères affichés dans l\'image.',
+    };
+  },
+
+  /**
+   * Récupère les créneaux disponibles d'un gestionnaire pour une date donnée.
+   * Route réelle : GET admin-service/public/rendezvous/disponibilites
+   *
+   * @param {Object} options
+   * @param {string|number} options.lgAgeid
+   * @param {string|number} options.lgPresid
+   * @param {string} options.date - Date ISO (YYYY-MM-DD)
+   * @param {string} [options.managerToken] - Jeton du gestionnaire (header X-Manager-Token)
+   * @returns {Promise<string[]>} Créneaux disponibles ("08:00", "08:30"…)
+   */
+  async getAvailabilities({ lgAgeid, lgPresid, date, managerToken = '' } = {}) {
+    const response = await apiClient.get(
+      `/${API_SERVICES.admin}/public/rendezvous/disponibilites`,
+      {
+        params: { lg_ageid: String(lgAgeid), lg_presid: String(lgPresid), date },
+        headers: managerToken ? { 'X-Manager-Token': managerToken } : undefined,
+      }
+    );
+    const data = extractData(response);
+    // Forme réelle : { lg_ageid, lg_presid, dt_date, int_duree, data: [{ hr_debut, hr_fin, bln_disponible }] }
+    const slots = data?.data ?? (Array.isArray(data) ? data : []);
+    return (Array.isArray(slots) ? slots : [])
+      .filter((s) => s.bln_disponible !== false)
+      .map((s) => String(s.hr_debut ?? s.heure ?? ''));
   },
 };

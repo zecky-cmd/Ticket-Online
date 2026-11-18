@@ -3,12 +3,16 @@ import { API_SERVICES } from './serveur';
 import { extractList } from './apiHelpers';
 
 function normalizeGestionnaire(g) {
+  // ⚠️ L'endpoint /public/gestionnaires ne renvoie PAS lg_utiid :
+  // le seul identifiant unique est manager_token.
+  const uniqueId = g.lg_utiid ?? g.manager_token ?? g.id ?? '';
   return {
-    id: String(g.lg_utiid ?? g.id ?? ''),
+    id: String(uniqueId),
     usrid: String(g.lg_usrid ?? ''),
+    managerToken: g.manager_token || '',
     name: g.str_utifirstlastname || g.name || '',
     role: g.str_rollibelle || g.role || '',
-    typeRole: g.type_role_libelle || '',
+    typeRole: g.type_role_libelle || g.str_agrtypelibelle || '',
     pic: g.str_utipic || null,
   };
 }
@@ -42,6 +46,7 @@ export const gestionnaireService = {
       {
         id: 'auto',
         usrid: '',
+        managerToken: '',
         name: 'Sans préférence (Premier gestionnaire disponible)',
         role: 'Attribution automatique',
         typeRole: '',
