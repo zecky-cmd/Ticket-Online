@@ -1,4 +1,4 @@
-import { Home, MapPin, MoreHorizontal } from 'lucide-react';
+import { Home, MapPin } from 'lucide-react';
 
 /**
  * Bottom Navigation Bar — Mobile First (Fidèle à la maquette)
@@ -49,15 +49,6 @@ export default function BottomNav({
       onClick: () => {
         if (onTabChange) onTabChange('tickets');
         if (onOpenTicket) onOpenTicket();
-      },
-    },
-    {
-      id: 'plus',
-      label: 'Plus',
-      icon: MoreHorizontal,
-      onClick: () => {
-        if (onTabChange) onTabChange('plus');
-        alert("Services complémentaires : FAQ, assistance téléphonique et informations légales.");
       },
     },
   ];
