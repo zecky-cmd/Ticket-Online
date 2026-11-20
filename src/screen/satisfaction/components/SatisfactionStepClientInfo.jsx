@@ -120,18 +120,7 @@ export default function SatisfactionStepClientInfo({
               </div>
             </div>
             <p className="text-[11px] sm:text-xs text-slate-600 leading-relaxed">
-              J'accepte que mes données personnelles soient collectées et traitées par{' '}
-              <span className="font-semibold text-slate-800">BNI</span> pour répondre à ma demande,
-              conformément à la{' '}
-              <a
-                href="#"
-                onClick={(e) => e.stopPropagation()}
-                className="font-semibold underline underline-offset-2"
-                style={{ color: primaryColor }}
-              >
-                politique de confidentialité
-              </a>
-              .{' '}
+              J'accepte que mes données personnelles soient transmises aux partenaires concernés dans le cadre du traitement de ma demande.
               <span className="text-rose-500 font-bold">*</span>
             </p>
           </label>
