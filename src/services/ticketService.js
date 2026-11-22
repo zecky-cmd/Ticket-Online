@@ -68,7 +68,7 @@ export const ticketService = {
     };
 
     const response = await apiClient.post(`/${API_SERVICES.admin}/public/rendezvous`, body);
-    const data = extractData(response);
+    const data = extractData(response) || {};
 
     return {
       id: data.lg_ticid || null,

@@ -6,6 +6,9 @@ import SearchSelect from './ui/SearchSelect';
  * Bloc de sélection d'agence partagé entre les parcours Ticket et Satisfaction :
  * dropdown recherchable + badges commune / téléphone de l'agence active.
  *
+ * Libellé affiché dans le select : « Nom agence - ville/quartier - commune »
+ * (le quartier `address` est prioritaire, sinon la ville `district`).
+ *
  * @param {Object} props
  * @param {string} props.id - Identifiant DOM unique du select
  * @param {Array} [props.agencies]
@@ -14,6 +17,22 @@ import SearchSelect from './ui/SearchSelect';
  * @param {(id: string) => void} props.onSelectAgencyId
  * @param {string} [props.label]
  */
+
+/** Construit le libellé « Nom agence - ville/quartier - commune » (sans doublons). */
+function formatAgencyLabel(agency) {
+  const seen = new Set();
+  const parts = [agency?.name, agency?.address || agency?.district, agency?.commune]
+    .map((value) => String(value ?? '').trim())
+    .filter((value) => {
+      if (!value) return false;
+      const key = value.toLowerCase();
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  return parts.join(' - ');
+}
+
 export default function AgencyPicker({
   id,
   agencies = [],
@@ -36,7 +55,7 @@ export default function AgencyPicker({
         options={agencies}
         valueKey="id"
         labelKey="name"
-        renderLabel={(a) => (a.commune ? `${a.name} — ${a.commune}` : a.name)}
+        renderLabel={formatAgencyLabel}
         value={currentAgency?.id ?? null}
         onChange={(value) => value !== null && onSelectAgencyId(value)}
         disabled={agenciesLoading}
