@@ -3,7 +3,7 @@
   "info": {
     "title": "S2Q V3 — API Microservices",
     "version": "1.0.0",
-    "description": "Documentation centralisée des microservices S2Q V3, servie par la gateway.\n\n## À quoi sert S2Q ?\n\nS2Q gère la **file d'attente en agence** : le client prend un ticket (borne),\nl'opérateur appelle et traite les tickets selon des règles métier, les écrans\ndiffuseurs affichent la file et annoncent les appels (synthèse vocale TTS),\net le backoffice administre les sociétés, agences, prestations, plannings et\nstatistiques.\n\n## Authentification\n\n| Type de client | Obtention du token | En-tête |\n|---|---|---|\n| Utilisateur backoffice | `POST /s2q/configuration-service/authentification/doConnexion` | `Authorization: Bearer <JWT>` |\n| Borne | `POST /s2q/borne-service/borne/connect` puis `/borne/session/open` | `Authorization: Bearer <JWT borne>` |\n| Écran diffuseur | `POST /s2q/diffuseur-service/diffuseur/connect` | `Authorization: Bearer <JWT diffuseur>` |\n| Agent Windows | `POST /s2q/diffuseur-service/agents/connect` | `Authorization: Bearer <JWT agent>` |\n\nLa gateway vérifie en plus :\n\n- la **session Redis active** `user:{id}` : un seul token courant par utilisateur\n  (un autre login invalide le précédent → 403) ;\n- le **verrouillage de session** `locked:{id}` (cadenas manuel ou inactivité)\n  → 423 `SESSION_LOCKED` ;\n- la **licence** de la société attestée dans le passeport signé ;\n- la **session physique** des appareils (borne/diffuseur/agent) en base.\n\nLes routes marquées **publiques** (`security: []`) ne demandent aucun JWT :\nlogin, refresh, appairage borne/diffuseur/agent, SSE par ticket éphémère,\nlogos, médias et programmes planifiés du diffuseur.\n\nLes appels **inter-services** utilisent une signature HMAC (`X-Internal-*`)\nvérifiée par les services ; ce secret ne transite jamais côté client.\n\n## Utiliser « Try it out »\n\n1. Ouvrez la documentation avec un JWT : `/docs?token=<JWT>` ;\n2. le bouton **Authorize** est déjà pré-rempli pour la session ;\n3. dépliez une opération, renseignez les paramètres, cliquez **Execute**.\n\nToutes les opérations ciblent la **gateway** (même origine que cette page).\nUn appel direct à un microservice est refusé : `401 GATEWAY_AUTH_REQUIRED`.\n\n## Format des réponses\n\nLes services renvoient généralement :\n\n```json\n{ \"reponse\": \"success\", \"message\": \"...\", \"data\": { } }\n```\n\nLes listes paginées ajoutent `recordsTotal` et `recordsFiltered`. Les erreurs\nutilisent `{ \"reponse\": \"error\", \"code\": \"...\", \"message\": \"...\" }`, avec\nparfois `errors[]` pour les validations Zod.\n\n## Codes HTTP à connaître\n\n| Code | Signification |\n|---|---|\n| `400` | Payload/paramètres invalides (validation Zod, champ obligatoire) |\n| `401` | JWT absent/invalide/expiré, ou appel direct hors gateway |\n| `403` | Profil/action RBAC insuffisant, scope société, licence, ou type de borne incompatible |\n| `404` | Ressource ou instance de service introuvable |\n| `409` | Conflit métier (doublon, planning en conflit, borne déjà connectée...) |\n| `423` | Session verrouillée (`SESSION_LOCKED`) |\n| `429` | Rate-limit (login, appairage...) |\n| `503` | Redis/PostgreSQL indisponible (échec fermé) |\n\n## Pagination et filtres\n\nLes listes acceptent souvent `start` (décalage), `length` (taille de page) et\n`search_value` (recherche libre). Les filtres spécifiques sont indiqués sur\nchaque opération. Les identifiants sont des chaînes numériques opaques\n(`lg_ageid`, `lg_presid`, `lg_ticid`...).\n\n## Conventions de nommage des champs\n\n| Préfixe | Type | Exemple |\n|---|---|---|\n| `lg_` | identifiant opaque (chaîne) | `lg_ageid`, `lg_ticid` |\n| `str_` | chaîne de caractères | `str_ticnom`, `str_proname` |\n| `int_` | entier | `int_ticclient`, `int_ordre` |\n| `dt_` | date/heure (ISO 8601) | `dt_deb`, `dt_ticpause` |\n| `hr_` | heure `HH:MM` | `hr_deb`, `hr_ticrdvdebut` |\n| `bln_` | booléen 0/1 | `bln_borneconnected`, `bln_ttslocal` |\n| `nbre`/`nb_` | compteur | `int_nb_appels`, `nbrePersAvt` |\n\n## Rôles et permissions\n\nLe backoffice applique un RBAC à deux niveaux :\n\n- **profil** : ensemble de privilèges (pages/URL) ;\n- **action** : `READ`, `CREATE`, `UPDATE`, `DELETE` par privilège.\n\nLes écritures des services configuration/paramètre vérifient l'action via\n`requireAction(...)` (403 sinon). Le **scope société** est contrôlé par\n`lg_socid` et/ou par la ressource (`verifySocieteScope`, `verifySocieteScopeByResource`).\nCertaines opérations sont réservées au **SUPER-SYSTEM** (licence, suppression\nde société). Le rôle opérateur est transmis par `lg_usrid` sur les routes\nfrontoffice (rôle actif de l'utilisateur).\n\n## Temps réel (SSE)\n\nLes écrans et le frontoffice utilisent des flux `text/event-stream`. Le JWT\nn'est jamais placé dans l'URL du flux : un **ticket éphémère** est d'abord\ndemandé via `POST .../sse-ticket`, puis le flux est ouvert avec `?ticket=...`.\nLes événements principaux sont `queue-update`, `ticket-called`,\n`ticket-redirected`, `programmes-snapshot`, `programmes-update`,\n`planning-preload`.\n\n## Parcours types\n\n**1. Prendre un ticket à la borne** : `POST /borne/connect` (code d'appairage)\n→ `POST /borne/session/open` (sessionId → JWT) → `POST /ticket/createTicket`.\n\n**2. Appeler et traiter un ticket** : l'opérateur ouvre le SSE\n(`/frontoffice/sse-ticket` puis `/frontoffice/sse`), appelle le prochain ticket\n(`/frontoffice/appelTicketTotal`), peut le rappeler, le mettre en pause, le\nrediriger ou le marquer traité.\n\n**3. Afficher sur les écrans** : le diffuseur récupère les programmes\n(`/programmesDiffuseur`), se connecte au SSE écran et reçoit la file et les\nappels en temps réel ; le TTS est appelé pour l'annonce vocale.\n\n**4. Planifier la diffusion** : créer un programme (`/programme/createProgramme`)\npuis un planning (`/planning/create`) pour une ou plusieurs agences. Les\nconflits sont vérifiés avant toute écriture.\n\n**5. Satisfaction** : configurer un groupe d'avis (`/satisfaction/createGroupe`),\nl'activer (`/satisfaction/activeGroup`), puis la borne SATISFACTION enregistre\nles votes (`/satisfaction/voteContext` + `/satisfaction/saveVote`).\n\n## Services et ports (dev)\n\n| Service | Port | Rôle |\n|---|---:|---|\n| api-gateway | 9081 | point d'entrée unique, auth, proxy |\n| registry-service | 9084 | découverte des instances (interne) |\n| configuration-service | 9085 | auth, utilisateurs, profils, agences, licence |\n| parametre-service | 9088 | services, prestations, médias, absences, satisfaction |\n| admin-service | 9089 | tickets, appels, plannings, règles, statistiques |\n| borne-service | 3005 | appairage et tickets borne |\n| diffuseur-service | 3008 | écrans SSE, programmes, agents Windows |\n| notification-service | 3006 | e-mails et SMS |\n| tts-service | 8088 | synthèse vocale Piper (FastAPI) |\n\nDocumentation détaillée : `api-gateway/SWAGGER.md` (workflow, sécurité,\najout d'annotations). SSE : `INTEGRATION_ECRANS_SSE_PROGRAMMES.md`."
+    "description": "Documentation centralisée des microservices S2Q V3, servie par la gateway.\n\n## À quoi sert S2Q ?\n\nS2Q gère la **file d'attente en agence** : le client prend un ticket (borne),\nl'opérateur appelle et traite les tickets selon des règles métier, les écrans\ndiffuseurs affichent la file et annoncent les appels (synthèse vocale TTS),\net le backoffice administre les sociétés, agences, prestations, plannings et\nstatistiques.\n\n## Authentification\n\n| Type de client | Obtention du token | En-tête |\n|---|---|---|\n| Utilisateur backoffice | `POST /s2q/configuration-service/authentification/doConnexion` | `Authorization: Bearer <JWT>` |\n| Borne | `POST /s2q/borne-service/borne/connect` puis `/borne/session/open` | `Authorization: Bearer <JWT borne>` |\n| Écran diffuseur | `POST /s2q/diffuseur-service/diffuseur/connect` | `Authorization: Bearer <JWT diffuseur>` |\n| Agent Windows | `POST /s2q/diffuseur-service/agents/connect` | `Authorization: Bearer <JWT agent>` |\n\nLa gateway vérifie en plus :\n\n- la **session Redis active** `user:{id}` : un seul token courant par utilisateur\n  (un autre login invalide le précédent → 403) ;\n- le **verrouillage de session** `locked:{id}` (cadenas manuel ou inactivité)\n  → 423 `SESSION_LOCKED` ;\n- la **licence** de la société attestée dans le passeport signé ;\n- la **session physique** des appareils (borne/diffuseur/agent) en base.\n\nLes routes marquées **publiques** (`security: []`) ne demandent aucun JWT :\nlogin, refresh, appairage borne/diffuseur/agent, SSE par ticket éphémère,\nlogos, médias et programmes planifiés du diffuseur.\n\nLes appels **inter-services** utilisent une signature HMAC (`X-Internal-*`)\nvérifiée par les services ; ce secret ne transite jamais côté client.\n\n## Utiliser « Try it out »\n\n1. Ouvrez la documentation avec un JWT : `/docs?token=<JWT>` ;\n2. le bouton **Authorize** est déjà pré-rempli pour la session ;\n3. dépliez une opération, renseignez les paramètres, cliquez **Execute**.\n\nToutes les opérations ciblent la **gateway** (même origine que cette page).\nUn appel direct à un microservice est refusé : `401 GATEWAY_AUTH_REQUIRED`.\n\n## Format des réponses\n\nLes services renvoient généralement :\n\n```json\n{ \"reponse\": \"success\", \"message\": \"...\", \"data\": { } }\n```\n\nLes listes paginées ajoutent `recordsTotal` et `recordsFiltered`. Les erreurs\nutilisent `{ \"reponse\": \"error\", \"code\": \"...\", \"message\": \"...\" }`, avec\nparfois `errors[]` pour les validations Zod.\n\n## Filtres de période des statistiques\n\nLes endpoints `/statTicket`, `/statSatisfaction` et `/tempspassage` acceptent\nle paramètre `periode` :\n\n| Valeur | Période |\n|---|---|\n| `jour` | Aujourd'hui |\n| `semaine` | Lundi de la semaine courante → aujourd'hui |\n| `mois` | 1er du mois courant → aujourd'hui |\n| `3mois` | Aujourd'hui − 3 mois → aujourd'hui |\n| `6mois` | Aujourd'hui − 6 mois → aujourd'hui |\n| `1an` | Aujourd'hui − 12 mois → aujourd'hui |\n| `plage` | `dt_debut` + `dt_fin` (ou `date_debut` + `date_fin`) |\n\nSans `periode`, la période par défaut est **aujourd'hui**. La plage maximale\nest **1 an**. Les dates futures et les périodes invalides renvoient `400`.\n\n## Codes HTTP à connaître\n\n| Code | Signification |\n|---|---|\n| `400` | Payload/paramètres invalides (validation Zod, champ obligatoire) |\n| `401` | JWT absent/invalide/expiré, ou appel direct hors gateway |\n| `403` | Profil/action RBAC insuffisant, scope société, licence, ou type de borne incompatible |\n| `404` | Ressource ou instance de service introuvable |\n| `409` | Conflit métier (doublon, planning en conflit, borne déjà connectée...) |\n| `423` | Session verrouillée (`SESSION_LOCKED`) |\n| `429` | Rate-limit (login, appairage...) |\n| `503` | Redis/PostgreSQL indisponible (échec fermé) |\n\n## Pagination et filtres\n\nLes listes acceptent souvent `start` (décalage), `length` (taille de page) et\n`search_value` (recherche libre). Les filtres spécifiques sont indiqués sur\nchaque opération. Les identifiants sont des chaînes numériques opaques\n(`lg_ageid`, `lg_presid`, `lg_ticid`...).\n\n## Conventions de nommage des champs\n\n| Préfixe | Type | Exemple |\n|---|---|---|\n| `lg_` | identifiant opaque (chaîne) | `lg_ageid`, `lg_ticid` |\n| `str_` | chaîne de caractères | `str_ticnom`, `str_proname` |\n| `int_` | entier | `int_ticclient`, `int_ordre` |\n| `dt_` | date/heure (ISO 8601) | `dt_deb`, `dt_ticpause` |\n| `hr_` | heure `HH:MM` | `hr_deb`, `hr_ticrdvdebut` |\n| `bln_` | booléen 0/1 | `bln_borneconnected`, `bln_ttslocal` |\n| `nbre`/`nb_` | compteur | `int_nb_appels`, `nbrePersAvt` |\n\n## Rôles et permissions\n\nLe backoffice applique un RBAC à deux niveaux :\n\n- **profil** : ensemble de privilèges (pages/URL) ;\n- **action** : `READ`, `CREATE`, `UPDATE`, `DELETE` par privilège.\n\nLes écritures des services configuration/paramètre vérifient l'action via\n`requireAction(...)` (403 sinon). Le **scope société** est contrôlé par\n`lg_socid` et/ou par la ressource (`verifySocieteScope`, `verifySocieteScopeByResource`).\nCertaines opérations sont réservées au **SUPER-SYSTEM** (licence, suppression\nde société). Le rôle opérateur est transmis par `lg_usrid` sur les routes\nfrontoffice (rôle actif de l'utilisateur).\n\n## Temps réel (SSE)\n\nLes écrans et le frontoffice utilisent des flux `text/event-stream`. Le JWT\nn'est jamais placé dans l'URL du flux : un **ticket éphémère** est d'abord\ndemandé via `POST .../sse-ticket`, puis le flux est ouvert avec `?ticket=...`.\nLes événements principaux sont `queue-update`, `ticket-called`,\n`ticket-redirected`, `programmes-snapshot`, `programmes-update`,\n`planning-preload`.\n\n## Parcours types\n\n**1. Prendre un ticket à la borne** : `POST /borne/connect` (code d'appairage)\n→ `POST /borne/session/open` (sessionId → JWT) → `POST /ticket/createTicket`.\n\n**2. Appeler et traiter un ticket** : l'opérateur ouvre le SSE\n(`/frontoffice/sse-ticket` puis `/frontoffice/sse`), appelle le prochain ticket\n(`/frontoffice/appelTicketTotal`), peut le rappeler, le mettre en pause, le\nrediriger ou le marquer traité.\n\n**3. Afficher sur les écrans** : le diffuseur récupère les programmes\n(`/programmesDiffuseur`), se connecte au SSE écran et reçoit la file et les\nappels en temps réel ; le TTS est appelé pour l'annonce vocale.\n\n**4. Planifier la diffusion** : créer un programme (`/programme/createProgramme`)\npuis un planning (`/planning/create`) pour une ou plusieurs agences. Les\nconflits sont vérifiés avant toute écriture.\n\n**5. Satisfaction** : configurer un groupe d'avis (`/satisfaction/createGroupe`),\nl'activer (`/satisfaction/activeGroup`), puis la borne SATISFACTION enregistre\nles votes (`/satisfaction/voteContext` + `/satisfaction/saveVote`).\n\n## Services et ports (dev)\n\n| Service | Port | Rôle |\n|---|---:|---|\n| api-gateway | 9081 | point d'entrée unique, auth, proxy |\n| registry-service | 9084 | découverte des instances (interne) |\n| configuration-service | 9085 | auth, utilisateurs, profils, agences, licence |\n| parametre-service | 9088 | services, prestations, médias, absences, satisfaction |\n| admin-service | 9089 | tickets, appels, plannings, règles, statistiques |\n| borne-service | 3005 | appairage et tickets borne |\n| diffuseur-service | 3008 | écrans SSE, programmes, agents Windows |\n| notification-service | 3006 | e-mails et SMS |\n| tts-service | 8088 | synthèse vocale Piper (FastAPI) |\n\nDocumentation détaillée : `api-gateway/SWAGGER.md` (workflow, sécurité,\najout d'annotations). SSE : `INTEGRATION_ECRANS_SSE_PROGRAMMES.md`."
   },
   "servers": [
     {
@@ -183,6 +183,125 @@
           "example": "13711124025984277964"
         },
         "description": "Identifiant de l'agence. Détermine la file, les règles d'appel et les programmes concernés."
+      },
+      "StatsPeriode": {
+        "name": "periode",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "enum": [
+            "jour",
+            "semaine",
+            "mois",
+            "3mois",
+            "6mois",
+            "1an",
+            "plage"
+          ],
+          "default": "jour"
+        },
+        "description": "Filtre rapide de période. `plage` exige `dt_debut` + `dt_fin` (ou `date_debut` + `date_fin`). Défaut : aujourd'hui. Maximum : 1 an."
+      },
+      "StatsDtDebut": {
+        "name": "dt_debut",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "format": "date",
+          "example": "2026-01-01"
+        },
+        "description": "Date de début incluse (AAAA-MM-JJ), utilisée avec `periode=plage`."
+      },
+      "StatsDtFin": {
+        "name": "dt_fin",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "format": "date",
+          "example": "2026-11-23"
+        },
+        "description": "Date de fin incluse (AAAA-MM-JJ), utilisée avec `periode=plage`."
+      },
+      "StatsDateDebut": {
+        "name": "date_debut",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "format": "date",
+          "example": "2026-01-01"
+        },
+        "description": "Variante de `dt_debut` pour les endpoints tempspassage/agenda."
+      },
+      "StatsDateFin": {
+        "name": "date_fin",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "format": "date",
+          "example": "2026-11-23"
+        },
+        "description": "Variante de `dt_fin` pour les endpoints tempspassage/agenda."
+      },
+      "StatsPresId": {
+        "name": "lg_presid",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string"
+        },
+        "description": "Filtre sur la prestation."
+      },
+      "StatsSerId": {
+        "name": "lg_serid",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string"
+        },
+        "description": "Filtre sur le service."
+      },
+      "StatsUtiId": {
+        "name": "lg_utiid",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string"
+        },
+        "description": "Filtre sur l'utilisateur / opérateur."
+      },
+      "StatsRolId": {
+        "name": "lg_rolid",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string"
+        },
+        "description": "Filtre sur la signalétique / rôle."
+      },
+      "StatsTraites": {
+        "name": "traites",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "boolean",
+          "default": false
+        },
+        "description": "Latence des appels : ne considérer que les tickets TRAITE (true/false)."
+      },
+      "StatsMemeJour": {
+        "name": "meme_jour",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "boolean",
+          "default": true
+        },
+        "description": "Latence : ne comparer que des appels du même jour (true par défaut). Mettre false pour autoriser les intervalles inter-jours."
       },
       "Start": {
         "name": "start",
@@ -1152,13 +1271,947 @@
     }
   },
   "paths": {
+    "/s2q/admin-service/statTicket/tempsTraitement/prestation": {
+      "get": {
+        "tags": [
+          "Admin · Statistiques"
+        ],
+        "summary": "Temps moyen de traitement par prestation",
+        "description": "Temps moyen de traitement des tickets TRAITÉS, par prestation. Le temps réel est `dernier appel -> clôture` ; le temps cible est `paramoper.int_paodureecible`. `ecart_moyen_minutes` = réel - cible.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/StatsPeriode"
+          },
+          {
+            "$ref": "#/components/parameters/StatsDtDebut"
+          },
+          {
+            "$ref": "#/components/parameters/StatsDtFin"
+          },
+          {
+            "$ref": "#/components/parameters/LgSocId"
+          },
+          {
+            "$ref": "#/components/parameters/LgAgeId"
+          },
+          {
+            "$ref": "#/components/parameters/StatsPresId"
+          },
+          {
+            "$ref": "#/components/parameters/StatsSerId"
+          },
+          {
+            "$ref": "#/components/parameters/StatsUtiId"
+          },
+          {
+            "$ref": "#/components/parameters/Start"
+          },
+          {
+            "$ref": "#/components/parameters/Length"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Temps moyen par prestation",
+            "content": {
+              "application/json": {
+                "example": {
+                  "data": [
+                    {
+                      "lg_presid": "20261131541258674703",
+                      "str_presname": "Assurance",
+                      "nb_tickets": 25,
+                      "nb_evalues": 25,
+                      "temps_moyen_minutes": 19.12,
+                      "temps_cible_minutes": 5,
+                      "ecart_moyen_minutes": 14.12
+                    }
+                  ],
+                  "recordsTotal": 6,
+                  "recordsFiltered": 6
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/s2q/admin-service/statTicket/tempsTraitement/utilisateur": {
+      "get": {
+        "tags": [
+          "Admin · Statistiques"
+        ],
+        "summary": "Temps moyen de traitement par utilisateur",
+        "description": "Temps moyen de traitement par opérateur (dernier appel du ticket). Fournir `lg_presid` pour obtenir les utilisateurs d'une prestation donnée. Les utilisateurs non résolus sont regroupés sous « Non assigné ».",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/StatsPeriode"
+          },
+          {
+            "$ref": "#/components/parameters/StatsDtDebut"
+          },
+          {
+            "$ref": "#/components/parameters/StatsDtFin"
+          },
+          {
+            "$ref": "#/components/parameters/LgSocId"
+          },
+          {
+            "$ref": "#/components/parameters/LgAgeId"
+          },
+          {
+            "$ref": "#/components/parameters/StatsPresId"
+          },
+          {
+            "$ref": "#/components/parameters/StatsSerId"
+          },
+          {
+            "$ref": "#/components/parameters/StatsUtiId"
+          },
+          {
+            "$ref": "#/components/parameters/Start"
+          },
+          {
+            "$ref": "#/components/parameters/Length"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Temps moyen par utilisateur",
+            "content": {
+              "application/json": {
+                "example": {
+                  "data": [
+                    {
+                      "lg_utiid": "20266221454697498321",
+                      "str_utifirstlastname": "Ezechiel YAO",
+                      "nb_tickets": 25,
+                      "nb_evalues": 25,
+                      "temps_moyen_minutes": 15.27,
+                      "temps_cible_minutes": 5,
+                      "ecart_moyen_minutes": 10.27
+                    }
+                  ],
+                  "recordsTotal": 3,
+                  "recordsFiltered": 3
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/s2q/admin-service/statTicket/tempsTraitement/utilisateurPrestation": {
+      "get": {
+        "tags": [
+          "Admin · Statistiques"
+        ],
+        "summary": "Temps moyen de traitement par utilisateur et prestation",
+        "description": "Temps moyen de traitement par couple prestation + opérateur. Utile pour comparer les opérateurs sur une même prestation.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/StatsPeriode"
+          },
+          {
+            "$ref": "#/components/parameters/StatsDtDebut"
+          },
+          {
+            "$ref": "#/components/parameters/StatsDtFin"
+          },
+          {
+            "$ref": "#/components/parameters/LgSocId"
+          },
+          {
+            "$ref": "#/components/parameters/LgAgeId"
+          },
+          {
+            "$ref": "#/components/parameters/StatsPresId"
+          },
+          {
+            "$ref": "#/components/parameters/StatsSerId"
+          },
+          {
+            "$ref": "#/components/parameters/StatsUtiId"
+          },
+          {
+            "$ref": "#/components/parameters/Start"
+          },
+          {
+            "$ref": "#/components/parameters/Length"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Temps moyen par prestation et utilisateur",
+            "content": {
+              "application/json": {
+                "example": {
+                  "data": [
+                    {
+                      "lg_presid": "20261131541258674703",
+                      "str_presname": "Assurance",
+                      "lg_utiid": "20266221454697498321",
+                      "str_utifirstlastname": "Ezechiel YAO",
+                      "nb_tickets": 20,
+                      "nb_evalues": 20,
+                      "temps_moyen_minutes": 13.05,
+                      "temps_cible_minutes": 5,
+                      "ecart_moyen_minutes": 8.05
+                    }
+                  ],
+                  "recordsTotal": 9,
+                  "recordsFiltered": 9
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/s2q/admin-service/statTicket/traitementDelai/atemps/prestation": {
+      "get": {
+        "tags": [
+          "Admin · Statistiques"
+        ],
+        "summary": "Tickets traités à temps par prestation",
+        "description": "Tickets TRAITÉS dont le temps réel (dernier appel -> clôture) est inférieur ou égal au temps cible (`paramoper.int_paodureecible`). Les tickets sans cible valide sont comptés dans `nb_non_evalues`. Seules les prestations ayant au moins un ticket à temps sont listées.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/StatsPeriode"
+          },
+          {
+            "$ref": "#/components/parameters/StatsDtDebut"
+          },
+          {
+            "$ref": "#/components/parameters/StatsDtFin"
+          },
+          {
+            "$ref": "#/components/parameters/LgSocId"
+          },
+          {
+            "$ref": "#/components/parameters/LgAgeId"
+          },
+          {
+            "$ref": "#/components/parameters/StatsPresId"
+          },
+          {
+            "$ref": "#/components/parameters/StatsSerId"
+          },
+          {
+            "$ref": "#/components/parameters/StatsUtiId"
+          },
+          {
+            "$ref": "#/components/parameters/Start"
+          },
+          {
+            "$ref": "#/components/parameters/Length"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Tickets à temps par prestation",
+            "content": {
+              "application/json": {
+                "example": {
+                  "data": [
+                    {
+                      "lg_presid": "20261131541258674703",
+                      "str_presname": "Assurance",
+                      "nb_tickets": 25,
+                      "nb_evalues": 25,
+                      "nb_a_temps": 17,
+                      "nb_hors_temps": 8,
+                      "nb_non_evalues": 0,
+                      "taux_a_temps": 68,
+                      "taux_hors_temps": 32,
+                      "temps_moyen_minutes": 19.12,
+                      "temps_cible_minutes": 5
+                    }
+                  ],
+                  "recordsTotal": 6,
+                  "recordsFiltered": 6
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/s2q/admin-service/statTicket/traitementDelai/atemps/service": {
+      "get": {
+        "tags": [
+          "Admin · Statistiques"
+        ],
+        "summary": "Tickets traités à temps par service",
+        "description": "Tickets TRAITÉS à temps (temps réel <= temps cible), regroupés par service. Seuls les services ayant au moins un ticket à temps sont listés.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/StatsPeriode"
+          },
+          {
+            "$ref": "#/components/parameters/StatsDtDebut"
+          },
+          {
+            "$ref": "#/components/parameters/StatsDtFin"
+          },
+          {
+            "$ref": "#/components/parameters/LgSocId"
+          },
+          {
+            "$ref": "#/components/parameters/LgAgeId"
+          },
+          {
+            "$ref": "#/components/parameters/StatsPresId"
+          },
+          {
+            "$ref": "#/components/parameters/StatsSerId"
+          },
+          {
+            "$ref": "#/components/parameters/StatsUtiId"
+          },
+          {
+            "$ref": "#/components/parameters/Start"
+          },
+          {
+            "$ref": "#/components/parameters/Length"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Tickets à temps par service",
+            "content": {
+              "application/json": {
+                "example": {
+                  "data": [
+                    {
+                      "lg_serid": "20261131533614457786",
+                      "str_sername": "Gestion des produits",
+                      "nb_tickets": 26,
+                      "nb_evalues": 26,
+                      "nb_a_temps": 18,
+                      "nb_hors_temps": 8,
+                      "taux_a_temps": 69.23,
+                      "taux_hors_temps": 30.77,
+                      "temps_moyen_minutes": 18.41,
+                      "temps_cible_minutes": 5
+                    }
+                  ],
+                  "recordsTotal": 3,
+                  "recordsFiltered": 3
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/s2q/admin-service/statTicket/traitementDelai/atemps/utilisateur": {
+      "get": {
+        "tags": [
+          "Admin · Statistiques"
+        ],
+        "summary": "Tickets traités à temps par utilisateur",
+        "description": "Tickets TRAITÉS à temps, regroupés par opérateur (dernier appel). Fournir `lg_presid` pour restreindre à une prestation.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/StatsPeriode"
+          },
+          {
+            "$ref": "#/components/parameters/StatsDtDebut"
+          },
+          {
+            "$ref": "#/components/parameters/StatsDtFin"
+          },
+          {
+            "$ref": "#/components/parameters/LgSocId"
+          },
+          {
+            "$ref": "#/components/parameters/LgAgeId"
+          },
+          {
+            "$ref": "#/components/parameters/StatsPresId"
+          },
+          {
+            "$ref": "#/components/parameters/StatsSerId"
+          },
+          {
+            "$ref": "#/components/parameters/StatsUtiId"
+          },
+          {
+            "$ref": "#/components/parameters/Start"
+          },
+          {
+            "$ref": "#/components/parameters/Length"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Tickets à temps par utilisateur",
+            "content": {
+              "application/json": {
+                "example": {
+                  "data": [
+                    {
+                      "lg_utiid": "20266221454697498321",
+                      "str_utifirstlastname": "Ezechiel YAO",
+                      "nb_tickets": 25,
+                      "nb_evalues": 25,
+                      "nb_a_temps": 18,
+                      "nb_hors_temps": 7,
+                      "taux_a_temps": 72,
+                      "taux_hors_temps": 28,
+                      "temps_moyen_minutes": 15.27,
+                      "temps_cible_minutes": 5
+                    }
+                  ],
+                  "recordsTotal": 3,
+                  "recordsFiltered": 3
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/s2q/admin-service/statTicket/traitementDelai/atemps/prestationUtilisateur": {
+      "get": {
+        "tags": [
+          "Admin · Statistiques"
+        ],
+        "summary": "Tickets traités à temps par prestation et utilisateur",
+        "description": "Tickets TRAITÉS à temps, regroupés par prestation + opérateur. Seuls les couples ayant au moins un ticket à temps sont listés.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/StatsPeriode"
+          },
+          {
+            "$ref": "#/components/parameters/StatsDtDebut"
+          },
+          {
+            "$ref": "#/components/parameters/StatsDtFin"
+          },
+          {
+            "$ref": "#/components/parameters/LgSocId"
+          },
+          {
+            "$ref": "#/components/parameters/LgAgeId"
+          },
+          {
+            "$ref": "#/components/parameters/StatsPresId"
+          },
+          {
+            "$ref": "#/components/parameters/StatsSerId"
+          },
+          {
+            "$ref": "#/components/parameters/StatsUtiId"
+          },
+          {
+            "$ref": "#/components/parameters/Start"
+          },
+          {
+            "$ref": "#/components/parameters/Length"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Tickets à temps par prestation et utilisateur",
+            "content": {
+              "application/json": {
+                "example": {
+                  "data": [
+                    {
+                      "lg_presid": "20261131541258674703",
+                      "str_presname": "Assurance",
+                      "lg_utiid": "20266221454697498321",
+                      "str_utifirstlastname": "Ezechiel YAO",
+                      "nb_tickets": 20,
+                      "nb_evalues": 20,
+                      "nb_a_temps": 14,
+                      "nb_hors_temps": 6,
+                      "taux_a_temps": 70,
+                      "taux_hors_temps": 30
+                    }
+                  ],
+                  "recordsTotal": 9,
+                  "recordsFiltered": 9
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/s2q/admin-service/statTicket/traitementDelai/horstemps/prestation": {
+      "get": {
+        "tags": [
+          "Admin · Statistiques"
+        ],
+        "summary": "Tickets traités hors temps par prestation",
+        "description": "Tickets TRAITÉS dont le temps réel est strictement supérieur au temps cible. Seules les prestations ayant au moins un ticket hors temps sont listées. `nb_a_temps` reste fourni pour le contexte.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/StatsPeriode"
+          },
+          {
+            "$ref": "#/components/parameters/StatsDtDebut"
+          },
+          {
+            "$ref": "#/components/parameters/StatsDtFin"
+          },
+          {
+            "$ref": "#/components/parameters/LgSocId"
+          },
+          {
+            "$ref": "#/components/parameters/LgAgeId"
+          },
+          {
+            "$ref": "#/components/parameters/StatsPresId"
+          },
+          {
+            "$ref": "#/components/parameters/StatsSerId"
+          },
+          {
+            "$ref": "#/components/parameters/StatsUtiId"
+          },
+          {
+            "$ref": "#/components/parameters/Start"
+          },
+          {
+            "$ref": "#/components/parameters/Length"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Tickets hors temps par prestation",
+            "content": {
+              "application/json": {
+                "example": {
+                  "data": [
+                    {
+                      "lg_presid": "20261131541258674703",
+                      "str_presname": "Assurance",
+                      "nb_tickets": 25,
+                      "nb_evalues": 25,
+                      "nb_a_temps": 17,
+                      "nb_hors_temps": 8,
+                      "taux_a_temps": 68,
+                      "taux_hors_temps": 32,
+                      "temps_moyen_minutes": 19.12,
+                      "temps_cible_minutes": 5
+                    }
+                  ],
+                  "recordsTotal": 3,
+                  "recordsFiltered": 3
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/s2q/admin-service/statTicket/traitementDelai/horstemps/service": {
+      "get": {
+        "tags": [
+          "Admin · Statistiques"
+        ],
+        "summary": "Tickets traités hors temps par service",
+        "description": "Tickets TRAITÉS hors temps, regroupés par service. Seuls les services ayant au moins un ticket hors temps sont listés.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/StatsPeriode"
+          },
+          {
+            "$ref": "#/components/parameters/StatsDtDebut"
+          },
+          {
+            "$ref": "#/components/parameters/StatsDtFin"
+          },
+          {
+            "$ref": "#/components/parameters/LgSocId"
+          },
+          {
+            "$ref": "#/components/parameters/LgAgeId"
+          },
+          {
+            "$ref": "#/components/parameters/StatsPresId"
+          },
+          {
+            "$ref": "#/components/parameters/StatsSerId"
+          },
+          {
+            "$ref": "#/components/parameters/StatsUtiId"
+          },
+          {
+            "$ref": "#/components/parameters/Start"
+          },
+          {
+            "$ref": "#/components/parameters/Length"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Tickets hors temps par service",
+            "content": {
+              "application/json": {
+                "example": {
+                  "data": [
+                    {
+                      "lg_serid": "20261131533614457786",
+                      "str_sername": "Gestion des produits",
+                      "nb_tickets": 26,
+                      "nb_evalues": 26,
+                      "nb_a_temps": 18,
+                      "nb_hors_temps": 8,
+                      "taux_a_temps": 69.23,
+                      "taux_hors_temps": 30.77,
+                      "temps_moyen_minutes": 18.41,
+                      "temps_cible_minutes": 5
+                    }
+                  ],
+                  "recordsTotal": 3,
+                  "recordsFiltered": 3
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/s2q/admin-service/statTicket/traitementDelai/horstemps/utilisateur": {
+      "get": {
+        "tags": [
+          "Admin · Statistiques"
+        ],
+        "summary": "Tickets traités hors temps par utilisateur",
+        "description": "Tickets TRAITÉS hors temps, regroupés par opérateur. Seuls les opérateurs ayant au moins un ticket hors temps sont listés.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/StatsPeriode"
+          },
+          {
+            "$ref": "#/components/parameters/StatsDtDebut"
+          },
+          {
+            "$ref": "#/components/parameters/StatsDtFin"
+          },
+          {
+            "$ref": "#/components/parameters/LgSocId"
+          },
+          {
+            "$ref": "#/components/parameters/LgAgeId"
+          },
+          {
+            "$ref": "#/components/parameters/StatsPresId"
+          },
+          {
+            "$ref": "#/components/parameters/StatsSerId"
+          },
+          {
+            "$ref": "#/components/parameters/StatsUtiId"
+          },
+          {
+            "$ref": "#/components/parameters/Start"
+          },
+          {
+            "$ref": "#/components/parameters/Length"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Tickets hors temps par utilisateur",
+            "content": {
+              "application/json": {
+                "example": {
+                  "data": [
+                    {
+                      "lg_utiid": "20266221454697498321",
+                      "str_utifirstlastname": "Ezechiel YAO",
+                      "nb_tickets": 25,
+                      "nb_evalues": 25,
+                      "nb_a_temps": 18,
+                      "nb_hors_temps": 7,
+                      "taux_a_temps": 72,
+                      "taux_hors_temps": 28,
+                      "temps_moyen_minutes": 15.27,
+                      "temps_cible_minutes": 5
+                    }
+                  ],
+                  "recordsTotal": 2,
+                  "recordsFiltered": 2
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/s2q/admin-service/statTicket/traitementDelai/horstemps/prestationUtilisateur": {
+      "get": {
+        "tags": [
+          "Admin · Statistiques"
+        ],
+        "summary": "Tickets traités hors temps par prestation et utilisateur",
+        "description": "Tickets TRAITÉS hors temps, regroupés par prestation + opérateur. Seuls les couples ayant au moins un ticket hors temps sont listés.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/StatsPeriode"
+          },
+          {
+            "$ref": "#/components/parameters/StatsDtDebut"
+          },
+          {
+            "$ref": "#/components/parameters/StatsDtFin"
+          },
+          {
+            "$ref": "#/components/parameters/LgSocId"
+          },
+          {
+            "$ref": "#/components/parameters/LgAgeId"
+          },
+          {
+            "$ref": "#/components/parameters/StatsPresId"
+          },
+          {
+            "$ref": "#/components/parameters/StatsSerId"
+          },
+          {
+            "$ref": "#/components/parameters/StatsUtiId"
+          },
+          {
+            "$ref": "#/components/parameters/Start"
+          },
+          {
+            "$ref": "#/components/parameters/Length"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Tickets hors temps par prestation et utilisateur",
+            "content": {
+              "application/json": {
+                "example": {
+                  "data": [
+                    {
+                      "lg_presid": "20261131541258674703",
+                      "str_presname": "Assurance",
+                      "lg_utiid": "20266221454697498321",
+                      "str_utifirstlastname": "Ezechiel YAO",
+                      "nb_tickets": 20,
+                      "nb_evalues": 20,
+                      "nb_a_temps": 14,
+                      "nb_hors_temps": 6,
+                      "taux_a_temps": 70,
+                      "taux_hors_temps": 30
+                    }
+                  ],
+                  "recordsTotal": 4,
+                  "recordsFiltered": 4
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/s2q/admin-service/statTicket/latenceAppels/prestation": {
+      "get": {
+        "tags": [
+          "Admin · Statistiques"
+        ],
+        "summary": "Latence moyenne entre deux appels par prestation",
+        "description": "Intervalle moyen entre deux appels consécutifs d'un même ticket, regroupé par prestation. L'intervalle est attribué au premier appel. `latence_min_minutes` et `latence_max_minutes` donnent l'amplitude.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/StatsPeriode"
+          },
+          {
+            "$ref": "#/components/parameters/StatsDtDebut"
+          },
+          {
+            "$ref": "#/components/parameters/StatsDtFin"
+          },
+          {
+            "$ref": "#/components/parameters/LgSocId"
+          },
+          {
+            "$ref": "#/components/parameters/LgAgeId"
+          },
+          {
+            "$ref": "#/components/parameters/StatsPresId"
+          },
+          {
+            "$ref": "#/components/parameters/StatsSerId"
+          },
+          {
+            "$ref": "#/components/parameters/StatsUtiId"
+          },
+          {
+            "$ref": "#/components/parameters/Start"
+          },
+          {
+            "$ref": "#/components/parameters/Length"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Latence par prestation",
+            "content": {
+              "application/json": {
+                "example": {
+                  "data": [
+                    {
+                      "lg_presid": "20261131541258674703",
+                      "str_presname": "Assurance",
+                      "nb_intervalles": 62,
+                      "latence_moyenne_minutes": 10.77,
+                      "latence_min_minutes": 0.02,
+                      "latence_max_minutes": 345
+                    }
+                  ],
+                  "recordsTotal": 5,
+                  "recordsFiltered": 5
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/s2q/admin-service/statTicket/latenceAppels/service": {
+      "get": {
+        "tags": [
+          "Admin · Statistiques"
+        ],
+        "summary": "Latence moyenne entre deux appels par service",
+        "description": "Intervalle moyen entre deux appels consécutifs d'un même ticket, regroupé par service.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/StatsPeriode"
+          },
+          {
+            "$ref": "#/components/parameters/StatsDtDebut"
+          },
+          {
+            "$ref": "#/components/parameters/StatsDtFin"
+          },
+          {
+            "$ref": "#/components/parameters/LgSocId"
+          },
+          {
+            "$ref": "#/components/parameters/LgAgeId"
+          },
+          {
+            "$ref": "#/components/parameters/StatsPresId"
+          },
+          {
+            "$ref": "#/components/parameters/StatsSerId"
+          },
+          {
+            "$ref": "#/components/parameters/StatsUtiId"
+          },
+          {
+            "$ref": "#/components/parameters/Start"
+          },
+          {
+            "$ref": "#/components/parameters/Length"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Latence par service",
+            "content": {
+              "application/json": {
+                "example": {
+                  "data": [
+                    {
+                      "lg_serid": "20261131533614457786",
+                      "str_sername": "Gestion des produits",
+                      "nb_intervalles": 64,
+                      "latence_moyenne_minutes": 10.45,
+                      "latence_min_minutes": 0.02,
+                      "latence_max_minutes": 345
+                    }
+                  ],
+                  "recordsTotal": 3,
+                  "recordsFiltered": 3
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/s2q/admin-service/statTicket/latenceAppels/utilisateur": {
+      "get": {
+        "tags": [
+          "Admin · Statistiques"
+        ],
+        "summary": "Latence moyenne entre deux appels par utilisateur",
+        "description": "Intervalle moyen entre deux appels consécutifs d'un même ticket, attribué à l'utilisateur du premier appel. Fournir `lg_presid` pour restreindre à une prestation.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/StatsPeriode"
+          },
+          {
+            "$ref": "#/components/parameters/StatsDtDebut"
+          },
+          {
+            "$ref": "#/components/parameters/StatsDtFin"
+          },
+          {
+            "$ref": "#/components/parameters/LgSocId"
+          },
+          {
+            "$ref": "#/components/parameters/LgAgeId"
+          },
+          {
+            "$ref": "#/components/parameters/StatsPresId"
+          },
+          {
+            "$ref": "#/components/parameters/StatsSerId"
+          },
+          {
+            "$ref": "#/components/parameters/StatsUtiId"
+          },
+          {
+            "$ref": "#/components/parameters/Start"
+          },
+          {
+            "$ref": "#/components/parameters/Length"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Latence par utilisateur",
+            "content": {
+              "application/json": {
+                "example": {
+                  "data": [
+                    {
+                      "lg_utiid": "20266221454697498321",
+                      "str_utifirstlastname": "Ezechiel YAO",
+                      "nb_intervalles": 71,
+                      "latence_moyenne_minutes": 9.12,
+                      "latence_min_minutes": 0.02,
+                      "latence_max_minutes": 345
+                    }
+                  ],
+                  "recordsTotal": 2,
+                  "recordsFiltered": 2
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/s2q/admin-service/public/rendezvous/disponibilites": {
       "get": {
         "tags": [
           "Admin - Rendez-vous"
         ],
         "summary": "Lister les creneaux disponibles d'une agence",
-        "description": "Retourne les creneaux de 30 minutes d'une prestation pour une date donnee. Route publique sans JWT. Pour une prestation de type gestionnaire (str_prestype=2), manager_token est obligatoire. Les creneaux deja reserves (pending/confirmed) et les absences du gestionnaire sont marques indisponibles.",
+        "description": "Retourne la plage d'ouverture de l'agence (`hr_ouverture`, `hr_fermeture`) et les creneaux de 30 minutes associes pour une date. Route publique sans JWT. Pour une prestation de type gestionnaire (str_prestype=2), manager_token est obligatoire.\nLes rendez-vous deja reserves par d'autres clients ne retirent plus de creneaux : plusieurs clients peuvent choisir la meme heure. Un client ne peut toutefois avoir qu'un seul rendez-vous par jour. Seules les absences du gestionnaire, les jours feries et les horaires d'ouverture de l'agence influencent la reponse. `data` reste fourni a titre indicatif (pas de 30 minutes) ; le frontend peut generer les heures a partir de `hr_ouverture` et `hr_fermeture`.\nLes horaires proviennent uniquement de `agence_horaire` (7 jours de la semaine). Si aucun horaire hebdomadaire n'est configure, la route renvoie HTTP 409 avec un message explicite invitant a configurer les horaires dans la gestion des agences.",
         "security": [ ],
         "parameters": [
           {
@@ -1241,6 +2294,23 @@
                           "type": "integer",
                           "example": 30
                         },
+                        "hr_ouverture": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "Heure d'ouverture de l'agence pour la date, ou null si fermee/absence.",
+                          "example": "08:00"
+                        },
+                        "hr_fermeture": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "Heure de fermeture de l'agence pour la date, ou null si fermee/absence.",
+                          "example": "17:00"
+                        },
+                        "bln_gestionnaire_absent": {
+                          "type": "boolean",
+                          "description": "Vrai si le gestionnaire est absent toute la journee.",
+                          "example": false
+                        },
                         "bln_ferie": {
                           "type": "boolean",
                           "example": false
@@ -1290,6 +2360,16 @@
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "description": "Horaires de l'agence non configures.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           },
           "503": {
             "$ref": "#/components/responses/ServerError"
@@ -1382,7 +2462,7 @@
           "Admin - CAPTCHA"
         ],
         "summary": "CAPTCHA etape 2/2 - Creer une demande de rendez-vous en ligne",
-        "description": "Reserve un creneau et cree un ticket de rendez-vous. Route publique sans JWT. Le ticket est en attente de confirmation (pending) lorsqu'un gestionnaire est requis, ou confirme immediatement pour une prestation de caisse (str_prestype=1).\n**CAPTCHA etape 2/2** : lorsque PUBLIC_RDV_CAPTCHA_REQUIRED est actif, appeler d'abord GET /public/rendezvous/captcha. Afficher `captcha_image`, puis envoyer dans ce POST : - `captcha_token` : l'identifiant du challenge recu ; - `captcha_answer` : le code lu dans l'image par l'utilisateur. Le challenge est a usage unique ; en cas d'echec ou de rejeu, demander un nouveau challenge.\nRegles : creneau de 30 minutes dans les horaires de l'agence, manager_token obligatoire pour une prestation de type 2, telephone obligatoire, date limitee a un mois d'avance. Un meme client (telephone ou email) ne peut pas reserver deux fois le meme creneau. Le quota est de 3 rendez-vous actifs par telephone et de 2 reservations par jour pour un meme client. Un creneau de gestionnaire deja reserve est refuse, y compris en concurrence. Un QR code PNG (contenu = numero du ticket) est retourne en base64 et en data URL pour le check-in a la borne.",
+        "description": "Reserve un creneau et cree un ticket de rendez-vous. Route publique sans JWT. Le ticket est en attente de confirmation (pending) lorsqu'un gestionnaire est requis, ou confirme immediatement pour une prestation de caisse (str_prestype=1).\n**CAPTCHA etape 2/2** : lorsque PUBLIC_RDV_CAPTCHA_REQUIRED est actif, appeler d'abord GET /public/rendezvous/captcha. Afficher `captcha_image`, puis envoyer dans ce POST : - `captcha_token` : l'identifiant du challenge recu ; - `captcha_answer` : le code lu dans l'image par l'utilisateur. Le challenge est a usage unique ; en cas d'echec ou de rejeu, demander un nouveau challenge.\nRegles : creneau de 30 minutes dans les horaires de l'agence, manager_token obligatoire pour une prestation de type 2, telephone obligatoire, date limitee a un mois d'avance. Plusieurs clients peuvent choisir la meme heure : un creneau deja reserve n'est plus refuse. Le quota est de 3 rendez-vous actifs par telephone et d'**un seul rendez-vous par jour pour un meme client** (telephone ou email). Un QR code PNG (contenu = numero du ticket) est retourne en base64 et en data URL pour le check-in a la borne.",
         "security": [ ],
         "parameters": [
           {
@@ -1617,7 +2697,7 @@
             }
           },
           "409": {
-            "description": "Gestionnaire absent, creneau deja reserve, doublon, quota quotidien/global ou conflit.",
+            "description": "Gestionnaire absent, rendez-vous deja existant pour ce client le meme jour, quota global, agence fermee, horaires de l'agence non configures ou conflit.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1645,8 +2725,11 @@
           "Admin — Rendez-vous"
         ],
         "summary": "Lister les rendez-vous du gestionnaire connecté",
-        "description": "Retourne l'agenda du gestionnaire authentifié (`req.user.id`), filtré par société et éventuellement par rôle, dates et statut. Le paramètre `lg_socid` est obligatoire pour les utilisateurs non SUPER-SYSTEM.",
+        "description": "Retourne l'agenda du gestionnaire authentifié (`req.user.id`), filtré par société et éventuellement par rôle, dates et statut. Le paramètre `lg_socid` est obligatoire pour les utilisateurs non SUPER-SYSTEM. `periode` permet un filtre rapide (jour, semaine, mois, 3mois, 6mois, 1an, plage) ; `plage` exige `date_debut` + `date_fin`.",
         "parameters": [
+          {
+            "$ref": "#/components/parameters/StatsPeriode"
+          },
           {
             "name": "lg_socid",
             "in": "query",
@@ -1672,7 +2755,8 @@
             "schema": {
               "type": "string",
               "format": "date"
-            }
+            },
+            "description": "Debut de periode (defaut J-7)."
           },
           {
             "name": "date_fin",
@@ -1681,7 +2765,8 @@
             "schema": {
               "type": "string",
               "format": "date"
-            }
+            },
+            "description": "Fin de periode (defaut J+60)."
           },
           {
             "name": "str_rdvstatut",
@@ -1697,11 +2782,59 @@
                 "released"
               ]
             }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500,
+              "default": 100
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "Alternative a offset (offset = (page - 1) * limit)."
           }
         ],
         "responses": {
           "200": {
-            "description": "Liste des rendez-vous du gestionnaire."
+            "description": "Liste des rendez-vous du gestionnaire.",
+            "headers": {
+              "X-Total-Count": {
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "X-Limit": {
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "X-Offset": {
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
           },
           "401": {
             "$ref": "#/components/responses/Unauthorized"
@@ -1763,7 +2896,7 @@
           "Admin — Rendez-vous"
         ],
         "summary": "Confirmer une demande de rendez-vous",
-        "description": "Confirme une demande en attente. La confirmation doit être effectuée avant l'heure exacte du rendez-vous ; le ticket devient disponible pour le check-in a la borne de RDV_CHECKIN_EARLY_MINUTES minutes avant l'heure jusqu'a une heure apres. Pour valider tout ou plusieurs demandes à la fois, utiliser `/agenda/rendezvous/confirm-bulk`.",
+        "description": "Confirme une demande en attente. La confirmation doit être effectuée avant l'heure exacte du rendez-vous ; le ticket devient disponible pour le check-in a la borne a partir de l'heure exacte du rendez-vous jusqu'a une heure apres. Pour valider tout ou plusieurs demandes à la fois, utiliser `/agenda/rendezvous/confirm-bulk`.",
         "requestBody": {
           "required": true,
           "content": {
@@ -1992,7 +3125,7 @@
           "Admin - Rendez-vous"
         ],
         "summary": "Lister les gestionnaires publics d'une agence/prestation",
-        "description": "Retourne les gestionnaires/caissiers disponibles sans exposer leurs identifiants internes. Chaque entree contient un manager_token opaque, signe et chiffre, lie a l'agence et a la prestation, a transmettre lors de la reservation. Route publique sans JWT.",
+        "description": "Retourne les gestionnaires (str_prestype=2) sans exposer leurs identifiants internes. Les caissieres (str_prestype=1) sont exclues : leur prestation ne necessite pas de choix de gestionnaire. Chaque entree contient un manager_token opaque, signe et chiffre, lie a l'agence et a la prestation, a transmettre lors de la reservation. Route publique sans JWT.",
         "security": [ ],
         "parameters": [
           {
@@ -2020,11 +3153,21 @@
             "schema": {
               "type": "string",
               "enum": [
-                "1",
                 "2"
               ]
             },
-            "description": "Filtre caisse (1) ou gestionnaire (2)."
+            "description": "Compatibilite ; seule la valeur 2 (gestionnaire) retourne des entrees."
+          },
+          {
+            "name": "date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "example": "2026-11-04"
+            },
+            "description": "Date du rendez-vous souhaitee (YYYY-MM-DD). Les absences sont evaluees sur cette date ; sans date, aucun filtre d'absence n'est applique."
           }
         ],
         "responses": {
@@ -2693,7 +3836,7 @@
         ],
         "summary": "Enregistrer un vote (borne ou online public)",
         "security": [ ],
-        "description": "Enregistre un vote. `lg_satvid` présent = mise à jour d'un vote partiel. Un seul vote par ticket (409 en doublon) ; plusieurs votes possibles par couple service/prestation. La note de l'émoticône (`int_satisnote`, définie par l'admin) est enregistrée dans `int_satvavisnote`. La note NPS (`int_npsnote`) est optionnelle et indépendante : si elle est absente, elle prend la valeur de la note de l'émoticône.",
+        "description": "Enregistre un vote. `lg_satvid` présent = mise à jour d'un vote partiel. Un seul vote par ticket (409 en doublon) ; plusieurs votes possibles par couple service/prestation. La note de l'émoticône (`int_satisnote`, définie par l'admin) est enregistrée dans `int_satvavisnote`. La note NPS (`int_npsnote`) est optionnelle, indépendante et accepte 0..10 ; si elle est absente, `int_satvnote` reste NULL.",
         "requestBody": {
           "required": true,
           "content": {
@@ -2710,13 +3853,13 @@
                   },
                   "int_npsnote": {
                     "type": "integer",
-                    "minimum": 1,
+                    "minimum": 0,
                     "maximum": 10,
-                    "description": "Note NPS du client (optionnelle, indépendante de l'émoticône)."
+                    "description": "Note NPS du client (0..10, optionnelle, indépendante de l'émoticône)."
                   },
                   "int_note": {
                     "type": "integer",
-                    "minimum": 1,
+                    "minimum": 0,
                     "maximum": 10,
                     "deprecated": true
                   },
@@ -3748,7 +4891,7 @@
           "Paramètre · Justificatifs & flux"
         ],
         "summary": "Créer ou mettre à jour les paramètres opérateur",
-        "description": "Crée ou met à jour les paramètres opérateur d'une agence/prestation (ordre d'affichage, comportement d'appel). L'action RBAC UPDATE est exigée. Les parametres generaux peuvent inclure int_paodureecible (1-240 minutes) : temps cible utilise pour estimer le temps d attente.",
+        "description": "Crée ou met à jour les paramètres opérateur d'une agence/prestation (ordre d'affichage, comportement d'appel). L'action RBAC UPDATE est exigée. Les parametres generaux peuvent inclure int_paodureecible (1-240 minutes) : temps cible utilise pour estimer le temps d attente. Alertes « votre tour approche » : - `int_paochoixtypealerte` : canaux (bitmask 1=WhatsApp, 2=SMS, 4=Email ; 0 = valeur globale) ; - `int_paonbrealerteattente` : rang du client dans la file (1 = prochain, 2 = client 2e ; 0/null = valeur globale) ; - `hr_paotempsalerteattente` : seuil temps HH:MM (vide = valeur globale). Si les deux seuils sont absents, les variables WAITING_ALERT_POSITION / WAITING_ALERT_MINUTES s'appliquent.",
         "requestBody": {
           "required": true,
           "content": {
@@ -5606,9 +6749,9 @@
     "/s2q/configuration-service/agence/getHoraires": {
       "get": {
         "tags": [
-          "Admin - Localisation"
+          "Configuration · Sociétés & agences"
         ],
-        "summary": "Horaires d'ouverture/fermeture d'une agence",
+        "summary": "Récupérer les horaires hebdomadaires d'une agence",
         "parameters": [
           {
             "name": "lg_socid",
@@ -5616,7 +6759,8 @@
             "required": true,
             "schema": {
               "type": "string"
-            }
+            },
+            "$ref": "#/components/parameters/LgAgeId"
           },
           {
             "name": "lg_ageid",
@@ -5624,23 +6768,84 @@
             "required": true,
             "schema": {
               "type": "string"
-            }
+            },
+            "$ref": "#/components/parameters/LgSocId"
           }
         ],
         "responses": {
           "200": {
-            "description": "Horaires recurrents et exceptions"
+            "description": "Horaires de l'agence",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "has_weekly_schedule": {
+                      "type": "boolean"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "lg_ahid": {
+                            "type": "string"
+                          },
+                          "lg_ageid": {
+                            "type": "string"
+                          },
+                          "int_jour": {
+                            "type": "integer",
+                            "nullable": true,
+                            "minimum": 1,
+                            "maximum": 7
+                          },
+                          "dt_jour": {
+                            "type": "string",
+                            "format": "date",
+                            "nullable": true
+                          },
+                          "hr_ouverture": {
+                            "type": "string",
+                            "nullable": true,
+                            "example": "08:00"
+                          },
+                          "hr_fermeture": {
+                            "type": "string",
+                            "nullable": true,
+                            "example": "17:00"
+                          },
+                          "ferme": {
+                            "type": "boolean"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
           }
-        }
+        },
+        "description": "Retourne les horaires d'ouverture enregistrés pour l'agence. Chaque jour de la semaine est identifié par `int_jour` (1 = lundi, 7 = dimanche). `ferme=true` indique un jour sans plage d'ouverture. Si aucun horaire hebdomadaire n'est configuré, `has_weekly_schedule=false` et le message de réponse l'indique explicitement."
       }
     },
     "/s2q/configuration-service/agence/updateHoraires": {
       "put": {
         "tags": [
-          "Admin - Localisation"
+          "Configuration · Sociétés & agences"
         ],
-        "summary": "Remplacer les horaires d'une agence",
-        "description": "Horaires recurrents (jour 1=lundi ... 7=dimanche) et exceptions par date (samedis, jours specifiques). Pour les RDV, ces horaires sont intersectes avec les horaires paramoper.",
+        "summary": "Remplacer les horaires hebdomadaires d'une agence",
+        "description": "Remplace la semaine complète de l'agence. Chaque entrée de `horaires` correspond à un jour : `jour` (1 = lundi, 7 = dimanche), `ouverture` et `fermeture` au format HH:MM. Pour un jour fermé, envoyer `ferme=true` sans heures. L'action RBAC UPDATE est requise.",
         "requestBody": {
           "required": true,
           "content": {
@@ -5648,8 +6853,8 @@
               "schema": {
                 "type": "object",
                 "required": [
-                  "lg_socid",
-                  "lg_ageid"
+                  "lg_ageid",
+                  "horaires"
                 ],
                 "properties": {
                   "lg_socid": {
@@ -5675,11 +6880,17 @@
                         },
                         "ouverture": {
                           "type": "string",
-                          "example": "09:00"
+                          "example": "08:00",
+                          "nullable": true
                         },
                         "fermeture": {
                           "type": "string",
-                          "example": "17:00"
+                          "example": "17:00",
+                          "nullable": true
+                        },
+                        "ferme": {
+                          "type": "boolean",
+                          "default": false
                         }
                       }
                     }
@@ -5700,14 +6911,21 @@
                         },
                         "ouverture": {
                           "type": "string",
-                          "example": "09:00"
+                          "example": "09:00",
+                          "nullable": true
                         },
                         "fermeture": {
                           "type": "string",
-                          "example": "12:00"
+                          "example": "12:00",
+                          "nullable": true
+                        },
+                        "ferme": {
+                          "type": "boolean",
+                          "default": false
                         }
                       }
-                    }
+                    },
+                    "description": "Exceptions par date (compatibilité)."
                   }
                 }
               }
@@ -5716,7 +6934,16 @@
         },
         "responses": {
           "200": {
-            "description": "Horaires enregistres"
+            "description": "Horaires enregistrés"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
           }
         }
       }
@@ -5726,29 +6953,13 @@
         "tags": [
           "Admin - Rendez-vous"
         ],
-        "summary": "Lister les jours feries",
-        "description": "Liste les jours feries actifs d'une societe. Un jour ferie global (sans agence ni prestation) bloque toutes les agences de la societe ; un jour ferie cible bloque l'agence et/ou la prestation indiquee.",
+        "summary": "Lister les jours feries de la societe",
+        "description": "Liste les jours feries actifs d'une societe. Un jour ferie est global a la societe et bloque toutes ses agences et prestations.",
         "parameters": [
           {
             "name": "lg_socid",
             "in": "query",
             "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "lg_ageid",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "lg_presid",
-            "in": "query",
-            "required": false,
             "schema": {
               "type": "string"
             }
@@ -5774,7 +6985,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Liste des jours feries"
+            "description": "Liste des jours feries de la societe"
           },
           "400": {
             "$ref": "#/components/responses/BadRequest"
@@ -5791,8 +7002,8 @@
         "tags": [
           "Admin - Rendez-vous"
         ],
-        "summary": "Creer un jour ferie",
-        "description": "Bloque les rendez-vous pour une date et un perimetre donne. Les disponibilites publiques renvoient alors zero creneau et la creation d'un RDV est refusee avec HTTP 409.",
+        "summary": "Creer un jour ferie pour la societe",
+        "description": "Bloque les rendez-vous de toutes les agences de la societe pour la date indiquee. Les disponibilites publiques renvoient zero creneau et la creation d'un RDV est refusee avec HTTP 409.",
         "requestBody": {
           "required": true,
           "content": {
@@ -5806,14 +7017,6 @@
                 "properties": {
                   "lg_socid": {
                     "type": "string"
-                  },
-                  "lg_ageid": {
-                    "type": "string",
-                    "nullable": true
-                  },
-                  "lg_presid": {
-                    "type": "string",
-                    "nullable": true
                   },
                   "dt_jour": {
                     "type": "string",
@@ -6463,6 +7666,106 @@
         "responses": {
           "200": {
             "description": "Statistiques"
+          }
+        }
+      }
+    },
+    "/s2q/diffuseur-service/diffuseur/test-call": {
+      "post": {
+        "tags": [
+          "Diffuseur · Écrans"
+        ],
+        "summary": "Simuler un appel de ticket sur un écran",
+        "description": "Envoie au diffuseur ciblé un événement SSE `ticket-called` équivalent à un appel ordinaire (ticket, opérateur, textes et audio). Le son est forcé même si le paramètre sonore du diffuseur est désactivé.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "lg_difid"
+                ],
+                "properties": {
+                  "lg_difid": {
+                    "type": "string"
+                  },
+                  "roleName": {
+                    "type": "string",
+                    "example": "Conseiller 1"
+                  },
+                  "ticketNumber": {
+                    "type": "string",
+                    "example": "TEXT001"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Appel de test envoyé ou mis en file. `event.audio.notifsound64` contient le MP3 base64 généré par le TTS (null en mode TTS local)."
+          },
+          "400": {
+            "description": "Identifiant du diffuseur manquant"
+          },
+          "403": {
+            "description": "Société ou profil non autorisé"
+          },
+          "404": {
+            "description": "Diffuseur introuvable"
+          }
+        }
+      }
+    },
+    "/s2q/diffuseur-service/diffuseur/{id}/test-call": {
+      "post": {
+        "tags": [
+          "Diffuseur · Écrans"
+        ],
+        "summary": "Simuler un appel de ticket sur un écran par son identifiant",
+        "description": "Variante REST de `/diffuseur/test-call` : l'identifiant du diffuseur est porté par le chemin. L'événement SSE `ticket-called` est identique à un appel ordinaire et force `audio.playSound=true`.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Identifiant du diffuseur ciblé.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "roleName": {
+                    "type": "string",
+                    "example": "Conseiller 1"
+                  },
+                  "ticketNumber": {
+                    "type": "string",
+                    "example": "TEXT001"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Appel de test envoyé ou mis en file. `event.audio.notifsound64` contient le MP3 base64 généré par le TTS (null en mode TTS local)."
+          },
+          "403": {
+            "description": "Société ou profil non autorisé"
+          },
+          "404": {
+            "description": "Diffuseur introuvable"
           }
         }
       }
@@ -7320,7 +8623,7 @@
           "Configuration · Authentification"
         ],
         "summary": "Connexion utilisateur",
-        "description": "Authentifie un utilisateur (LOCAL, LDAP ou SSO) et ouvre une session. En cas de succès, retourne le JWT d'accès et le refresh token ; la session est enregistrée dans Redis (`user:{id}`) et en base. Les échecs sont volontairement uniformes (401) et limités à 10 tentatives par minute. Verrouillage du compte : 3 échecs → 5 min, 5 échecs → 1 h, 6+ échecs → 24 h (4e échec sans verrou) ; réponse 423 ACCOUNT_LOCKED avec le temps restant. Protection IP : 5 échecs / 5 min → ban temporaire (429 IP_BANNED). Toutes les tentatives sont auditées. Cycle d'inactivité : verrouillage à 10 min (423), puis déconnexion 20 min après le verrou (401 à la prochaine action). Refresh token 14 jours.",
+        "description": "Authentifie un utilisateur (LOCAL, LDAP ou SSO) et ouvre une session. En cas de succès, retourne le JWT d'accès et le refresh token ; la session est enregistrée dans Redis (`user:{id}`) et en base. Le JWT contient `id`, `type`, `lg_socid`, `societe` (lg_socid, str_socname, str_soclogo, str_socmodeauth) et `profils`. La réponse contient aussi `lg_socid` et l'objet `societe` complet. Si le contexte agence/société est incomplet, aucun token n'est émis (403) au lieu d'un token partiel. Les échecs sont volontairement uniformes (401) et limités à 10 tentatives par minute. Verrouillage du compte : 3 échecs → 5 min, 5 échecs → 1 h, 6+ échecs → 24 h (4e échec sans verrou) ; réponse 423 ACCOUNT_LOCKED avec le temps restant. Protection IP : 5 échecs / 5 min → ban temporaire (429 IP_BANNED). Toutes les tentatives sont auditées. Cycle d'inactivité : verrouillage à 10 min (423), puis déconnexion 20 min après le verrou (401 à la prochaine action). Refresh token 14 jours.",
         "security": [ ],
         "requestBody": {
           "required": true,
@@ -7356,17 +8659,21 @@
         },
         "responses": {
           "200": {
-            "description": "Session ouverte : token, refresh_token, connected_allways, lock_after_seconds, locked_timeout_seconds, refresh_expires_in."
+            "description": ""
           },
           "401": {
             "description": "Identifiants invalides"
+          },
+          "403": {
+            "description": "Contexte agence/société incomplet — aucun token émis"
           },
           "423": {
             "description": "Session verrouillée"
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
-          }
+          },
+          "Session ouverte": "token, refresh_token, connected_allways, lock_after_seconds, locked_timeout_seconds, refresh_expires_in, lg_socid, user et societe."
         }
       }
     },
@@ -7376,7 +8683,7 @@
           "Configuration · Authentification"
         ],
         "summary": "Renouveler un token",
-        "description": "Renouvelle le JWT à partir du `refresh_token`. La résolution se fait en O(1) via l'index Redis `rt:token:<token>` ; un refresh expiré, révoqué ou déjà consommé renvoie 401. La session et le verrouillage sont revérifiés avant émission : session verrouillée → 423 ; session déconnectée après inactivité → 401 (refresh token invalidé).",
+        "description": "Renouvelle le JWT à partir du `refresh_token`. La résolution se fait en O(1) via l'index Redis `rt:token:<token>` ; un refresh expiré, révoqué ou déjà consommé renvoie 401. La session et le verrouillage sont revérifiés avant émission : session verrouillée → 423 ; session déconnectée après inactivité → 401 (refresh token invalidé). Le nouveau JWT contient `lg_socid` et `societe` ; si le contexte société est introuvable, aucun token partiel n'est émis (401 `SOCIETE_CONTEXT_MISSING`).",
         "security": [ ],
         "requestBody": {
           "required": true,
@@ -7702,9 +9009,18 @@
           "Configuration · Sociétés & agences"
         ],
         "summary": "Lister les agences avec état coché",
-        "description": "Lister les agences avec état coché. Les filtres et la pagination sont transmis en query string ; la réponse contient les données et les totaux `recordsTotal`/`recordsFiltered`. Route publique : aucun JWT requis.",
+        "description": "Lister les agences avec état coché. Les filtres et la pagination sont transmis en query string ; la réponse contient les données et les totaux `recordsTotal`/`recordsFiltered`. Route publique : aucun JWT requis. Les GAB sont exclus de cette liste (sélection programmes/diffuseurs). `lg_socid` est obligatoire : seules les agences de cette société sont retournées.",
         "security": [ ],
         "parameters": [
+          {
+            "name": "lg_socid",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Identifiant de la société."
+          },
           {
             "name": "lg_medid",
             "in": "query",
@@ -7718,6 +9034,215 @@
         "responses": {
           "200": {
             "description": "Agences"
+          }
+        }
+      }
+    },
+    "/s2q/configuration-service/public/agences": {
+      "get": {
+        "tags": [
+          "Configuration · Sociétés & agences"
+        ],
+        "summary": "Lister publiquement les agences et GAB",
+        "description": "Liste publique des agences ordinaires et des GAB d'une société. `type` permet de filtrer `agence` ou `gab`. Les GAB n'ont pas de file d'attente : ils sont exclus de `admin-service/public/agencesLive`. Route publique : aucun JWT requis.",
+        "security": [ ],
+        "parameters": [
+          {
+            "name": "lg_socid",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Identifiant de la société."
+          },
+          {
+            "name": "search_value",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Recherche sur la description, le code agence, l'identifiant terminal GAB, la ville ou la localisation."
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "agence",
+                "gab"
+              ]
+            },
+            "description": "Filtrer par type d'agence."
+          },
+          {
+            "name": "start",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 0
+            }
+          },
+          {
+            "name": "length",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 50,
+              "maximum": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Agences ordinaires et GAB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "lg_ageid": {
+                            "type": "string"
+                          },
+                          "str_agecode": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "str_agetype": {
+                            "type": "string",
+                            "enum": [
+                              "agence",
+                              "gab"
+                            ]
+                          },
+                          "str_agedescription": {
+                            "type": "string"
+                          },
+                          "lg_agelst_ville": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "str_ageville": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "str_agelocalisation": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "str_gabterminalid": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "str_gabtype": {
+                            "type": "string",
+                            "nullable": true,
+                            "enum": [
+                              "retrait",
+                              "depot",
+                              "multifonction",
+                              "change",
+                              "paiement"
+                            ]
+                          },
+                          "str_gabetat": {
+                            "type": "string",
+                            "nullable": true,
+                            "enum": [
+                              "en_service",
+                              "maintenance",
+                              "hors_service",
+                              "panne",
+                              "ferme"
+                            ]
+                          },
+                          "bln_gab24h": {
+                            "type": "boolean"
+                          },
+                          "str_gabreseau": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "bln_gabretrait": {
+                            "type": "boolean"
+                          },
+                          "bln_gabdepot": {
+                            "type": "boolean"
+                          },
+                          "bln_gabpaiement": {
+                            "type": "boolean"
+                          },
+                          "bln_gabchange": {
+                            "type": "boolean"
+                          },
+                          "str_gabdevises": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "numeric_gabmontantmax": {
+                            "type": "number",
+                            "nullable": true
+                          },
+                          "str_gabemplacement": {
+                            "type": "string",
+                            "nullable": true,
+                            "enum": [
+                              "agence",
+                              "centre_commercial",
+                              "aeroport",
+                              "route",
+                              "marche",
+                              "autre"
+                            ]
+                          },
+                          "str_gabcontact": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "bln_gabaccespmr": {
+                            "type": "boolean"
+                          },
+                          "dt_gabprochainemaintenance": {
+                            "type": "string",
+                            "format": "date",
+                            "nullable": true
+                          },
+                          "json_gabdetails": {
+                            "type": "object",
+                            "nullable": true
+                          },
+                          "str_agelatitude": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "str_agelongitude": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "localisation": {
+                            "type": "object",
+                            "nullable": true
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -7743,13 +9268,26 @@
           "Configuration · Sociétés & agences"
         ],
         "summary": "Lister les agences",
-        "description": "Lister les agences. Les filtres et la pagination sont transmis en query string ; la réponse contient les données et les totaux `recordsTotal`/`recordsFiltered`.",
+        "description": "Lister les agences. Les filtres et la pagination sont transmis en query string ; la réponse contient les données et les totaux `recordsTotal`/`recordsFiltered`. Le paramètre `type` permet de filtrer les agences ordinaires (`agence`) ou les GAB (`gab`).",
         "parameters": [
           {
             "$ref": "#/components/parameters/LgSocId"
           },
           {
             "$ref": "#/components/parameters/SearchValue"
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "agence",
+                "gab"
+              ]
+            },
+            "description": "Filtrer par type d'agence."
           },
           {
             "$ref": "#/components/parameters/Start"
@@ -7771,14 +9309,47 @@
           "Configuration · Sociétés & agences"
         ],
         "summary": "Créer une agence",
-        "description": "Créer une agence. Le corps est validé côté service (Zod) ; une validation échouée renvoie 400 avec le détail des champs.",
+        "description": "Créer une agence ou un GAB. Le corps est validé côté service (Zod) ; une validation échouée renvoie 400 avec le détail des champs. - `str_agetype=agence` (défaut) : `str_agecode` (min. 3), `lg_agelst_ville`, `str_agelatitude` et\n  `str_agelongitude` obligatoires (coordonnées WGS84) ;\n- `str_agetype=gab` : `str_gabterminalid`, `str_gabtype`, `str_gabetat`, `str_agelatitude` et\n  `str_agelongitude` obligatoires ; ville et adresse optionnelles. `str_agecode` n'est pas requis.\nLa localisation (adresse + latitude/longitude) est enregistrée dans la table `localisation` via le lien AGENCE.\nPour une agence ordinaire, le corps peut aussi contenir `horaires` (tableau des 7 jours, `jour` de 1 à 7, `ouverture`/`fermeture` ou `ferme=true`). L'agence, sa localisation et ses horaires sont enregistrés dans une seule transaction.",
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "type": "object",
-                "additionalProperties": true
+                "additionalProperties": true,
+                "properties": {
+                  "horaires": {
+                    "type": "array",
+                    "description": "Horaires hebdomadaires de l'agence (agence ordinaire uniquement).",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "jour"
+                      ],
+                      "properties": {
+                        "jour": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 7
+                        },
+                        "ouverture": {
+                          "type": "string",
+                          "nullable": true,
+                          "example": "08:00"
+                        },
+                        "fermeture": {
+                          "type": "string",
+                          "nullable": true,
+                          "example": "17:00"
+                        },
+                        "ferme": {
+                          "type": "boolean",
+                          "default": false
+                        }
+                      }
+                    }
+                  }
+                }
               }
             }
           }
@@ -7799,10 +9370,13 @@
           "Configuration · Sociétés & agences"
         ],
         "summary": "Récupérer une agence",
-        "description": "Récupérer une agence. Une ressource absente ou hors périmètre société renvoie 404.",
+        "description": "Récupérer une agence. Une ressource absente ou hors périmètre société renvoie 404. `lg_socid` est obligatoire pour les utilisateurs non SUPER-SYSTEM.",
         "parameters": [
           {
             "$ref": "#/components/parameters/LgAgeId"
+          },
+          {
+            "$ref": "#/components/parameters/LgSocId"
           }
         ],
         "responses": {
@@ -7818,7 +9392,7 @@
           "Configuration · Sociétés & agences"
         ],
         "summary": "Mettre à jour une agence",
-        "description": "Mettre à jour une agence. `lg_ageid` est obligatoire. Les contrôles de périmètre société/agence et d'action RBAC s'appliquent. Les champs optionnels acceptent `null`.",
+        "description": "Mettre à jour une agence ou un GAB. `lg_ageid` est obligatoire. Les contrôles de périmètre société/agence et d'action RBAC s'appliquent. Les champs optionnels acceptent `null`. Le changement de type est refusé si l'agence possède déjà des prestations, rôles, utilisateurs ou programmes. Un GAB doit conserver `str_gabterminalid`, `str_gabtype`, `str_gabetat` et une localisation. Si `horaires` est fourni pour une agence, la mise à jour de l'agence, de sa localisation et de ses horaires hebdomadaires est atomique.",
         "requestBody": {
           "required": true,
           "content": {
@@ -7827,17 +9401,25 @@
                 "type": "object",
                 "required": [
                   "lg_ageid",
-                  "str_agecode",
                   "str_agedescription",
-                  "lg_socid",
-                  "lg_agelst_ville"
+                  "lg_socid"
                 ],
                 "properties": {
                   "lg_ageid": {
                     "type": "string"
                   },
+                  "str_agetype": {
+                    "type": "string",
+                    "enum": [
+                      "agence",
+                      "gab"
+                    ],
+                    "description": "Type de ligne. Défaut `agence` à la création."
+                  },
                   "str_agecode": {
-                    "type": "string"
+                    "type": "string",
+                    "nullable": true,
+                    "description": "Obligatoire (min. 3) pour une agence ; non requis pour un GAB."
                   },
                   "str_agecodebceao": {
                     "type": "string",
@@ -7872,12 +9454,12 @@
                   "str_agelongitude": {
                     "type": "string",
                     "nullable": true,
-                    "description": "Compatibilite ; stockee dans localisation via le lien AGENCE."
+                    "description": "Longitude WGS84 (-180 à 180). Obligatoire à la création d'une agence ordinaire ou d'un GAB ; stockée dans localisation via le lien AGENCE."
                   },
                   "str_agelatitude": {
                     "type": "string",
                     "nullable": true,
-                    "description": "Compatibilite ; stockee dans localisation via le lien AGENCE."
+                    "description": "Latitude WGS84 (-90 à 90). Obligatoire à la création d'une agence ordinaire ou d'un GAB ; stockée dans localisation via le lien AGENCE."
                   },
                   "str_agechoixparamappel": {
                     "type": "string",
@@ -7887,7 +9469,9 @@
                     ]
                   },
                   "lg_agelst_ville": {
-                    "type": "string"
+                    "type": "string",
+                    "nullable": true,
+                    "description": "Obligatoire pour une agence ; optionnelle pour un GAB si adresse/GPS fournis."
                   },
                   "str_agemultidif": {
                     "type": "string",
@@ -7895,6 +9479,120 @@
                       "0",
                       "1"
                     ]
+                  },
+                  "horaires": {
+                    "type": "array",
+                    "description": "Horaires hebdomadaires ; remplace les horaires de l'agence si fourni.",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "jour"
+                      ],
+                      "properties": {
+                        "jour": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 7
+                        },
+                        "ouverture": {
+                          "type": "string",
+                          "nullable": true,
+                          "example": "08:00"
+                        },
+                        "fermeture": {
+                          "type": "string",
+                          "nullable": true,
+                          "example": "17:00"
+                        },
+                        "ferme": {
+                          "type": "boolean",
+                          "default": false
+                        }
+                      }
+                    }
+                  },
+                  "str_gabterminalid": {
+                    "type": "string",
+                    "nullable": true,
+                    "description": "Identifiant terminal/ATM, unique par société (GAB)."
+                  },
+                  "str_gabtype": {
+                    "type": "string",
+                    "enum": [
+                      "retrait",
+                      "depot",
+                      "multifonction",
+                      "change",
+                      "paiement"
+                    ]
+                  },
+                  "str_gabetat": {
+                    "type": "string",
+                    "enum": [
+                      "en_service",
+                      "maintenance",
+                      "hors_service",
+                      "panne",
+                      "ferme"
+                    ]
+                  },
+                  "bln_gab24h": {
+                    "type": "boolean"
+                  },
+                  "str_gabreseau": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "bln_gabretrait": {
+                    "type": "boolean"
+                  },
+                  "bln_gabdepot": {
+                    "type": "boolean"
+                  },
+                  "bln_gabpaiement": {
+                    "type": "boolean"
+                  },
+                  "bln_gabchange": {
+                    "type": "boolean"
+                  },
+                  "str_gabdevises": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "numeric_gabmontantmax": {
+                    "type": "number",
+                    "nullable": true
+                  },
+                  "str_gabemplacement": {
+                    "type": "string",
+                    "enum": [
+                      "agence",
+                      "centre_commercial",
+                      "aeroport",
+                      "route",
+                      "marche",
+                      "autre"
+                    ]
+                  },
+                  "str_gabprestataire": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "str_gabcontact": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "bln_gabaccespmr": {
+                    "type": "boolean"
+                  },
+                  "dt_gabprochainemaintenance": {
+                    "type": "string",
+                    "format": "date",
+                    "nullable": true
+                  },
+                  "json_gabdetails": {
+                    "type": "object",
+                    "nullable": true
                   }
                 }
               }
@@ -7920,15 +9618,21 @@
           "Configuration · Sociétés & agences"
         ],
         "summary": "Supprimer une agence",
-        "description": "Supprimer une agence. La suppression peut être logique selon la ressource ; les contraintes d'intégrité renvoient 409.",
+        "description": "Supprimer une agence. La suppression est logique ; elle est refusée (409) si l'agence possède des prestations, rôles, utilisateurs ou programmes. `lg_socid` est obligatoire pour les utilisateurs non SUPER-SYSTEM.",
         "parameters": [
           {
             "$ref": "#/components/parameters/LgAgeId"
+          },
+          {
+            "$ref": "#/components/parameters/LgSocId"
           }
         ],
         "responses": {
           "200": {
             "description": "Agence supprimée"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
           }
         }
       }
@@ -10730,7 +12434,7 @@
           "Borne"
         ],
         "summary": "Vérifier si un ticket est priorisé",
-        "description": "Indique si un ticket est priorisé et, le cas échéant, retourne son motif et son opérateur destinataire. Utilisé par la borne pour adapter l'affichage et le parcours client.",
+        "description": "Indique si un ticket est priorisé et, le cas échéant, retourne son motif et son opérateur destinataire. Utilisé par la borne pour adapter l'affichage et le parcours client. La réponse inclut `destinataire` (nom, login, rôle, profil, agence), `lg_utidestinataire` et `str_destinataire_nomprenoms`.",
         "parameters": [
           {
             "name": "lg_ticid",
@@ -10762,7 +12466,7 @@
           "Borne"
         ],
         "summary": "Créer ou check-in d'un ticket (parcours unifié)",
-        "description": "Route unifiée pour les tickets en ligne, prioritaires et les rendez-vous.\n- `str_ticnumero` ou `qr` seul : check-in d'un ticket déjà créé en ligne ou d'un rendez-vous confirmé ; le ticket entre dans la file. - `lg_usrprioid` / `str_ticpriorise` : création d'un ticket prioritaire. - `lg_ageid`, `lg_presid`, `int_ticclient` : création d'un ticket prioritaire.\nPour un rendez-vous, le check-in est ouvert de RDV_CHECKIN_EARLY_MINUTES minutes avant l'heure du RDV jusqu'a une heure apres. Avant cette ouverture : 409 APPOINTMENT_TOO_EARLY ; apres la fenetre : 409 APPOINTMENT_EXPIRED ; ticket deja imprime : 409 TICKET_ALREADY_PRINTED.",
+        "description": "Route unifiée pour les tickets en ligne, prioritaires et les rendez-vous.\n- `str_ticnumero` ou `qr` seul : check-in d'un ticket déjà créé en ligne ou d'un rendez-vous confirmé ; le ticket entre dans la file. - `lg_usrprioid` / `str_ticpriorise` : création d'un ticket prioritaire. - `lg_ageid`, `lg_presid`, `int_ticclient` : création d'un ticket prioritaire.\nPour un rendez-vous, le check-in et l'impression sont ouverts a partir de l'heure exacte du rendez-vous jusqu'a une heure apres. Avant l'heure : 409 APPOINTMENT_TOO_EARLY ; apres la fenetre : 409 APPOINTMENT_EXPIRED ; ticket deja imprime : 409 TICKET_ALREADY_PRINTED.",
         "requestBody": {
           "required": true,
           "content": {
@@ -10799,6 +12503,10 @@
                     "type": "string",
                     "description": "Utilisateur qui priorise."
                   },
+                  "lg_usrid": {
+                    "type": "string",
+                    "description": "Opérateur destinataire (user_role). Obligatoire pour un ticket prioritaire."
+                  },
                   "str_ticpriorise": {
                     "type": "string"
                   }
@@ -10812,11 +12520,10 @@
         },
         "responses": {
           "200": {
-            "description": "Ticket en ligne",
-            "rendez-vous ou ticket prioritaire entré en file.": null
+            "description": "Ticket en ligne, rendez-vous ou ticket prioritaire entré en file. Pour un ticket priorisé, `data.destinataire` contient l'opérateur cible."
           },
           "201": {
-            "description": "Ticket prioritaire créé."
+            "description": "Ticket prioritaire créé. La réponse `data` inclut `destinataire` (lg_usrid, lg_utiid, str_utifirstlastname, str_utilogin, role, profil, agence), `lg_utidestinataire` et `str_destinataire_nomprenoms`."
           },
           "400": {
             "$ref": "#/components/responses/BadRequest"
@@ -10855,7 +12562,7 @@
           "Agences - Temps reel"
         ],
         "summary": "Localisation des agences, affluence et file d'attente en temps reel",
-        "description": "Retourne les agences actives d'une societe avec leur localisation geographique, leurs horaires, leur statut d'ouverture et les indicateurs temps reel de file d'attente.\n**Calculs temps reel** : `int_agewaiting` compte les tickets `EN_ATTENTE` dont la date de file (`dt_ticfile`, sinon `dt_ticcreated`) est celle du jour. `int_agewaitminutes` estime l'attente avec `ceil(file / guichets actifs x temps moyen de traitement)`. Le temps moyen est calcule sur les 30 derniers jours (valeur par defaut : 5 min).\n**Affluence** : `fluide` jusqu'a 10 min, `moyenne` jusqu'a 25 min, `forte` au-dela.\n**Localisation** : `str_agelatitude` et `str_agelongitude` sont des chaines decimales WGS84, ou `null` si les coordonnees sont absentes ou invalides. Aucune inversion n'est effectuee : les valeurs de la base sont retournees telles quelles.\nRoute **publique** : aucun JWT n'est requis. Les donnees sont recalculees a chaque appel ; `dt_updated` donne l'horodatage serveur.",
+        "description": "Retourne les agences actives d'une societe avec leur localisation geographique, leurs horaires, leur statut d'ouverture et les indicateurs temps reel de file d'attente.\nLes **GAB** (`str_agetype='gab'`) sont exclus de cette route : ils sont exposes par la liste publique `/configuration-service/public/agences` et n'ont pas de file d'attente.\n**Calculs temps reel** : `int_agewaiting` compte uniquement les tickets `EN_ATTENTE` du **vivier commun** (non assignes a un operateur) dont la date de file (`dt_ticfile`, sinon `dt_ticcreated`) est celle du jour. `int_agewaitminutes` retourne le **maximum** des attentes estimees par prestation (et non une moyenne qui masquerait une prestation saturee).\nPour chaque prestation : `S` = `int_paodureecible` (ou P50 des 10 derniers appels du jour si superieur), `W = ceil((N x S + reste) / capacite)`. La capacite est fractionnaire : un operateur habilite sur K prestations ayant du travail en cours compte 1/K pour chacune. La pression est `(N + reste/S) / capacite`.\n**Agregats par famille** : `int_agewaiting_caisse` et `int_agewaiting_gestionnaire` somment les personnes en attente des prestations de type 1 (caisse) et 2 (gestionnaire). Le type de la prestation (`prestation.str_prestype`) est prioritaire ; le type de role (`agence_role.str_agrtype`) sert de repli. Les temps `int_agewaitminutes_*` retournent le maximum des attentes des prestations de la famille, comme `int_agewaitminutes` pour l'agence.\n**Affluence** : `fluide` si pression <= 1 et attente <= 10 min, `moyenne` si pression <= 3 et attente <= 25 min, `forte` au-dela, `fermee` si l'agence est fermee. Seuils configurables par variables d'environnement `AFFLUENCE_*`.\n**Horaires** : l'ouverture de l'agence est calculee uniquement depuis `agence_horaire` (7 jours de la semaine). `paramoper` ne sert plus a determiner l'ouverture affichee. Si aucun horaire hebdomadaire n'est configure, `str_agestatus` vaut `Ferme`, `str_agehours` vaut `Horaires non configures` et `str_ageaffluence` vaut `fermee`. Un jour ferie de la societe force egalement la fermeture.\n**Tendance** (`str_agetrend`) : comparaison des arrivees et des traitements des 60 dernieres minutes (`en_degradation`, `en_amelioration`, `stable`).\n**Localisation** : `str_agelatitude` et `str_agelongitude` sont des chaines decimales WGS84, ou `null` si les coordonnees sont absentes ou invalides. Aucune inversion n'est effectuee : les valeurs de la base sont retournees telles quelles.\nRoute **publique** : aucun JWT n'est requis. Les donnees sont recalculees a chaque appel ; `dt_updated` donne l'horodatage serveur.",
         "security": [ ],
         "parameters": [
           {
@@ -10934,7 +12641,7 @@
                           },
                           "str_agehours": {
                             "type": "string",
-                            "description": "Horaires formates de l'agence.",
+                            "description": "Horaires hebdomadaires issus de agence_horaire, ou \"Horaires non configures\" si la semaine est absente.",
                             "example": "Lun - Dim: 08h00 - 19h00"
                           },
                           "str_ageopenuntil": {
@@ -10950,43 +12657,177 @@
                           },
                           "str_agestatus": {
                             "type": "string",
-                            "description": "Statut d'ouverture calcule a l'instant present.",
+                            "description": "Statut d'ouverture calcule depuis agence_horaire, les exceptions du jour et les jours feries.",
                             "example": "Ouvert"
                           },
                           "int_agetotalwaiting": {
                             "type": "integer",
-                            "description": "Nombre total de tickets en attente aujourd'hui.",
-                            "example": 5
+                            "description": "Nombre de tickets EN_ATTENTE du vivier commun aujourd'hui.",
+                            "example": 20
                           },
                           "int_agewaiting": {
                             "type": "integer",
                             "description": "Alias de `int_agetotalwaiting` conserve pour le front.",
-                            "example": 5
+                            "example": 20
                           },
                           "int_agewaitminutes": {
                             "type": "integer",
-                            "description": "Temps d'attente estime en minutes.",
-                            "example": 15
+                            "description": "Attente estimee en minutes = maximum des attentes par prestation (vivier commun).",
+                            "example": 20
                           },
                           "str_agecurrentwaittime": {
                             "type": "string",
                             "description": "Temps d'attente formate pour l'affichage.",
-                            "example": "15 min"
+                            "example": "20 min"
+                          },
+                          "int_tppnbrepersavt": {
+                            "type": "integer",
+                            "description": "Nombre de personnes en attente (meme nom que le ticket).",
+                            "example": 20
+                          },
+                          "int_tppestimationattente": {
+                            "type": "integer",
+                            "description": "Temps d'attente estime en minutes (meme nom que le ticket).",
+                            "example": 20
+                          },
+                          "str_tpptpsestattente": {
+                            "type": "string",
+                            "description": "Temps d'attente estime formate HH:MM:SS.",
+                            "example": "00:20:00"
                           },
                           "int_agecountersactive": {
                             "type": "integer",
-                            "description": "Nombre de guichets actifs avec un operateur present.",
-                            "example": 6
+                            "description": "Nombre d'operateurs distincts presents (absences exclues).",
+                            "example": 5
+                          },
+                          "int_agewaiting_caisse": {
+                            "type": "integer",
+                            "description": "Personnes en attente sur les prestations de type caisse.",
+                            "example": 12
+                          },
+                          "int_agewaitminutes_caisse": {
+                            "type": "integer",
+                            "description": "Maximum des attentes des prestations de type caisse, en minutes.",
+                            "example": 8
+                          },
+                          "int_agecountersactive_caisse": {
+                            "type": "number",
+                            "description": "Capacite active affectee aux prestations de type caisse.",
+                            "example": 3
+                          },
+                          "str_agecurrentwaittime_caisse": {
+                            "type": "string",
+                            "description": "Attente caisse formatee pour l'affichage.",
+                            "example": "8 min"
+                          },
+                          "int_agewaiting_gestionnaire": {
+                            "type": "integer",
+                            "description": "Personnes en attente sur les prestations de type gestionnaire.",
+                            "example": 8
+                          },
+                          "int_agewaitminutes_gestionnaire": {
+                            "type": "integer",
+                            "description": "Maximum des attentes des prestations de type gestionnaire, en minutes.",
+                            "example": 14
+                          },
+                          "int_agecountersactive_gestionnaire": {
+                            "type": "number",
+                            "description": "Capacite active affectee aux prestations de type gestionnaire.",
+                            "example": 2
+                          },
+                          "str_agecurrentwaittime_gestionnaire": {
+                            "type": "string",
+                            "description": "Attente gestionnaire formatee pour l'affichage.",
+                            "example": "14 min"
                           },
                           "str_ageaffluence": {
                             "type": "string",
                             "enum": [
                               "fluide",
                               "moyenne",
-                              "forte"
+                              "forte",
+                              "fermee"
                             ],
-                            "description": "Niveau d'affluence derive du temps d'attente estime.",
-                            "example": "moyenne"
+                            "description": "Niveau d'affluence derive de la prestation la plus chargee (pression + attente), ou `fermee` si l'agence est fermee.",
+                            "example": "forte"
+                          },
+                          "str_agetrend": {
+                            "type": "string",
+                            "enum": [
+                              "en_amelioration",
+                              "stable",
+                              "en_degradation"
+                            ],
+                            "description": "Tendance des 60 dernieres minutes (arrivees vs traitements).",
+                            "example": "stable"
+                          },
+                          "prestations": {
+                            "type": "array",
+                            "description": "Detail de l'estimation par prestation.",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "lg_presid": {
+                                  "type": "string"
+                                },
+                                "str_presname": {
+                                  "type": "string",
+                                  "nullable": true
+                                },
+                                "str_prestype": {
+                                  "type": "string",
+                                  "nullable": true,
+                                  "description": "Type de prestation (1 caisse, 2 gestionnaire).",
+                                  "example": "1"
+                                },
+                                "str_agrtype": {
+                                  "type": "string",
+                                  "nullable": true,
+                                  "description": "Type(s) de role(s) associes, separes par virgule.",
+                                  "example": "1"
+                                },
+                                "waiting": {
+                                  "type": "integer"
+                                },
+                                "counters": {
+                                  "type": "number",
+                                  "description": "Capacite fractionnaire affectee.",
+                                  "example": 5
+                                },
+                                "waitMinutes": {
+                                  "type": "integer",
+                                  "example": 20
+                                },
+                                "int_tppnbrepersavt": {
+                                  "type": "integer",
+                                  "description": "Nombre de personnes en attente pour la prestation.",
+                                  "example": 20
+                                },
+                                "int_tppestimationattente": {
+                                  "type": "integer",
+                                  "description": "Temps d'attente estime en minutes pour la prestation.",
+                                  "example": 20
+                                },
+                                "str_tpptpsestattente": {
+                                  "type": "string",
+                                  "description": "Temps d'attente estime formate HH:MM:SS.",
+                                  "example": "00:20:00"
+                                },
+                                "pressure": {
+                                  "type": "number",
+                                  "description": "Tickets par guichet (pression).",
+                                  "example": 4
+                                },
+                                "affluence": {
+                                  "type": "string",
+                                  "enum": [
+                                    "fluide",
+                                    "moyenne",
+                                    "forte"
+                                  ]
+                                }
+                              }
+                            }
                           },
                           "str_agelatitude": {
                             "type": "string",
@@ -11020,12 +12861,38 @@
                       "str_ageopenuntil": "19:00",
                       "str_agephone": "+225 20 21 58 59",
                       "str_agestatus": "Ouvert",
-                      "int_agetotalwaiting": 5,
-                      "int_agewaiting": 5,
-                      "int_agewaitminutes": 15,
-                      "str_agecurrentwaittime": "15 min",
-                      "int_agecountersactive": 6,
-                      "str_ageaffluence": "moyenne",
+                      "int_agetotalwaiting": 20,
+                      "int_agewaiting": 20,
+                      "int_agewaitminutes": 20,
+                      "str_agecurrentwaittime": "20 min",
+                      "int_tppnbrepersavt": 20,
+                      "int_tppestimationattente": 20,
+                      "str_tpptpsestattente": "00:20:00",
+                      "int_agecountersactive": 5,
+                      "int_agewaiting_caisse": 12,
+                      "int_agewaitminutes_caisse": 8,
+                      "int_agecountersactive_caisse": 3,
+                      "str_agecurrentwaittime_caisse": "8 min",
+                      "int_agewaiting_gestionnaire": 8,
+                      "int_agewaitminutes_gestionnaire": 14,
+                      "int_agecountersactive_gestionnaire": 2,
+                      "str_agecurrentwaittime_gestionnaire": "14 min",
+                      "str_ageaffluence": "forte",
+                      "str_agetrend": "stable",
+                      "prestations": [
+                        {
+                          "lg_presid": "20261131541258674703",
+                          "str_presname": "Assurance",
+                          "waiting": 20,
+                          "counters": 5,
+                          "waitMinutes": 20,
+                          "int_tppnbrepersavt": 20,
+                          "int_tppestimationattente": 20,
+                          "str_tpptpsestattente": "00:20:00",
+                          "pressure": 4,
+                          "affluence": "forte"
+                        }
+                      ],
                       "str_agelatitude": "5.321862470499947",
                       "str_agelongitude": "-4.018275342253898"
                     }
@@ -12979,8 +14846,23 @@
           "Admin · Statistiques"
         ],
         "summary": "Lister les tickets (statistiques)",
-        "description": "Liste les tickets avec filtres de période, agence, service et prestation. Les totaux `recordsTotal`/`recordsFiltered` accompagnent la page ; la réponse est agrégée côté service.",
+        "description": "Liste les tickets avec filtres de période, agence, société, prestation, statut, mode en ligne et recherche. Les lectures historiques passent par les vues live + archive (`v_ticket_history`). Sans `periode`, la période par défaut est aujourd'hui ; maximum 1 an.",
         "parameters": [
+          {
+            "$ref": "#/components/parameters/StatsPeriode"
+          },
+          {
+            "$ref": "#/components/parameters/StatsDtDebut"
+          },
+          {
+            "$ref": "#/components/parameters/StatsDtFin"
+          },
+          {
+            "$ref": "#/components/parameters/LgSocId"
+          },
+          {
+            "$ref": "#/components/parameters/LgAgeId"
+          },
           {
             "$ref": "#/components/parameters/SearchValue"
           },
@@ -12989,11 +14871,69 @@
           },
           {
             "$ref": "#/components/parameters/Length"
+          },
+          {
+            "name": "lg_presid",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Identifiant de la prestation."
+          },
+          {
+            "name": "str_ticstatut",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "enable",
+                "disable"
+              ]
+            }
+          },
+          {
+            "name": "str_ticonline",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "on",
+                "off"
+              ]
+            }
+          },
+          {
+            "name": "str_ticprocess",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
           "200": {
-            "description": "Tickets paginés"
+            "description": "Tickets paginés",
+            "content": {
+              "application/json": {
+                "example": {
+                  "reponse": "success",
+                  "message": "Tickets recuperes avec succes",
+                  "recordsTotal": 184,
+                  "recordsFiltered": 184,
+                  "data": [
+                    {
+                      "str_ticnumero": "ODE001",
+                      "lg_ticid": "20261123993680303178",
+                      "dt_ticcreated": "2026-11-23T09:09:36.797Z",
+                      "str_agedescription": "SIEGE",
+                      "str_presname": "Demande d'information",
+                      "str_ticprocess": "TRAITE",
+                      "str_ticstatut": "disable"
+                    }
+                  ]
+                }
+              }
+            }
           }
         }
       }
@@ -13004,8 +14944,17 @@
           "Admin · Statistiques"
         ],
         "summary": "Tickets priorisés",
-        "description": "Tickets prioritaires avec identité du client et noms des utilisateurs : priorisateur (celui qui a généré le ticket) et destinataire (opérateur cible). Le champ `lg_usrprioid` peut être un `user_role.lg_usrid` ou un `utilisateur.lg_utiid` (fallback historique) ; les deux chemins sont résolus. Le nom complet provient de `utilisateur.str_utifirstlastname`.",
+        "description": "Tickets prioritaires avec identité du client et noms des utilisateurs : priorisateur (celui qui a généré le ticket) et destinataire (opérateur cible). Le champ `lg_usrprioid` peut être un `user_role.lg_usrid` ou un `utilisateur.lg_utiid` (fallback historique) ; les deux chemins sont résolus. Le nom complet provient de `utilisateur.str_utifirstlastname`. Sans `periode`, la période par défaut est aujourd'hui.",
         "parameters": [
+          {
+            "$ref": "#/components/parameters/StatsPeriode"
+          },
+          {
+            "$ref": "#/components/parameters/StatsDtDebut"
+          },
+          {
+            "$ref": "#/components/parameters/StatsDtFin"
+          },
           {
             "$ref": "#/components/parameters/Start"
           },
@@ -13219,8 +15168,23 @@
           "Admin · Statistiques"
         ],
         "summary": "Tickets appelés",
-        "description": "Tickets appelés. Les filtres de période/agence sont passés en query string ; la réponse est agrégée côté service.",
+        "description": "Tickets appelés avec le dernier appel par ticket. Les temps d'attente, de traitement et de présence sont calculés depuis `tempspassage` ; `ABSENT` est désormais inclus dans le traitement. Sans `periode`, la période par défaut est aujourd'hui.",
         "parameters": [
+          {
+            "$ref": "#/components/parameters/StatsPeriode"
+          },
+          {
+            "$ref": "#/components/parameters/StatsDtDebut"
+          },
+          {
+            "$ref": "#/components/parameters/StatsDtFin"
+          },
+          {
+            "$ref": "#/components/parameters/LgSocId"
+          },
+          {
+            "$ref": "#/components/parameters/LgAgeId"
+          },
           {
             "$ref": "#/components/parameters/Start"
           },
@@ -13230,7 +15194,28 @@
         ],
         "responses": {
           "200": {
-            "description": "Tickets appelés"
+            "description": "Tickets appelés",
+            "content": {
+              "application/json": {
+                "example": {
+                  "reponse": "success",
+                  "recordsTotal": 34,
+                  "recordsFiltered": 34,
+                  "data": [
+                    {
+                      "str_ticnumero": "PRE001",
+                      "str_agedescription": "SIEGE",
+                      "str_presname": "Carte Prépayée",
+                      "str_utifirstlastname": "Ezechiel YAO",
+                      "tps_attente": "00:01:51",
+                      "tps_traitement": null,
+                      "tps_presence": "00:01:51",
+                      "str_ticprocess": "EN_COURS"
+                    }
+                  ]
+                }
+              }
+            }
           }
         }
       }
@@ -13241,10 +15226,57 @@
           "Admin · Statistiques"
         ],
         "summary": "Statistiques DIA par statut",
-        "description": "Statistiques DIA par statut. Les filtres de période/agence sont passés en query string ; la réponse est agrégée côté service.",
+        "description": "Statistiques DIA par statut et par agence. `EN_PAUSE` est compté avec `EN_COURS` ; `EN_IMPRESSION` est exclu des totaux. Abandon = `ABANDON` explicite ou `EN_ATTENTE` encore ouvert à la fin de la période. Sans `periode`, la période par défaut est aujourd'hui.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/StatsPeriode"
+          },
+          {
+            "$ref": "#/components/parameters/StatsDtDebut"
+          },
+          {
+            "$ref": "#/components/parameters/StatsDtFin"
+          },
+          {
+            "$ref": "#/components/parameters/LgSocId"
+          },
+          {
+            "$ref": "#/components/parameters/LgAgeId"
+          },
+          {
+            "$ref": "#/components/parameters/Start"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 10
+            }
+          }
+        ],
         "responses": {
           "200": {
-            "description": "Statistiques"
+            "description": "Statistiques par agence",
+            "content": {
+              "application/json": {
+                "example": {
+                  "reponse": "success",
+                  "data": [
+                    {
+                      "LG_AGEID": "13711151844929304482",
+                      "AGENCE": "SIEGE",
+                      "ABSENT": 0,
+                      "TRAITE": 36,
+                      "EN_COURS": 12,
+                      "ABANDON": 0,
+                      "EN_ATTENTE": 84,
+                      "TOTAL": 132
+                    }
+                  ]
+                }
+              }
+            }
           }
         }
       }
@@ -13255,10 +15287,48 @@
           "Admin · Statistiques"
         ],
         "summary": "Statistiques DIA par prestation",
-        "description": "Statistiques DIA par prestation. Les filtres de période/agence sont passés en query string ; la réponse est agrégée côté service.",
+        "description": "Nombre de tickets par agence et prestation. `EN_IMPRESSION` exclu. Sans `periode`, la période par défaut est aujourd'hui.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/StatsPeriode"
+          },
+          {
+            "$ref": "#/components/parameters/StatsDtDebut"
+          },
+          {
+            "$ref": "#/components/parameters/StatsDtFin"
+          },
+          {
+            "$ref": "#/components/parameters/LgSocId"
+          },
+          {
+            "$ref": "#/components/parameters/LgAgeId"
+          },
+          {
+            "$ref": "#/components/parameters/Start"
+          },
+          {
+            "$ref": "#/components/parameters/Length"
+          }
+        ],
         "responses": {
           "200": {
-            "description": "Statistiques"
+            "description": "Statistiques par prestation",
+            "content": {
+              "application/json": {
+                "example": {
+                  "data": [
+                    {
+                      "LG_AGEID": "13711151844929304482",
+                      "AGENCE": "SIEGE",
+                      "LG_PRESID": "20261131541258674703",
+                      "PRESTATION": "Assurance",
+                      "NOMBRE": 89
+                    }
+                  ]
+                }
+              }
+            }
           }
         }
       }
@@ -13269,10 +15339,48 @@
           "Admin · Statistiques"
         ],
         "summary": "Statistiques DIA par service",
-        "description": "Statistiques DIA par service. Les filtres de période/agence sont passés en query string ; la réponse est agrégée côté service.",
+        "description": "Nombre de tickets par agence et service. `EN_IMPRESSION` exclu. Sans `periode`, la période par défaut est aujourd'hui.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/StatsPeriode"
+          },
+          {
+            "$ref": "#/components/parameters/StatsDtDebut"
+          },
+          {
+            "$ref": "#/components/parameters/StatsDtFin"
+          },
+          {
+            "$ref": "#/components/parameters/LgSocId"
+          },
+          {
+            "$ref": "#/components/parameters/LgAgeId"
+          },
+          {
+            "$ref": "#/components/parameters/Start"
+          },
+          {
+            "$ref": "#/components/parameters/Length"
+          }
+        ],
         "responses": {
           "200": {
-            "description": "Statistiques"
+            "description": "Statistiques par service",
+            "content": {
+              "application/json": {
+                "example": {
+                  "data": [
+                    {
+                      "LG_AGEID": "13711151844929304482",
+                      "AGENCE": "SIEGE",
+                      "LG_SERID": "20261131553457634257",
+                      "SERVICE": "Caisse",
+                      "NOMBRE": 28
+                    }
+                  ]
+                }
+              }
+            }
           }
         }
       }
@@ -13283,10 +15391,53 @@
           "Admin · Statistiques"
         ],
         "summary": "Statistiques DIA par utilisateur",
-        "description": "Statistiques DIA par utilisateur. Les filtres de période/agence sont passés en query string ; la réponse est agrégée côté service.",
+        "description": "Nombre de tickets TRAITÉS par utilisateur (dernier appel). La jointure user_role → agence_users → utilisateur est désormais correcte. Sans `periode`, la période par défaut est aujourd'hui.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/StatsPeriode"
+          },
+          {
+            "$ref": "#/components/parameters/StatsDtDebut"
+          },
+          {
+            "$ref": "#/components/parameters/StatsDtFin"
+          },
+          {
+            "$ref": "#/components/parameters/LgSocId"
+          },
+          {
+            "$ref": "#/components/parameters/LgAgeId"
+          },
+          {
+            "$ref": "#/components/parameters/Start"
+          },
+          {
+            "$ref": "#/components/parameters/Length"
+          },
+          {
+            "name": "lg_rolid",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
-            "description": "Statistiques"
+            "description": "Statistiques par utilisateur",
+            "content": {
+              "application/json": {
+                "example": {
+                  "data": [
+                    {
+                      "LG_UTIID": "20266221454697498321",
+                      "USER": "Ezechiel YAO",
+                      "NOMBRE": 26
+                    }
+                  ]
+                }
+              }
+            }
           }
         }
       }
@@ -13296,11 +15447,55 @@
         "tags": [
           "Admin · Statistiques"
         ],
-        "summary": "Temps moyen global",
-        "description": "Temps moyen global. Les filtres de période/agence sont passés en query string ; la réponse est agrégée côté service.",
+        "summary": "Temps moyen global (par ticket et par appel)",
+        "description": "Moyennes par jour, agence et prestation. Les champs `*_ticket` sont calculés par ticket (premier appel → clôture) et les champs `*_appel` par appel (dernier appel → clôture ; délai jusqu'au rappel suivant pour les appels intermédiaires). Les anciens champs `tps_moy_*` sont conservés comme alias des métriques ticket.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/StatsPeriode"
+          },
+          {
+            "$ref": "#/components/parameters/StatsDtDebut"
+          },
+          {
+            "$ref": "#/components/parameters/StatsDtFin"
+          },
+          {
+            "$ref": "#/components/parameters/LgSocId"
+          },
+          {
+            "$ref": "#/components/parameters/LgAgeId"
+          },
+          {
+            "$ref": "#/components/parameters/Start"
+          },
+          {
+            "$ref": "#/components/parameters/Length"
+          }
+        ],
         "responses": {
           "200": {
-            "description": "Temps moyen"
+            "description": "Temps moyens",
+            "content": {
+              "application/json": {
+                "example": {
+                  "data": [
+                    {
+                      "jour": "2026-11-23T00:00:00.000Z",
+                      "str_agedescription": "SIEGE",
+                      "str_presdescription": "Se renseigner sur son compte",
+                      "nb_tickets": 1,
+                      "nb_appels": 2,
+                      "tps_moy_attente_ticket": 2.26,
+                      "tps_moy_traitement_ticket": 0.62,
+                      "tps_moy_presence_ticket": 2.88,
+                      "tps_moy_attente_appel": 2.43,
+                      "tps_moy_traitement_appel": 0.31,
+                      "delai_rappel_moyen": 0.35
+                    }
+                  ]
+                }
+              }
+            }
           }
         }
       }
@@ -13310,11 +15505,57 @@
         "tags": [
           "Admin · Statistiques"
         ],
-        "summary": "Temps moyen par utilisateur",
-        "description": "Temps moyen par utilisateur. Les filtres de période/agence sont passés en query string ; la réponse est agrégée côté service.",
+        "summary": "Temps moyen par utilisateur (par ticket et par appel)",
+        "description": "Moyennes par jour, agence, prestation et opérateur. La résolution utilisateur passe par `user_role → agence_users → utilisateur`. `tps_traitement` est conservé au format HH24:MI:SS.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/StatsPeriode"
+          },
+          {
+            "$ref": "#/components/parameters/StatsDtDebut"
+          },
+          {
+            "$ref": "#/components/parameters/StatsDtFin"
+          },
+          {
+            "$ref": "#/components/parameters/LgSocId"
+          },
+          {
+            "$ref": "#/components/parameters/LgAgeId"
+          },
+          {
+            "$ref": "#/components/parameters/Start"
+          },
+          {
+            "$ref": "#/components/parameters/Length"
+          }
+        ],
         "responses": {
           "200": {
-            "description": "Temps moyens"
+            "description": "Temps moyens par utilisateur",
+            "content": {
+              "application/json": {
+                "example": {
+                  "data": [
+                    {
+                      "jour": "2026-11-23T00:00:00.000Z",
+                      "str_agedescription": "SIEGE",
+                      "str_presdescription": "Se renseigner sur son compte",
+                      "str_utifirstlastname": "Ezechiel YAO",
+                      "nb_tickets": 1,
+                      "nb_appels": 2,
+                      "tps_traitement": "00:00:18",
+                      "tps_moy_attente_ticket": 2.26,
+                      "tps_moy_traitement_ticket": 0.62,
+                      "tps_moy_presence_ticket": 2.88,
+                      "tps_moy_attente_appel": 2.43,
+                      "tps_moy_traitement_appel": 0.31,
+                      "delai_rappel_moyen": 0.35
+                    }
+                  ]
+                }
+              }
+            }
           }
         }
       }
@@ -13325,10 +15566,50 @@
           "Admin · Statistiques"
         ],
         "summary": "Temps de traitement des tickets",
-        "description": "Temps de traitement des tickets. Les filtres de période/agence sont passés en query string ; la réponse est agrégée côté service.",
+        "description": "Liste des tickets avec temps de traitement et écart par rapport au temps configuré (`paramoper`). Le traitement utilise `appelticket.dt_atitraite` (dernier appel) ou `tempspassage` en repli. Sans `periode`, la période par défaut est aujourd'hui.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/StatsPeriode"
+          },
+          {
+            "$ref": "#/components/parameters/StatsDtDebut"
+          },
+          {
+            "$ref": "#/components/parameters/StatsDtFin"
+          },
+          {
+            "$ref": "#/components/parameters/LgSocId"
+          },
+          {
+            "$ref": "#/components/parameters/LgAgeId"
+          },
+          {
+            "$ref": "#/components/parameters/Start"
+          },
+          {
+            "$ref": "#/components/parameters/Length"
+          }
+        ],
         "responses": {
           "200": {
-            "description": "Temps de traitement"
+            "description": "Temps de traitement",
+            "content": {
+              "application/json": {
+                "example": {
+                  "data": [
+                    {
+                      "str_ticnumero": "ASR001",
+                      "str_agedescription": "SIEGE",
+                      "str_presdescription": "Prise de ticket pour Assurance",
+                      "str_utifirstlastname": "Ezechiel YAO",
+                      "tps_traitement": "00:05:00",
+                      "str_paotpstraitement": "00:05:00",
+                      "ecart": "00:00:00"
+                    }
+                  ]
+                }
+              }
+            }
           }
         }
       }
@@ -13339,10 +15620,73 @@
           "Admin · Statistiques"
         ],
         "summary": "Statistiques de satisfaction",
-        "description": "Statistiques de satisfaction. Les filtres de période/agence sont passés en query string ; la réponse est agrégée côté service.",
+        "description": "Répartition des votes par avis et par agence. `RATIO` est calculé sur l'ensemble du périmètre filtré (et non sur la page) ; `TOTAL_VOTES` expose le nombre total de votes du périmètre.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/StatsPeriode"
+          },
+          {
+            "$ref": "#/components/parameters/StatsDtDebut"
+          },
+          {
+            "$ref": "#/components/parameters/StatsDtFin"
+          },
+          {
+            "$ref": "#/components/parameters/LgSocId"
+          },
+          {
+            "$ref": "#/components/parameters/LgAgeId"
+          },
+          {
+            "$ref": "#/components/parameters/Start"
+          },
+          {
+            "$ref": "#/components/parameters/Length"
+          },
+          {
+            "name": "lg_satistype",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Groupe d'avis (2, 3, 5, 7, 10)."
+          },
+          {
+            "name": "lg_serid",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "lg_presid",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
-            "description": "Statistiques"
+            "description": "Statistiques de satisfaction",
+            "content": {
+              "application/json": {
+                "example": {
+                  "data": [
+                    {
+                      "NOMBRE": 27,
+                      "TOTAL_VOTES": 236,
+                      "RATIO": 11,
+                      "DESCRIPTION": "Tres insatisfait",
+                      "ICONE": "avis-....png",
+                      "COLOR": "#c0392b",
+                      "LG_AGEID": "13711151844929304482",
+                      "AGENCE": "SIEGE"
+                    }
+                  ]
+                }
+              }
+            }
           }
         }
       }
@@ -13353,10 +15697,63 @@
           "Admin · Statistiques"
         ],
         "summary": "Ratio de satisfaction",
-        "description": "Ratio de satisfaction. Les filtres de période/agence sont passés en query string ; la réponse est agrégée côté service.",
+        "description": "Ratio par avis sur tout le périmètre filtré. `TOTAL_VOTES` et `RATIO` sont calculés en pourcentage.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/StatsPeriode"
+          },
+          {
+            "$ref": "#/components/parameters/StatsDtDebut"
+          },
+          {
+            "$ref": "#/components/parameters/StatsDtFin"
+          },
+          {
+            "$ref": "#/components/parameters/LgSocId"
+          },
+          {
+            "$ref": "#/components/parameters/LgAgeId"
+          },
+          {
+            "name": "lg_satistype",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "lg_serid",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "lg_presid",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
-            "description": "Ratio"
+            "description": "Ratio de satisfaction",
+            "content": {
+              "application/json": {
+                "example": {
+                  "data": [
+                    {
+                      "NOMBRE": 67,
+                      "TOTAL_VOTES": 236,
+                      "RATIO": 28,
+                      "DESCRIPTION": "Insatisfait",
+                      "COLOR": "#e67e22"
+                    }
+                  ]
+                }
+              }
+            }
           }
         }
       }
@@ -13370,30 +15767,19 @@
         "description": "Agrégat NPS unique pour une société sur une période. Si `lg_ageid` est fourni, l'agrégat est limité à cette agence ; sinon il couvre toutes les agences actives de la société (`lg_ageid` et `str_agedescription` renvoyés vides). Détracteurs : notes 0 à 6 ; passifs : 7 ou 8 ; promoteurs : 9 ou 10. Aucun filtre service/prestation n'est appliqué.",
         "parameters": [
           {
+            "$ref": "#/components/parameters/StatsPeriode"
+          },
+          {
+            "$ref": "#/components/parameters/StatsDtDebut"
+          },
+          {
+            "$ref": "#/components/parameters/StatsDtFin"
+          },
+          {
             "$ref": "#/components/parameters/LgSocId"
           },
           {
             "$ref": "#/components/parameters/LgAgeId"
-          },
-          {
-            "name": "dt_debut",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "format": "date"
-            },
-            "description": "Date de début (incluse). Défaut : aujourd'hui."
-          },
-          {
-            "name": "dt_fin",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "format": "date"
-            },
-            "description": "Date de fin (incluse). Défaut : aujourd'hui."
           }
         ],
         "responses": {
@@ -13409,10 +15795,15 @@
                     "str_socdescription": "Société exemple",
                     "lg_ageid": "13711124025984277964",
                     "str_agedescription": "Agence exemple",
-                    "detracteur": 9,
-                    "passif": 12,
-                    "promoteur": 55,
-                    "total": 76
+                    "detracteur": 13,
+                    "passif": 8,
+                    "promoteur": 11,
+                    "total": 32,
+                    "votes_total": 236,
+                    "votes_avec_note": 32,
+                    "note_moyenne": 6.13,
+                    "score": -6.25,
+                    "taux_reponse": 13.56
                   }
                 }
               }
@@ -13427,10 +15818,67 @@
           "Admin · Statistiques"
         ],
         "summary": "Commentaires de satisfaction",
-        "description": "Commentaires de satisfaction. Les filtres de période/agence sont passés en query string ; la réponse est agrégée côté service.",
+        "description": "Liste des votes avec société, agence, service, prestation, avis, justificatif et commentaire libre. Sans `periode`, la période par défaut est aujourd'hui.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/StatsPeriode"
+          },
+          {
+            "$ref": "#/components/parameters/StatsDtDebut"
+          },
+          {
+            "$ref": "#/components/parameters/StatsDtFin"
+          },
+          {
+            "$ref": "#/components/parameters/LgSocId"
+          },
+          {
+            "$ref": "#/components/parameters/LgAgeId"
+          },
+          {
+            "$ref": "#/components/parameters/SearchValue"
+          },
+          {
+            "$ref": "#/components/parameters/Start"
+          },
+          {
+            "$ref": "#/components/parameters/Length"
+          },
+          {
+            "name": "lg_serid",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "lg_presid",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
-            "description": "Commentaires"
+            "description": "Commentaires",
+            "content": {
+              "application/json": {
+                "example": {
+                  "data": [
+                    {
+                      "SOCIETE": "BNI",
+                      "AGENCE": "SIEGE",
+                      "SERVICE": "Caisse",
+                      "PRESTATION": "Change",
+                      "AVIS": "Neutre",
+                      "JUSTIFICATIF": "Attente moyenne",
+                      "COMMENTAIRE": null
+                    }
+                  ]
+                }
+              }
+            }
           }
         }
       }
@@ -13617,10 +16065,43 @@
           "Admin · Statistiques"
         ],
         "summary": "Statistiques globales de temps de passage",
-        "description": "Statistiques globales de temps de passage. Les filtres de période/agence sont passés en query string ; la réponse est agrégée côté service.",
+        "description": "Statistiques globales sur la période. Les temps d'attente, de traitement et de passage sont calculés depuis `tempspassage`. Sans `periode`, la période par défaut est aujourd'hui.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/StatsPeriode"
+          },
+          {
+            "$ref": "#/components/parameters/StatsDateDebut"
+          },
+          {
+            "$ref": "#/components/parameters/StatsDateFin"
+          },
+          {
+            "$ref": "#/components/parameters/LgSocId"
+          },
+          {
+            "$ref": "#/components/parameters/LgAgeId"
+          }
+        ],
         "responses": {
           "200": {
-            "description": "Statistiques"
+            "description": "Statistiques globales",
+            "content": {
+              "application/json": {
+                "example": {
+                  "data": {
+                    "nb_total_tickets": 136,
+                    "nb_tickets_termines": 35,
+                    "temps_moyen_passage_minutes": 58.56,
+                    "temps_moyen_attente_minutes": 42.2,
+                    "temps_moyen_traitement_minutes": 34.06,
+                    "temps_min_passage_minutes": 1.15,
+                    "temps_max_passage_minutes": 437.33,
+                    "nb_moyen_personnes_avant": 2.01
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -13631,10 +16112,45 @@
           "Admin · Statistiques"
         ],
         "summary": "Statistiques de temps de passage par agence",
-        "description": "Statistiques de temps de passage par agence. Les filtres de période/agence sont passés en query string ; la réponse est agrégée côté service.",
+        "description": "Statistiques par agence : volumes, temps moyen de passage, d'attente et de traitement. Sans `periode`, la période par défaut est aujourd'hui.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/StatsPeriode"
+          },
+          {
+            "$ref": "#/components/parameters/StatsDateDebut"
+          },
+          {
+            "$ref": "#/components/parameters/StatsDateFin"
+          },
+          {
+            "$ref": "#/components/parameters/LgSocId"
+          },
+          {
+            "$ref": "#/components/parameters/LgAgeId"
+          }
+        ],
         "responses": {
           "200": {
-            "description": "Statistiques"
+            "description": "Statistiques par agence",
+            "content": {
+              "application/json": {
+                "example": {
+                  "data": [
+                    {
+                      "lg_ageid": "13711151844929304482",
+                      "str_agedescription": "SIEGE",
+                      "nb_tickets": 136,
+                      "nb_tickets_termines": 35,
+                      "temps_moyen_passage_minutes": 58.56,
+                      "temps_moyen_attente_minutes": 42.2,
+                      "temps_moyen_traitement_minutes": 34.06,
+                      "nb_moyen_personnes_avant": 2.01
+                    }
+                  ]
+                }
+              }
+            }
           }
         }
       }
@@ -13645,10 +16161,44 @@
           "Admin · Statistiques"
         ],
         "summary": "Statistiques de temps de passage par période",
-        "description": "Statistiques de temps de passage par période. Les filtres de période/agence sont passés en query string ; la réponse est agrégée côté service.",
+        "description": "Agrégation par jour sur la période demandée : volumes, temps moyen de passage, d'attente et de traitement. Sans `periode`, la période par défaut est aujourd'hui.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/StatsPeriode"
+          },
+          {
+            "$ref": "#/components/parameters/StatsDateDebut"
+          },
+          {
+            "$ref": "#/components/parameters/StatsDateFin"
+          },
+          {
+            "$ref": "#/components/parameters/LgSocId"
+          },
+          {
+            "$ref": "#/components/parameters/LgAgeId"
+          }
+        ],
         "responses": {
           "200": {
-            "description": "Statistiques"
+            "description": "Statistiques par jour",
+            "content": {
+              "application/json": {
+                "example": {
+                  "data": [
+                    {
+                      "jour": "2026-11-23T00:00:00.000Z",
+                      "nb_tickets": 2,
+                      "nb_tickets_termines": 1,
+                      "temps_moyen_passage_minutes": 2.88,
+                      "temps_moyen_attente_minutes": 2.06,
+                      "temps_moyen_traitement_minutes": 0.62,
+                      "nb_moyen_personnes_avant": 0
+                    }
+                  ]
+                }
+              }
+            }
           }
         }
       }
@@ -13659,10 +16209,54 @@
           "Admin · Statistiques"
         ],
         "summary": "Lister les temps de passage",
-        "description": "Lister les temps de passage. Les filtres et la pagination sont transmis en query string ; la réponse contient les données et les totaux `recordsTotal`/`recordsFiltered`. Les filtres de période/agence sont passés en query string ; la réponse est agrégée côté service.",
+        "description": "Liste paginée des temps de passage. Filtres agence/société et période appliqués ; `temps_traitement_minutes` est ajouté. Sans `periode`, la période par défaut est aujourd'hui.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/StatsPeriode"
+          },
+          {
+            "$ref": "#/components/parameters/StatsDateDebut"
+          },
+          {
+            "$ref": "#/components/parameters/StatsDateFin"
+          },
+          {
+            "$ref": "#/components/parameters/LgSocId"
+          },
+          {
+            "$ref": "#/components/parameters/LgAgeId"
+          },
+          {
+            "$ref": "#/components/parameters/Start"
+          },
+          {
+            "$ref": "#/components/parameters/Length"
+          }
+        ],
         "responses": {
           "200": {
-            "description": "Temps de passage"
+            "description": "Temps de passage",
+            "content": {
+              "application/json": {
+                "example": {
+                  "recordsTotal": 26,
+                  "recordsFiltered": 26,
+                  "data": [
+                    {
+                      "lg_tppid": "20261123101345576419",
+                      "lg_ticid": "20261123993680303178",
+                      "str_ticnumero": "ODE001",
+                      "dt_tppcreated": "2026-11-23T10:01:34.055Z",
+                      "dt_tpppriseticket": "2026-11-23T10:03:49.648Z",
+                      "dt_tppfinpassage": "2026-11-23T10:04:26.681Z",
+                      "temps_passage_minutes": 2.88,
+                      "temps_traitement_minutes": 0.62,
+                      "temps_attente": "0h 2m 15s"
+                    }
+                  ]
+                }
+              }
+            }
           }
         }
       }
@@ -13713,6 +16307,85 @@
         "responses": {
           "200": {
             "description": "Temps de passage"
+          }
+        }
+      }
+    },
+    "/s2q/admin-service/tempspassage/estimation": {
+      "get": {
+        "tags": [
+          "Admin · Statistiques"
+        ],
+        "summary": "Estimation d'attente temps réel d'un ticket",
+        "description": "Recalcule à chaque appel : position réelle dans la file de la prestation (priorisés/redirigés/FIFO), temps de service du jour (int_paodureecible + P50 des 10 derniers appels terminés aujourd'hui), guichets actifs et reste à traiter des tickets en cours. Retourne une valeur unique (`minutes`) et `estimationAttente` au format HH:MM:SS.",
+        "parameters": [
+          {
+            "name": "lg_ticid",
+            "in": "query",
+            "description": "Identifiant du ticket.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Estimation calculée",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "minutes": {
+                          "type": "integer"
+                        },
+                        "estimationAttente": {
+                          "type": "string",
+                          "example": "00:12:00"
+                        },
+                        "serviceTimeMinutes": {
+                          "type": "integer"
+                        },
+                        "source": {
+                          "type": "string",
+                          "enum": [
+                            "HISTORIQUE_JOUR",
+                            "PARAMOPER",
+                            "LEGACY",
+                            "DEFAUT"
+                          ]
+                        },
+                        "position": {
+                          "type": "integer"
+                        },
+                        "counters": {
+                          "type": "integer"
+                        },
+                        "residualMinutes": {
+                          "type": "integer"
+                        },
+                        "closed": {
+                          "type": "boolean"
+                        },
+                        "minutesUntilOpen": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Ticket introuvable"
           }
         }
       }

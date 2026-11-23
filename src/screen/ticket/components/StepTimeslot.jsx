@@ -1,291 +1,431 @@
 import { useState, useMemo } from 'react';
-import { ChevronLeft, ChevronRight, ChevronUp, Loader2 } from 'lucide-react';
+import {
+  ChevronLeft,
+  ChevronRight,
+  Clock,
+  AlertCircle,
+  CheckCircle2,
+  Loader2,
+  Calendar,
+} from 'lucide-react';
 
-/** Nombre de créneaux visibles par défaut (2 lignes de 7 = 14) */
-const INITIAL_VISIBLE_COUNT = 14;
+const WEEKDAYS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
 
 /**
- * Formate le libellé du mois et de l'année (ex: "Novembre 2026")
+ * Formate le nom du mois et de l'année (ex: "novembre 2026")
  */
 function formatMonthYear(date) {
-  const label = date.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
-  return label.charAt(0).toUpperCase() + label.slice(1);
+  const str = date.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
+  return str.charAt(0).toUpperCase() + str.slice(1);
 }
 
 /**
- * Formate le nom court du jour (Today, Tomorrow, ou Mer, Jeu...)
+ * Formate la date longue en français (ex: "Vendredi 20 novembre 2026")
  */
-function formatDayHeader(targetDate, todayDate) {
-  const isToday =
-    targetDate.getDate() === todayDate.getDate() &&
-    targetDate.getMonth() === todayDate.getMonth() &&
-    targetDate.getFullYear() === todayDate.getFullYear();
-
-  if (isToday) return 'Aujourd\'hui';
-
-  const tomorrow = new Date(todayDate);
-  tomorrow.setDate(todayDate.getDate() + 1);
-  const isTomorrow =
-    targetDate.getDate() === tomorrow.getDate() &&
-    targetDate.getMonth() === tomorrow.getMonth() &&
-    targetDate.getFullYear() === tomorrow.getFullYear();
-
-  if (isTomorrow) return 'Demain';
-
-  const dayStr = targetDate.toLocaleDateString('fr-FR', { weekday: 'short' });
-  return dayStr.charAt(0).toUpperCase() + dayStr.slice(1).replace('.', '');
+function formatFullDate(isoString) {
+  if (!isoString) return '';
+  const [y, m, d] = isoString.split('-').map(Number);
+  const date = new Date(y, m - 1, d);
+  const formatted = date.toLocaleDateString('fr-FR', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  });
+  return formatted.charAt(0).toUpperCase() + formatted.slice(1);
 }
 
 /**
- * Étape 4 : Choix Date et Heure — Réplique exacte de la maquette
- * 
- * - Sélecteur de mois avec flèches < Mois, Année >
- * - Sélecteur de jours horizontal avec flèches < et > sur les côtés
- * - Style tab/souligné noir sur le jour actif posé sur la ligne de séparation
- * - Grille de créneaux en tuiles douces
- * - Bouton "Afficher plus de créneaux ⌵ (X disponibles)"
+ * Étape Créneau : Zéro Scroll garanti
+ * Calendrier mensuel et Sélecteur d'heure côte-à-côte
  */
 export default function StepTimeslot({
   selectedDate,
   setSelectedDate,
   selectedTime,
   setSelectedTime,
-  availableSlots = [],
-  slotsLoading = false,
+  dayAvailability = null,
+  dayLoading = false,
   theme,
 }) {
   const primaryColor = theme?.colors?.primary || '#008056';
-  const today = useMemo(() => new Date(), []);
+  const today = useMemo(() => {
+    const now = new Date();
+    now.setHours(0, 0, 0, 0);
+    return now;
+  }, []);
 
-  // Décalage du jour de début du carousel (par pas de 7 jours)
-  const [dayOffset, setDayOffset] = useState(0);
-  const [showAllSlots, setShowAllSlots] = useState(false);
+  // Mois affiché dans le calendrier
+  const [currentMonthDate, setCurrentMonthDate] = useState(() => {
+    if (selectedDate) {
+      const [y, m] = selectedDate.split('-').map(Number);
+      return new Date(y, m - 1, 1);
+    }
+    return new Date(today.getFullYear(), today.getMonth(), 1);
+  });
 
-  // Génération de 28 jours ouvrés consécutifs (hors dimanches)
-  const daysList = useMemo(() => {
-    const list = [];
-    let current = new Date(today);
-    current.setHours(0, 0, 0, 0);
+  const year = currentMonthDate.getFullYear();
+  const month = currentMonthDate.getMonth();
 
-    let count = 0;
-    while (count < 28) {
-      if (current.getDay() !== 0) {
-        const iso = `${current.getFullYear()}-${String(current.getMonth() + 1).padStart(2, '0')}-${String(
-          current.getDate()
-        ).padStart(2, '0')}`;
-        list.push({
-          date: new Date(current),
-          iso,
-          dayNumber: current.getDate(),
-          header: formatDayHeader(current, today),
-        });
-        count++;
+  const handlePrevMonth = () => {
+    setCurrentMonthDate(new Date(year, month - 1, 1));
+  };
+
+  const handleNextMonth = () => {
+    setCurrentMonthDate(new Date(year, month + 1, 1));
+  };
+
+  // Calcul des jours du calendrier (grille de 7 colonnes L M M J V S D)
+  const calendarGrid = useMemo(() => {
+    const firstDay = new Date(year, month, 1);
+    const startDayIndex = (firstDay.getDay() + 6) % 7;
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+    const daysInPrevMonth = new Date(year, month, 0).getDate();
+
+    const cells = [];
+
+    // Jours du mois précédent
+    for (let i = startDayIndex - 1; i >= 0; i--) {
+      const dayNum = daysInPrevMonth - i;
+      const prevDate = new Date(year, month - 1, dayNum);
+      const iso = `${prevDate.getFullYear()}-${String(prevDate.getMonth() + 1).padStart(2, '0')}-${String(dayNum).padStart(2, '0')}`;
+      cells.push({
+        dayNumber: dayNum,
+        iso,
+        isCurrentMonth: false,
+        isPast: prevDate < today,
+        isSunday: prevDate.getDay() === 0,
+      });
+    }
+
+    // Jours du mois courant
+    for (let dayNum = 1; dayNum <= daysInMonth; dayNum++) {
+      const thisDate = new Date(year, month, dayNum);
+      const iso = `${year}-${String(month + 1).padStart(2, '0')}-${String(dayNum).padStart(2, '0')}`;
+      cells.push({
+        dayNumber: dayNum,
+        iso,
+        isCurrentMonth: true,
+        isPast: thisDate < today,
+        isSunday: thisDate.getDay() === 0,
+        isToday: thisDate.getTime() === today.getTime(),
+      });
+    }
+
+    // Jours du mois suivant
+    const remaining = (7 - (cells.length % 7)) % 7;
+    for (let dayNum = 1; dayNum <= remaining; dayNum++) {
+      const nextDate = new Date(year, month + 1, dayNum);
+      const iso = `${nextDate.getFullYear()}-${String(nextDate.getMonth() + 1).padStart(2, '0')}-${String(dayNum).padStart(2, '0')}`;
+      cells.push({
+        dayNumber: dayNum,
+        iso,
+        isCurrentMonth: false,
+        isPast: false,
+        isSunday: nextDate.getDay() === 0,
+      });
+    }
+
+    const weeks = [];
+    for (let i = 0; i < cells.length; i += 7) {
+      weeks.push(cells.slice(i, i + 7));
+    }
+    return weeks;
+  }, [year, month, today]);
+
+  // Initialisation par défaut avec aujourd'hui ou demain
+  useMemo(() => {
+    if (!selectedDate) {
+      const initDate = new Date(today);
+      if (initDate.getDay() === 0) {
+        initDate.setDate(initDate.getDate() + 1);
       }
-      current.setDate(current.getDate() + 1);
+      const iso = `${initDate.getFullYear()}-${String(initDate.getMonth() + 1).padStart(2, '0')}-${String(initDate.getDate()).padStart(2, '0')}`;
+      setSelectedDate(iso);
+    }
+  }, [selectedDate, today, setSelectedDate]);
+
+  const openingTime = dayAvailability?.openingTime || '08:00';
+  const closingTime = dayAvailability?.closingTime || '18:00';
+  const isFerie = Boolean(dayAvailability?.isFerie);
+  const isGestionnaireAbsent = Boolean(dayAvailability?.isGestionnaireAbsent);
+  const isDayBlocked = isFerie || isGestionnaireAbsent;
+
+  // Calcul dynamique des heures ouvrées disponibles (ex: 08 à 18)
+  const availableHoursList = useMemo(() => {
+    const [openH] = openingTime.split(':').map(Number);
+    const [closeH] = closingTime.split(':').map(Number);
+    const list = [];
+    for (let h = openH; h <= closeH; h++) {
+      list.push(String(h).padStart(2, '0'));
     }
     return list;
-  }, [today]);
+  }, [openingTime, closingTime]);
 
-  // Sélection automatique du premier jour si rien n'est sélectionné
-  useMemo(() => {
-    if (!selectedDate && daysList.length > 0) {
-      setSelectedDate(daysList[0].iso);
-    }
-  }, [selectedDate, daysList, setSelectedDate]);
+  const currentHourPart = selectedTime?.includes(':') ? selectedTime.split(':')[0] : '';
+  const currentMinutePart = selectedTime?.includes(':') ? selectedTime.split(':')[1] : '';
 
-  // Fenêtre de 7 jours affichée
-  const visibleDaysCount = 7;
-  const maxOffset = Math.max(0, daysList.length - visibleDaysCount);
-  const visibleDays = daysList.slice(dayOffset, dayOffset + visibleDaysCount);
-
-  // Mois actif calculé à partir du jour sélectionné ou premier jour visible
-  const activeMonthDate = useMemo(() => {
-    if (selectedDate) {
-      const [y, m, d] = selectedDate.split('-');
-      return new Date(Number(y), Number(m) - 1, Number(d));
-    }
-    return visibleDays[0]?.date || today;
-  }, [selectedDate, visibleDays, today]);
-
-  // Navigation de mois : avance ou recule de ~30 jours
-  const handlePrevMonth = () => {
-    setDayOffset((prev) => Math.max(0, prev - 7));
-  };
-  const handleNextMonth = () => {
-    setDayOffset((prev) => Math.min(maxOffset, prev + 7));
+  const handleSelectHour = (hourStr) => {
+    const minStr = currentMinutePart || '00';
+    setSelectedTime(`${hourStr}:${minStr}`);
   };
 
-  // Créneaux affichés (accordéon)
-  const displayedSlots = showAllSlots
-    ? availableSlots
-    : availableSlots.slice(0, INITIAL_VISIBLE_COUNT);
-  const remainingSlotsCount = Math.max(0, availableSlots.length - INITIAL_VISIBLE_COUNT);
+  const handleSelectMinute = (minuteStr) => {
+    const hourStr = currentHourPart || availableHoursList[0] || '08';
+    setSelectedTime(`${hourStr}:${minuteStr}`);
+  };
+
+  const isTimeOutOfRange = Boolean(
+    selectedTime && (selectedTime < openingTime || selectedTime > closingTime)
+  );
 
   return (
-    <div className="space-y-4 animate-in fade-in-50 duration-200">
-      {/* ── 1. EN-TÊTE : TITRE À GAUCHE & NAVIGATION DU MOIS À DROITE ── */}
-      <div className="flex items-center justify-between gap-4">
-        <h3 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
+    <div className="h-full flex flex-col justify-between space-y-2.5 animate-in fade-in-50 duration-200">
+      {/* ── 1. EN-TÊTE COMPACT ── */}
+      <div className="shrink-0">
+        <h3 className="text-base sm:text-lg font-black text-slate-900 tracking-tight leading-tight">
           Choisissez la date et l'heure
         </h3>
-
-        {/* Bouton de mois avec ses flèches < Novembre, 2026 > */}
-        <div className="flex items-center border border-slate-200/90 rounded-xl px-2 py-1.5 bg-white text-slate-700 shadow-2xs select-none">
-          <button
-            type="button"
-            onClick={handlePrevMonth}
-            disabled={dayOffset === 0}
-            className="p-1 rounded-md hover:bg-slate-100 text-slate-400 hover:text-slate-700 disabled:opacity-20 cursor-pointer transition-colors"
-            title="Mois précédent"
-            aria-label="Mois précédent"
-          >
-            <ChevronLeft className="w-3.5 h-3.5" />
-          </button>
-
-          <span className="text-xs sm:text-sm font-semibold text-slate-800 px-3 min-w-[120px] text-center">
-            {formatMonthYear(activeMonthDate)}
-          </span>
-
-          <button
-            type="button"
-            onClick={handleNextMonth}
-            disabled={dayOffset >= maxOffset}
-            className="p-1 rounded-md hover:bg-slate-100 text-slate-400 hover:text-slate-700 disabled:opacity-20 cursor-pointer transition-colors"
-            title="Mois suivant"
-            aria-label="Mois suivant"
-          >
-            <ChevronRight className="w-3.5 h-3.5" />
-          </button>
-        </div>
+        <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5">
+          Sélectionnez un jour dans le calendrier puis choisissez l'heure souhaitée de votre visite.
+        </p>
       </div>
 
-      {/* ── 2. SÉLECTEUR DE JOURS HORIZONTAL AVEC FLÈCHES < ET > LATÉRALES ── */}
-      <div className="pt-2">
-        <div className="flex items-center gap-1 sm:gap-2">
-          {/* Flèche gauche pour défiler les jours */}
-          <button
-            type="button"
-            onClick={() => setDayOffset((prev) => Math.max(0, prev - 1))}
-            disabled={dayOffset === 0}
-            className="p-1 text-slate-300 hover:text-slate-600 disabled:opacity-20 cursor-pointer transition-colors shrink-0"
-            title="Jour précédent"
-            aria-label="Jour précédent"
-          >
-            <ChevronLeft className="w-4 h-4" />
-          </button>
+      {/* ── 2. GRILLE 2 COLONNES CÔTE-À-CÔTE (ZÉRO SCROLL) ── */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 items-stretch flex-1">
+        {/* ── COLONNE GAUCHE : CALENDRIER MENSUEL ── */}
+        <div className="bg-white rounded-2xl border border-slate-200/90 p-3 sm:p-3.5 shadow-2xs select-none flex flex-col justify-between">
+          {/* Navigation Mois / Année */}
+          <div className="flex items-center justify-between pb-2 border-b border-slate-100 shrink-0">
+            <span className="text-xs sm:text-sm font-bold text-slate-900 capitalize tracking-tight flex items-center gap-1.5">
+              <Calendar className="w-3.5 h-3.5 text-slate-400" />
+              {formatMonthYear(currentMonthDate)}
+            </span>
 
-          {/* Grille des 7 jours */}
-          <div className="flex-1 grid grid-cols-7 gap-1">
-            {visibleDays.map((d) => {
-              const isSelected = selectedDate === d.iso;
+            <div className="flex items-center gap-0.5">
+              <button
+                type="button"
+                onClick={handlePrevMonth}
+                className="p-1 rounded-md hover:bg-slate-100 text-slate-500 hover:text-slate-800 transition-colors cursor-pointer"
+                title="Mois précédent"
+                aria-label="Mois précédent"
+              >
+                <ChevronLeft className="w-3.5 h-3.5" />
+              </button>
+
+              <button
+                type="button"
+                onClick={handleNextMonth}
+                className="p-1 rounded-md hover:bg-slate-100 text-slate-500 hover:text-slate-800 transition-colors cursor-pointer"
+                title="Mois suivant"
+                aria-label="Mois suivant"
+              >
+                <ChevronRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+
+          {/* En-têtes jours de semaine (L M M J V S D) */}
+          <div className="grid grid-cols-7 text-center pt-2 pb-1 text-[11px] font-bold text-slate-400 shrink-0">
+            {WEEKDAYS.map((w, idx) => (
+              <div key={idx} className="py-0.5">
+                {w}
+              </div>
+            ))}
+          </div>
+
+          {/* Grille des jours */}
+          <div className="space-y-0.5 flex-1 flex flex-col justify-around">
+            {calendarGrid.map((week, wIdx) => {
+              const weekContainsSelected = week.some((c) => c.iso === selectedDate);
 
               return (
                 <div
-                  key={d.iso}
-                  onClick={() => setSelectedDate(d.iso)}
-                  className="flex flex-col items-center justify-center cursor-pointer select-none group relative pb-2"
+                  key={wIdx}
+                  className={`grid grid-cols-7 text-center rounded-lg transition-all ${
+                    weekContainsSelected ? 'border border-emerald-300/80 bg-emerald-50/20' : ''
+                  }`}
                 >
-                  {/* Libellé haut (Today, Tomorrow, Wed...) */}
-                  <span
-                    className={`text-[11px] sm:text-xs font-medium tracking-tight transition-colors ${
-                      isSelected ? 'font-bold text-slate-900' : 'text-slate-400 group-hover:text-slate-600'
-                    }`}
-                  >
-                    {d.header}
-                  </span>
+                  {week.map((cell) => {
+                    const isSelected = selectedDate === cell.iso;
+                    const isDisabled = cell.isPast || cell.isSunday;
 
-                  {/* Numéro du jour (10, 11, 12...) */}
-                  <span
-                    className={`text-base sm:text-lg tracking-tight mt-1 transition-colors ${
-                      isSelected ? 'font-black text-slate-950 scale-105' : 'font-bold text-slate-700 group-hover:text-slate-900'
-                    }`}
-                  >
-                    {d.dayNumber}
-                  </span>
-
-                  {/* Ligne noire marquée sous le jour actif (exactement comme sur la maquette) */}
-                  {isSelected && (
-                    <span className="absolute bottom-0 left-2 right-2 h-[2.5px] bg-slate-900 rounded-full z-10 animate-in fade-in-50 duration-150" />
-                  )}
+                    return (
+                      <button
+                        key={cell.iso}
+                        type="button"
+                        disabled={isDisabled}
+                        onClick={() => {
+                          setSelectedDate(cell.iso);
+                          setSelectedTime('');
+                        }}
+                        className={`h-7 sm:h-8 w-full flex items-center justify-center font-semibold text-[11px] sm:text-xs rounded-md transition-all relative ${
+                          isDisabled
+                            ? 'text-slate-300 opacity-30 cursor-not-allowed'
+                            : isSelected
+                            ? 'text-white font-extrabold shadow-2xs scale-105 z-10'
+                            : cell.isCurrentMonth
+                            ? 'text-slate-700 hover:bg-slate-100/80 cursor-pointer font-bold'
+                            : 'text-slate-300 hover:bg-slate-50 cursor-pointer'
+                        }`}
+                        style={isSelected ? { backgroundColor: primaryColor } : undefined}
+                      >
+                        {cell.dayNumber}
+                        {cell.isToday && !isSelected && (
+                          <span
+                            className="absolute bottom-0.5 w-1 h-1 rounded-full"
+                            style={{ backgroundColor: primaryColor }}
+                          />
+                        )}
+                      </button>
+                    );
+                  })}
                 </div>
               );
             })}
           </div>
-
-          {/* Flèche droite pour défiler les jours */}
-          <button
-            type="button"
-            onClick={() => setDayOffset((prev) => Math.min(maxOffset, prev + 1))}
-            disabled={dayOffset >= maxOffset}
-            className="p-1 text-slate-300 hover:text-slate-600 disabled:opacity-20 cursor-pointer transition-colors shrink-0"
-            title="Jour suivant"
-            aria-label="Jour suivant"
-          >
-            <ChevronRight className="w-4 h-4" />
-          </button>
         </div>
 
-        {/* Ligne continue de séparation sur laquelle reposent les jours */}
-        <div className="w-full border-b border-slate-200/90 -mt-[1px]" />
-      </div>
-
-      {/* ── 3. GRILLE DE CRÉNEAUX HORAIRES (TIME SLOTS) ── */}
-      <div className="pt-2">
-        {slotsLoading ? (
-          <div className="flex flex-col items-center justify-center py-8 gap-2 text-slate-400">
-            <Loader2 className="w-5 h-5 animate-spin text-slate-500" />
-            <span className="text-xs font-medium">Chargement des créneaux disponibles…</span>
+        {/* ── COLONNE DROITE : SÉLECTEUR D'HEURE & STATUT ── */}
+        <div className="bg-white rounded-2xl border border-slate-200/90 p-3 sm:p-4 shadow-2xs flex flex-col justify-between space-y-3">
+          {/* 1. Date Choisie */}
+          <div>
+            <span className="text-[10px] uppercase tracking-wider font-extrabold text-slate-400">
+              Date choisie
+            </span>
+            <h4 className="text-xs sm:text-sm font-extrabold text-slate-900 mt-0.5">
+              {formatFullDate(selectedDate)}
+            </h4>
           </div>
-        ) : availableSlots.length === 0 ? (
-          <div className="p-6 text-center rounded-2xl bg-white border border-slate-200 text-slate-400 text-xs">
-            Aucun créneau disponible pour cette date.
-          </div>
-        ) : (
-          <div className="grid grid-cols-4 sm:grid-cols-7 gap-2">
-            {displayedSlots.map((slot) => {
-              const isSelected = selectedTime === slot;
 
-              return (
-                <button
-                  key={slot}
-                  type="button"
-                  onClick={() => setSelectedTime(slot)}
-                  className={`py-2 px-1 rounded-xl text-xs sm:text-[13px] tracking-tight font-medium text-center transition-all cursor-pointer ${
-                    isSelected
-                      ? 'text-white font-bold shadow-xs'
-                      : 'bg-slate-100/70 hover:bg-slate-200/70 text-slate-800'
-                  }`}
-                  style={{
-                    backgroundColor: isSelected ? primaryColor : undefined,
-                  }}
-                >
-                  {slot}
-                </button>
-              );
-            })}
-          </div>
-        )}
-
-        {/* Bouton Accordéon : « Show more slots ⌵ (X available) » */}
-        {!slotsLoading && remainingSlotsCount > 0 && (
-          <div className="pt-2.5">
-            <button
-              type="button"
-              onClick={() => setShowAllSlots((prev) => !prev)}
-              className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold transition-colors cursor-pointer hover:opacity-85"
-              style={{ color: primaryColor }}
-            >
-              <span>
-                {showAllSlots
-                  ? 'Afficher moins de créneaux'
-                  : `Show more slots ⌵  (${remainingSlotsCount} available)`}
+          {/* 2. Statut Agence (férié, absent ou ouvert) */}
+          {dayLoading ? (
+            <div className="flex items-center gap-2 py-2 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-500 animate-pulse">
+              <Loader2 className="w-3.5 h-3.5 animate-spin text-emerald-600 shrink-0" />
+              <span>Vérification…</span>
+            </div>
+          ) : isFerie ? (
+            <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200/80 text-rose-800 text-xs flex items-start gap-2">
+              <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+              <div>
+                <p className="font-bold leading-tight">Agence fermée (Jour férié)</p>
+                <p className="text-[11px] text-rose-600 mt-0.5">
+                  {dayAvailability?.ferieLibelle || 'Aucun rendez-vous possible ce jour.'}
+                </p>
+              </div>
+            </div>
+          ) : isGestionnaireAbsent ? (
+            <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs flex items-start gap-2">
+              <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+              <div>
+                <p className="font-bold leading-tight">Conseiller indisponible</p>
+                <p className="text-[11px] text-amber-700 mt-0.5">
+                  Le conseiller est absent ce jour-là.
+                </p>
+              </div>
+            </div>
+          ) : (
+            <div className="p-2.5 rounded-xl bg-emerald-50/70 border border-emerald-200/80 text-emerald-900 text-xs flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5">
+                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                <span className="text-[11px] font-bold">Ouvert</span>
+              </div>
+              <span className="text-[11px] font-extrabold text-emerald-800">
+                {openingTime} à {closingTime}
               </span>
-              {showAllSlots ? (
-                <ChevronUp className="w-3.5 h-3.5" />
-              ) : null}
-            </button>
-          </div>
-        )}
+            </div>
+          )}
+
+          {/* 3. Carte Récapitulatif Heure */}
+          {!isDayBlocked && (
+            <div className="space-y-3 flex-1 flex flex-col justify-center">
+              <div className="p-2.5 sm:p-3 rounded-xl bg-slate-50/90 border border-slate-200 flex items-center justify-between">
+                <div className="flex items-center gap-2.5">
+                  <div
+                    className="w-8 h-8 rounded-lg flex items-center justify-center text-white shadow-2xs"
+                    style={{ backgroundColor: primaryColor }}
+                  >
+                    <Clock className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <span className="text-[9px] font-extrabold uppercase tracking-wider text-slate-400 block">
+                      Heure choisie
+                    </span>
+                    <p className="text-base sm:text-lg font-black text-slate-900 tracking-tight leading-tight">
+                      {selectedTime ? selectedTime : '-- : --'}
+                    </p>
+                  </div>
+                </div>
+
+                {selectedTime && !isTimeOutOfRange ? (
+                  <span className="text-[10px] font-bold text-emerald-700 bg-emerald-100/70 px-2 py-0.5 rounded-md border border-emerald-200/80">
+                    Valide
+                  </span>
+                ) : null}
+              </div>
+
+              {/* 4. Menus Sélecteurs Heure & Minute */}
+              <div>
+                <label className="text-[11px] font-bold text-slate-800 block mb-1">
+                  Heure de visite <span className="text-rose-500">*</span>
+                </label>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <select
+                      value={currentHourPart}
+                      onChange={(e) => handleSelectHour(e.target.value)}
+                      className="w-full h-9 sm:h-10 px-2.5 bg-white border border-slate-200 rounded-xl text-xs sm:text-sm font-bold text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-emerald-500/20 cursor-pointer shadow-2xs"
+                    >
+                      <option value="" disabled>
+                        Heure…
+                      </option>
+                      {availableHoursList.map((h) => (
+                        <option key={h} value={h}>
+                          {h} h
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <select
+                      value={currentMinutePart}
+                      onChange={(e) => handleSelectMinute(e.target.value)}
+                      className="w-full h-9 sm:h-10 px-2.5 bg-white border border-slate-200 rounded-xl text-xs sm:text-sm font-bold text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-emerald-500/20 cursor-pointer shadow-2xs"
+                    >
+                      <option value="" disabled>
+                        Minute…
+                      </option>
+                      <option value="00">00</option>
+                      <option value="05">05</option>
+                      <option value="10">10</option>
+                      <option value="15">15</option>
+                      <option value="20">20</option>
+                      <option value="25">25</option>
+                      <option value="30">30</option>
+                      <option value="35">35</option>
+                      <option value="40">40</option>
+                      <option value="45">45</option>
+                      <option value="50">50</option>
+                      <option value="55">55</option>
+                    </select>
+                  </div>
+                </div>
+
+                {isTimeOutOfRange ? (
+                  <p className="text-[10px] text-rose-600 font-medium pt-1">
+                    Entre {openingTime} et {closingTime}.
+                  </p>
+                ) : (
+                  <p className="text-[10px] text-slate-400 pt-1">
+                    Plage autorisée : {openingTime} à {closingTime}
+                  </p>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );

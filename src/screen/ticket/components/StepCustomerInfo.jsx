@@ -278,13 +278,17 @@ export default function StepCustomerInfo({
                   <FormField
                     id="captcha-answer-input"
                     label="Code affiché"
+                    hint="(sensible à la casse)"
                     required
                     icon={ShieldCheck}
-                    placeholder="Ex: ABC12"
+                    placeholder="Ex: u4Us8"
                     autoComplete="off"
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    spellCheck={false}
                     value={captchaAnswer}
                     onChange={(e) => setCaptchaAnswer?.(e.target.value)}
-                    className="pr-3 min-h-[44px] bg-white tracking-widest"
+                    className="pr-3 min-h-[44px] bg-white tracking-wider font-semibold text-base"
                   />
                 </div>
               </div>

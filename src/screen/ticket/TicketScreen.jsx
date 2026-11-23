@@ -82,9 +82,9 @@ export default function TicketScreen({
   const [selectedDate, setSelectedDate] = useState('');
   const [selectedTime, setSelectedTime] = useState('');
 
-  // Créneaux disponibles chargés depuis l'API (rendezvous/disponibilites)
-  const [availableSlots, setAvailableSlots] = useState(/** @type {string[]} */ ([]));
-  const [slotsLoading, setSlotsLoading] = useState(false);
+  // Disponibilité du jour chargée depuis l'API (rendezvous/disponibilites)
+  const [dayAvailability, setDayAvailability] = useState(/** @type {any} */ (null));
+  const [dayLoading, setDayLoading] = useState(false);
 
   // CAPTCHA anti-robot (rendezvous/captcha)
   const [captcha, setCaptcha] = useState(/** @type {any} */ (null));
@@ -171,7 +171,7 @@ export default function TicketScreen({
     };
   }, [fetchKey]);
 
-  // Déclencheur de chargement des créneaux (dépend de l'agence, prestation, date, gestionnaire)
+  // Déclencheur de chargement de la disponibilité du jour (dépend de l'agence, prestation, date, gestionnaire)
   const slotsKey =
     selectedDate && selectedPrestationId && selectedAgencyId
       ? `${selectedAgencyId}|${selectedPrestationId}|${selectedDate}|${currentGestionnaire?.managerToken ?? ''}`
@@ -181,15 +181,15 @@ export default function TicketScreen({
   if (lastSlotsKey !== slotsKey) {
     setLastSlotsKey(slotsKey);
     if (slotsKey) {
-      setSlotsLoading(true);
+      setDayLoading(true);
       setSlotsFetchKey(slotsKey);
     } else {
-      setAvailableSlots([]);
+      setDayAvailability(null);
       setSlotsFetchKey(null);
     }
   }
 
-  // Chargement automatique des créneaux dès que la date est choisie
+  // Chargement automatique de la disponibilité dès que la date est choisie
   useEffect(() => {
     if (!slotsFetchKey) return;
     let active = true;
@@ -197,18 +197,18 @@ export default function TicketScreen({
 
     ticketService
       .getAvailabilities({ lgAgeid: agencyId, lgPresid: prestationId, date, managerToken: token })
-      .then((slots) => {
-        if (active) setAvailableSlots(slots);
+      .then((info) => {
+        if (active) setDayAvailability(info);
       })
       .catch((err) => {
-        console.error('Erreur chargement des créneaux :', err);
+        console.error('Erreur chargement de la disponibilité du jour :', err);
         if (active) {
-          setAvailableSlots([]);
-          setErrorMessage('Impossible de charger les créneaux disponibles.');
+          setDayAvailability(null);
+          setErrorMessage('Impossible de vérifier les disponibilités pour cette date.');
         }
       })
       .finally(() => {
-        if (active) setSlotsLoading(false);
+        if (active) setDayLoading(false);
       });
 
     return () => {
@@ -474,8 +474,26 @@ export default function TicketScreen({
 
     if (currentStep === 2) {
       if (!selectedDate || !selectedTime) {
-        setErrorMessage('Veuillez sélectionner une date et un créneau horaire.');
+        setErrorMessage('Veuillez sélectionner une date et renseigner une heure de passage.');
         return;
+      }
+      if (dayAvailability?.isFerie) {
+        setErrorMessage(
+          dayAvailability.ferieLibelle
+            ? `L'agence est fermée ce jour-là : ${dayAvailability.ferieLibelle}.`
+            : "L'agence est fermée (jour férié). Veuillez choisir une autre date."
+        );
+        return;
+      }
+      if (dayAvailability?.isGestionnaireAbsent) {
+        setErrorMessage('Le conseiller sélectionné est absent ce jour-là. Veuillez choisir une autre date.');
+        return;
+      }
+      if (dayAvailability?.openingTime && dayAvailability?.closingTime) {
+        if (selectedTime < dayAvailability.openingTime || selectedTime > dayAvailability.closingTime) {
+          setErrorMessage(`L'heure doit être comprise entre ${dayAvailability.openingTime} et ${dayAvailability.closingTime}.`);
+          return;
+        }
       }
       setCurrentStep(3);
       return;
@@ -492,7 +510,17 @@ export default function TicketScreen({
       if (needsGestionnaire && !selectedGestionnaireId) return true;
       return false;
     }
-    if (currentStep === 2) return !selectedDate || !selectedTime;
+    if (currentStep === 2) {
+      if (!selectedDate || !selectedTime) return true;
+      if (dayLoading) return true;
+      if (dayAvailability?.isFerie || dayAvailability?.isGestionnaireAbsent) return true;
+      if (dayAvailability?.openingTime && dayAvailability?.closingTime) {
+        if (selectedTime < dayAvailability.openingTime || selectedTime > dayAvailability.closingTime) {
+          return true;
+        }
+      }
+      return false;
+    }
     if (currentStep === 3) {
       if (isClient === null) return true;
       if (!lastName.trim() || !firstName.trim() || !phoneNumber.trim()) return true;
@@ -511,6 +539,8 @@ export default function TicketScreen({
     selectedGestionnaireId,
     selectedDate,
     selectedTime,
+    dayAvailability,
+    dayLoading,
     isClient,
     lastName,
     firstName,
@@ -569,7 +599,7 @@ export default function TicketScreen({
         </div>
 
         {/* ── CARTE BLANCHE INTÉRIEURE (ZONE ENCADRÉE EN ROUGE) ── */}
-        <div className="flex-1 overflow-y-auto overscroll-contain bg-white rounded-2xl border border-slate-200/80 p-4 sm:p-5 shadow-2xs">
+        <div className={`flex-1 ${currentStep === 2 ? 'overflow-hidden p-3.5 sm:p-4' : 'overflow-y-auto p-4 sm:p-5'} overscroll-contain bg-white rounded-2xl border border-slate-200/80 shadow-2xs`}>
           {/* Étape 1 : Agence & Opération Unifiées (Style Borne) */}
           {currentStep === 1 && (
             <StepAgencyPrestation
@@ -603,8 +633,8 @@ export default function TicketScreen({
                 setSelectedTime(t);
                 setErrorMessage('');
               }}
-              availableSlots={availableSlots}
-              slotsLoading={slotsLoading}
+              dayAvailability={dayAvailability}
+              dayLoading={dayLoading}
               theme={theme}
             />
           )}

@@ -119,7 +119,7 @@ export const ticketService = {
   },
 
   /**
-   * Récupère les créneaux disponibles d'un gestionnaire pour une date donnée.
+   * Récupère la disponibilité et les horaires d'une agence / gestionnaire pour une date donnée.
    * Route réelle : GET admin-service/public/rendezvous/disponibilites
    *
    * @param {Object} options
@@ -127,7 +127,7 @@ export const ticketService = {
    * @param {string|number} options.lgPresid
    * @param {string} options.date - Date ISO (YYYY-MM-DD)
    * @param {string} [options.managerToken] - Jeton du gestionnaire (header X-Manager-Token)
-   * @returns {Promise<string[]>} Créneaux disponibles ("08:00", "08:30"…)
+   * @returns {Promise<{ date: string, isFerie: boolean, isGestionnaireAbsent: boolean, ferieLibelle: string, openingTime: string, closingTime: string }>}
    */
   async getAvailabilities({ lgAgeid, lgPresid, date, managerToken = '' } = {}) {
     const response = await apiClient.get(
@@ -137,11 +137,14 @@ export const ticketService = {
         headers: managerToken ? { 'X-Manager-Token': managerToken } : undefined,
       }
     );
-    const data = extractData(response);
-    // Forme réelle : { lg_ageid, lg_presid, dt_date, int_duree, data: [{ hr_debut, hr_fin, bln_disponible }] }
-    const slots = data?.data ?? (Array.isArray(data) ? data : []);
-    return (Array.isArray(slots) ? slots : [])
-      .filter((s) => s.bln_disponible !== false)
-      .map((s) => String(s.hr_debut ?? s.heure ?? ''));
+    const data = extractData(response) || {};
+    return {
+      date: data.dt_date || date,
+      isFerie: Boolean(data.bln_ferie),
+      isGestionnaireAbsent: Boolean(data.bln_gestionnaire_absent),
+      ferieLibelle: data.jour_ferie?.str_jflibelle || '',
+      openingTime: data.hr_ouverture || '08:00',
+      closingTime: data.hr_fermeture || '18:00',
+    };
   },
 };
