@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useDispatch } from 'react-redux';
 import { X, MapPin, Map, List, Search, Navigation } from 'lucide-react';
 import L from 'leaflet';
@@ -10,21 +10,36 @@ import AgencyFloatingCard from './components/AgencyFloatingCard';
 import AgencyMapView from './components/AgencyMapView';
 import Modal from '../../globalComponents/ui/Modal';
 import { attachAndSortByDistance } from './utils/geoUtils';
+import { agencyService } from '../../services/agencyService';
 
-/** Applique le filtre d'affluence puis la recherche textuelle */
-function applyFilters(agencies, activeFilter, term) {
-  const base =
-    activeFilter === 'toutes'
-      ? agencies
-      : agencies.filter((a) => {
-          if (a.affluence === activeFilter) return true;
-          if (activeFilter === 'moyenne' && (a.affluence === 'moderee' || a.affluence === 'moyen')) return true;
-          if (activeFilter === 'forte' && (a.affluence === 'saturee' || a.affluence === 'elevee')) return true;
-          return false;
-        });
+/**
+ * Applique le filtre de type (Tous / Agences / GAB), puis le filtre d'affluence
+ * (agences uniquement : les GAB n'ont pas d'affluence), puis la recherche textuelle.
+ */
+function applyFilters(points, activeType, activeFilter, term) {
+  let base = points;
+
+  // Filtre de type d'établissement
+  if (activeType === 'agences') {
+    base = base.filter((p) => p.kind !== 'gab');
+  } else if (activeType === 'gabs') {
+    base = base.filter((p) => p.kind === 'gab');
+  }
+
+  // Filtre d'affluence — ne s'applique qu'aux agences
+  if (activeFilter !== 'toutes') {
+    base = base.filter((p) => {
+      if (p.kind === 'gab') return false;
+      if (p.affluence === activeFilter) return true;
+      if (activeFilter === 'moyenne' && (p.affluence === 'moderee' || p.affluence === 'moyen')) return true;
+      if (activeFilter === 'forte' && (p.affluence === 'saturee' || p.affluence === 'elevee')) return true;
+      return false;
+    });
+  }
+
   if (!term) return base;
-  return base.filter((a) =>
-    [a.name, a.commune, a.district, a.address].some(
+  return base.filter((p) =>
+    [p.name, p.commune, p.district, p.address, p.terminalId, p.emplacement].some(
       (v) => v && String(v).toLowerCase().includes(term)
     )
   );
@@ -38,11 +53,30 @@ function applyFilters(agencies, activeFilter, term) {
  */
 export default function AgencyMapScreen({ isOpen, isClosing = false, onClose, theme, agencies = [] }) {
   const dispatch = useDispatch();
+  const [activeType, setActiveType] = useState('tous');
   const [activeFilter, setActiveFilter] = useState('toutes');
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedAgency, setSelectedAgency] = useState(null);
   const [showDetail, setShowDetail] = useState(false);
   const [activeTab, setActiveTab] = useState('map');
+  const [gabs, setGabs] = useState([]);
+
+  // Chargement des GAB (configuration-service/public/agences?type=gab).
+  // En cas d'échec, la carte des agences continue de fonctionner sans GAB.
+  useEffect(() => {
+    let active = true;
+    agencyService
+      .getGabs()
+      .then((data) => {
+        if (active && Array.isArray(data)) setGabs(data);
+      })
+      .catch((err) => {
+        console.error('Chargement des GAB échoué.', err);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // Détection desktop (split-screen)
   const [isDesktop, setIsDesktop] = useState(
@@ -65,7 +99,10 @@ export default function AgencyMapScreen({ isOpen, isClosing = false, onClose, th
   const [resetTrigger, setResetTrigger] = useState(0);
 
   const term = searchTerm.trim().toLowerCase();
-  const searchFiltered = applyFilters(agencies, activeFilter, term);
+
+  // Points d'accueil affichés : agences (temps réel) + GAB (référentiel)
+  const allPoints = useMemo(() => [...agencies, ...gabs], [agencies, gabs]);
+  const searchFiltered = applyFilters(allPoints, activeType, activeFilter, term);
 
   // Agences enrichies avec calcul de distance et triées par proximité si géolocalisé
   const agenciesWithDistance = attachAndSortByDistance(searchFiltered, userLocation);
@@ -87,11 +124,11 @@ export default function AgencyMapScreen({ isOpen, isClosing = false, onClose, th
   const [searchTargets, setSearchTargets] = useState(/** @type {any[]|null} */ (null));
   useEffect(() => {
     const t = setTimeout(() => {
-      const list = applyFilters(agencies, activeFilter, searchTerm.trim().toLowerCase());
+      const list = applyFilters(allPoints, activeType, activeFilter, searchTerm.trim().toLowerCase());
       setSearchTargets(list.length ? list : null);
     }, 400);
     return () => clearTimeout(t);
-  }, [searchTerm, activeFilter, agencies]);
+  }, [searchTerm, activeType, activeFilter, allPoints]);
 
   const handleSelectAgency = (/** @type {any} */ agency) => {
     setSelectedAgency(agency);
@@ -119,8 +156,8 @@ export default function AgencyMapScreen({ isOpen, isClosing = false, onClose, th
     const loc = { lat: latlng.lat, lng: latlng.lng };
     setUserLocation(loc);
 
-    // Détecte les agences les plus proches disposant de coordonnées
-    const sorted = attachAndSortByDistance(agencies, loc).filter(
+    // Détecte les points d'accueil (agences et GAB) les plus proches disposant de coordonnées
+    const sorted = attachAndSortByDistance(allPoints, loc).filter(
       (a) => a.lat != null && a.lng != null
     );
     const closest = sorted.slice(0, 4);
@@ -133,6 +170,8 @@ export default function AgencyMapScreen({ isOpen, isClosing = false, onClose, th
   };
 
   const handleTakeTicket = (/** @type {any} */ agency) => {
+    // Les GAB n'ont pas de file d'attente : pas de prise de ticket
+    if (!agency || agency.kind === 'gab') return;
     dispatch(setReduxAgency(agency));
     dispatch(openModal('ticket'));
   };
@@ -203,11 +242,11 @@ export default function AgencyMapScreen({ isOpen, isClosing = false, onClose, th
           </div>
 
           <p className="hidden md:block text-xs md:text-sm text-slate-500 mt-1">
-            Sélectionnez un repère ou une agence pour consulter l'attente et le prochain créneau.
+            Sélectionnez un repère pour consulter l'attente en agence ou les services d'un GAB.
           </p>
         </div>
 
-        {/* ── Recherche + filtres affluence ───────────────────────────── */}
+        {/* ── Recherche + filtres type / affluence ───────────────────────────── */}
         <div className="px-3 sm:px-4 py-2 flex flex-col sm:flex-row sm:items-center gap-2 shrink-0 border-b border-slate-100">
           <div className="relative w-full sm:flex-1 sm:min-w-0">
             <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
@@ -229,7 +268,12 @@ export default function AgencyMapScreen({ isOpen, isClosing = false, onClose, th
               </button>
             )}
           </div>
-          <AgencyFilterBar activeFilter={activeFilter} onFilterChange={setActiveFilter} />
+          <AgencyFilterBar
+            activeType={activeType}
+            onTypeChange={setActiveType}
+            activeFilter={activeFilter}
+            onFilterChange={setActiveFilter}
+          />
         </div>
 
         {isDesktop ? (
@@ -263,7 +307,7 @@ export default function AgencyMapScreen({ isOpen, isClosing = false, onClose, th
               <div className="flex-1 overflow-y-auto overscroll-contain p-3 space-y-2">
                 {visibleAgencies.length === 0 ? (
                   <div className="text-center py-10 text-slate-400 text-sm">
-                    Aucune agence dans cette zone.
+                    {activeType === 'gabs' ? 'Aucun GAB dans cette zone.' : 'Aucune agence dans cette zone.'}
                   </div>
                 ) : (
                   visibleAgencies.map((agency) => (
@@ -323,7 +367,9 @@ export default function AgencyMapScreen({ isOpen, isClosing = false, onClose, th
               <div className="flex-1 overflow-y-auto overscroll-contain">
                 <div className="flex items-center justify-between px-4 py-2 border-b border-slate-100 bg-white sticky top-0 z-[1]">
                   <div className="flex items-center gap-1.5">
-                    <p className="text-xs font-bold text-slate-700">Agences</p>
+                    <p className="text-xs font-bold text-slate-700">
+                      {activeType === 'gabs' ? 'GAB' : activeType === 'agences' ? 'Agences' : "Points d'accueil"}
+                    </p>
                     {userLocation && (
                       <span className="inline-flex items-center gap-1 px-1.5 py-0.2 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-bold border border-emerald-200">
                         <span>À proximité</span>
@@ -331,14 +377,14 @@ export default function AgencyMapScreen({ isOpen, isClosing = false, onClose, th
                     )}
                   </div>
                   <p className="text-xs text-slate-400">
-                    {visibleAgencies.length} point{visibleAgencies.length > 1 ? 's' : ''} d'accueil
+                    {visibleAgencies.length} {activeType === 'gabs' ? 'GAB' : `point${visibleAgencies.length > 1 ? 's' : ''} d'accueil`}
                   </p>
                 </div>
 
                 <div className="px-3 py-2.5 grid grid-cols-1 gap-2 pb-6">
                   {visibleAgencies.length === 0 ? (
                     <div className="text-center py-10 text-slate-400 text-sm">
-                      Aucune agence pour cette recherche.
+                      {activeType === 'gabs' ? 'Aucun GAB pour cette recherche.' : 'Aucune agence pour cette recherche.'}
                     </div>
                   ) : (
                     visibleAgencies.map((agency) => (

@@ -18,6 +18,7 @@ import {
 import { SITE_CONFIG } from '../../../config/siteConfig';
 import { CI_BOUNDS, MACRO_CLUSTER_THRESHOLD } from '../mapConfig';
 import { getAffluence } from '../../../theme/affluence';
+import { getGabState, getGabTypeLabel } from '../../../theme/gab';
 
 const BRAND_LETTER = (SITE_CONFIG.brand.entreprise || 'S').charAt(0).toUpperCase();
 
@@ -56,6 +57,39 @@ function createAgencyPin(color = '#008056', isSelected = false) {
     iconAnchor: [size / 2, size],
     popupAnchor: [0, -size + 4],
     tooltipAnchor: [0, -size + 4],
+  });
+}
+
+/**
+ * Crée un pin GAB distinct du pin agence : pastille carrée arrondie avec
+ * pictogramme ATM, colorée selon l'état du distributeur (str_gabetat).
+ */
+function createGabPin(etat = '', isSelected = false) {
+  const color = getGabState(etat).color;
+  const size = isSelected ? 42 : 32;
+  return L.divIcon({
+    className: '',
+    html: `
+      <div style="
+        width: ${size}px;
+        height: ${size}px;
+        filter: drop-shadow(0 2px 4px rgba(0,0,0,0.35));
+        cursor: pointer;
+      ">
+        <svg width="${size}" height="${size}" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+          <rect x="3.5" y="1.5" width="17" height="21" rx="4"
+                fill="#ffffff" stroke="${color}" stroke-width="1.6" />
+          <rect x="7.5" y="5.5" width="9" height="4" rx="1"
+                fill="${color}" fill-opacity="0.14" stroke="${color}" stroke-width="1" />
+          <line x1="8.5" y1="12" x2="15.5" y2="12" stroke="${color}" stroke-width="1.4" stroke-linecap="round" />
+          <rect x="6.5" y="15" width="11" height="2.6" rx="1.3"
+                fill="${color}" fill-opacity="0.14" stroke="${color}" stroke-width="1" />
+        </svg>
+      </div>`,
+    iconSize: [size, size],
+    iconAnchor: [size / 2, size / 2],
+    popupAnchor: [0, -size / 2],
+    tooltipAnchor: [0, -size / 2],
   });
 }
 
@@ -103,6 +137,35 @@ function buildTooltipHtml(agency, primaryColor) {
         <span style="flex-shrink:0;padding:2px 7px;border-radius:999px;background:${aff.color}22;color:${aff.color};font-size:10px;font-weight:800;border:1px solid ${aff.color}44;">${escapeHtml(aff.label)}</span>
       </div>
       ${waitBlock}
+    </div>`;
+}
+
+/** HTML du tooltip de survol d'un GAB — état, disponibilité 24h/24 et opérations (pas de file d'attente) */
+function buildGabTooltipHtml(gab) {
+  const state = getGabState(gab.etat);
+  const typeLabel = getGabTypeLabel(gab.type);
+  const ops = [
+    gab.retrait && 'Retrait',
+    gab.depot && 'Dépôt',
+    gab.paiement && 'Paiement',
+    gab.change && 'Change',
+  ].filter(Boolean);
+
+  return `
+    <div style="min-width:160px;max-width:220px;">
+      <div style="display:flex;align-items:center;gap:8px;">
+        <span style="width:28px;height:28px;border-radius:8px;background:${state.color};color:#fff;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:11px;flex-shrink:0;">GAB</span>
+        <div style="min-width:0;flex:1;">
+          <p style="margin:0;font-size:12px;font-weight:700;color:#0f172a;line-height:1.3;">${escapeHtml(gab.name || 'GAB')}</p>
+          ${(typeLabel || gab.commune) ? `<p style="margin:2px 0 0;font-size:10px;color:#64748b;">${escapeHtml([typeLabel, gab.commune].filter(Boolean).join(' · '))}</p>` : ''}
+        </div>
+        <span style="flex-shrink:0;padding:2px 7px;border-radius:999px;background:${state.color}22;color:${state.color};font-size:10px;font-weight:800;border:1px solid ${state.color}44;">${escapeHtml(state.label)}</span>
+      </div>
+      <div style="margin-top:8px;padding-top:7px;border-top:1px solid #f1f5f9;display:flex;flex-wrap:wrap;gap:4px;">
+        ${gab.h24 ? '<span style="padding:1px 7px;border-radius:999px;background:#f1f5f9;color:#475569;font-size:10px;font-weight:700;">24h/24</span>' : ''}
+        ${ops.map((op) => `<span style="padding:1px 7px;border-radius:999px;background:#f1f5f9;color:#475569;font-size:10px;font-weight:700;">${escapeHtml(op)}</span>`).join('')}
+        ${ops.length === 0 && !gab.h24 ? '<span style="font-size:10px;color:#94a3b8;">Aucune opération renseignée</span>' : ''}
+      </div>
     </div>`;
 }
 
@@ -177,19 +240,24 @@ function MarkerClusterGroup({ agencies, selectedAgency, onSelectAgency, primaryC
     const markers = agencies
       .filter((a) => a.lat != null && a.lng != null)
       .map((agency) => {
-        const aff = getAffluence(agency.affluence);
+        const isGab = agency.kind === 'gab';
+        const aff = isGab ? null : getAffluence(agency.affluence);
         const pinColor = aff?.color || primaryColor;
-        const marker = L.marker([agency.lat, agency.lng], {
-          icon: createAgencyPin(pinColor, selectedAgency?.id === agency.id),
-        });
+        const icon = isGab
+          ? createGabPin(agency.etat, selectedAgency?.id === agency.id)
+          : createAgencyPin(pinColor, selectedAgency?.id === agency.id);
+        const marker = L.marker([agency.lat, agency.lng], { icon });
         marker.district = agency.district;
         marker.commune = agency.commune;
-        marker.bindTooltip(buildTooltipHtml(agency, primaryColor), {
-          direction: 'top',
-          offset: [0, -12],
-          opacity: 1,
-          className: 'agency-tooltip',
-        });
+        marker.bindTooltip(
+          isGab ? buildGabTooltipHtml(agency) : buildTooltipHtml(agency, primaryColor),
+          {
+            direction: 'top',
+            offset: [0, -12],
+            opacity: 1,
+            className: 'agency-tooltip',
+          }
+        );
         marker.on('click', () => onSelectAgency(agency));
         return marker;
       });
