@@ -24,11 +24,16 @@ export const gestionnaireService = {
    *
    * @param {number|string} lgAgeid
    * @param {number|string} lgPresid
+   * @param {string} [date] - Date du rendez-vous (YYYY-MM-DD) : filtre les absences
    * @returns {Promise<Array>}
    */
-  async getGestionnaires(lgAgeid, lgPresid) {
+  async getGestionnaires(lgAgeid, lgPresid, date) {
     const response = await apiClient.get(`/${API_SERVICES.admin}/public/gestionnaires`, {
-      params: { lg_ageid: String(lgAgeid), lg_presid: String(lgPresid) },
+      params: {
+        lg_ageid: String(lgAgeid),
+        lg_presid: String(lgPresid),
+        ...(date ? { date } : {}),
+      },
     });
     return extractList(response).map(normalizeGestionnaire);
   },
@@ -38,10 +43,11 @@ export const gestionnaireService = {
    *
    * @param {number|string} lgAgeid
    * @param {number|string} lgPresid
+   * @param {string} [date] - Date du rendez-vous (YYYY-MM-DD)
    * @returns {Promise<Array>}
    */
-  async getGestionnairesWithAuto(lgAgeid, lgPresid) {
-    const list = await this.getGestionnaires(lgAgeid, lgPresid);
+  async getGestionnairesWithAuto(lgAgeid, lgPresid, date) {
+    const list = await this.getGestionnaires(lgAgeid, lgPresid, date);
     return [
       {
         id: 'auto',

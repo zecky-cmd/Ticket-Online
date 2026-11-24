@@ -149,7 +149,9 @@ export default function StepTimeslot({
   const closingTime = dayAvailability?.closingTime || '18:00';
   const isFerie = Boolean(dayAvailability?.isFerie);
   const isGestionnaireAbsent = Boolean(dayAvailability?.isGestionnaireAbsent);
-  const isDayBlocked = isFerie || isGestionnaireAbsent;
+  // Heures absentes = agence fermée / horaires non configurés ce jour-là
+  const isClosed = Boolean(dayAvailability) && (!dayAvailability?.openingTime || !dayAvailability?.closingTime);
+  const isDayBlocked = isFerie || isGestionnaireAbsent || isClosed;
 
   // Calcul dynamique des heures ouvrées disponibles (ex: 08 à 18)
   const availableHoursList = useMemo(() => {
@@ -298,11 +300,21 @@ export default function StepTimeslot({
             </h4>
           </div>
 
-          {/* 2. Statut Agence (férié, absent ou ouvert) */}
+          {/* 2. Statut Agence (férié, absent, fermé ou ouvert) */}
           {dayLoading ? (
             <div className="flex items-center gap-2 py-2 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-500 animate-pulse">
               <Loader2 className="w-3.5 h-3.5 animate-spin text-emerald-600 shrink-0" />
               <span>Vérification…</span>
+            </div>
+          ) : isClosed ? (
+            <div className="p-2.5 rounded-xl bg-slate-100 border border-slate-200 text-slate-700 text-xs flex items-start gap-2">
+              <AlertCircle className="w-4 h-4 text-slate-500 shrink-0 mt-0.5" />
+              <div>
+                <p className="font-bold leading-tight">Agence fermée</p>
+                <p className="text-[11px] text-slate-500 mt-0.5">
+                  Aucun rendez-vous possible ce jour. Choisissez une autre date.
+                </p>
+              </div>
             </div>
           ) : isFerie ? (
             <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200/80 text-rose-800 text-xs flex items-start gap-2">
@@ -397,18 +409,11 @@ export default function StepTimeslot({
                       <option value="" disabled>
                         Minute…
                       </option>
-                      <option value="00">00</option>
-                      <option value="05">05</option>
-                      <option value="10">10</option>
-                      <option value="15">15</option>
-                      <option value="20">20</option>
-                      <option value="25">25</option>
-                      <option value="30">30</option>
-                      <option value="35">35</option>
-                      <option value="40">40</option>
-                      <option value="45">45</option>
-                      <option value="50">50</option>
-                      <option value="55">55</option>
+                      {Array.from({ length: 60 }, (_, m) => String(m).padStart(2, '0')).map((m) => (
+                        <option key={m} value={m}>
+                          {m}
+                        </option>
+                      ))}
                     </select>
                   </div>
                 </div>

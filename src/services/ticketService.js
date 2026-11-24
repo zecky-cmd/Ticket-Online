@@ -127,7 +127,7 @@ export const ticketService = {
    * @param {string|number} options.lgPresid
    * @param {string} options.date - Date ISO (YYYY-MM-DD)
    * @param {string} [options.managerToken] - Jeton du gestionnaire (header X-Manager-Token)
-   * @returns {Promise<{ date: string, isFerie: boolean, isGestionnaireAbsent: boolean, ferieLibelle: string, openingTime: string, closingTime: string }>}
+   * @returns {Promise<{ date: string, isFerie: boolean, isGestionnaireAbsent: boolean, isClosed: boolean, ferieLibelle: string, openingTime: string, closingTime: string }>}
    */
   async getAvailabilities({ lgAgeid, lgPresid, date, managerToken = '' } = {}) {
     const response = await apiClient.get(
@@ -138,13 +138,17 @@ export const ticketService = {
       }
     );
     const data = extractData(response) || {};
+    const openingTime = data.hr_ouverture || '';
+    const closingTime = data.hr_fermeture || '';
     return {
       date: data.dt_date || date,
       isFerie: Boolean(data.bln_ferie),
       isGestionnaireAbsent: Boolean(data.bln_gestionnaire_absent),
       ferieLibelle: data.jour_ferie?.str_jflibelle || '',
-      openingTime: data.hr_ouverture || '08:00',
-      closingTime: data.hr_fermeture || '18:00',
+      openingTime,
+      closingTime,
+      // Heures absentes = agence fermée / horaires non configurés ce jour-là.
+      isClosed: !openingTime || !closingTime,
     };
   },
 };

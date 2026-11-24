@@ -204,7 +204,13 @@ export default function TicketScreen({
         console.error('Erreur chargement de la disponibilité du jour :', err);
         if (active) {
           setDayAvailability(null);
-          setErrorMessage('Impossible de vérifier les disponibilités pour cette date.');
+          const status = /** @type {any} */ (err)?.response?.status;
+          const apiMessage = /** @type {any} */ (err)?.response?.data?.message;
+          setErrorMessage(
+            status === 409
+              ? apiMessage || "Les horaires de cette agence ne sont pas configurés. Contactez l'agence."
+              : 'Impossible de vérifier les disponibilités pour cette date.'
+          );
         }
       })
       .finally(() => {
@@ -287,7 +293,11 @@ export default function TicketScreen({
     setGestionnairesLoading(true);
     setErrorMessage('');
     try {
-      const list = await gestionnaireService.getGestionnairesWithAuto(selectedAgencyId, prestationId);
+      const list = await gestionnaireService.getGestionnairesWithAuto(
+        selectedAgencyId,
+        prestationId,
+        selectedDate || undefined
+      );
       setGestionnaires(list);
       setSelectedGestionnaireId(null);
     } catch (err) {
