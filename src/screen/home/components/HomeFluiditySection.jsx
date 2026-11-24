@@ -1,6 +1,13 @@
-import { Users, Clock, ArrowRight } from 'lucide-react';
+import { Users, Clock, ArrowRight, TrendingUp, TrendingDown, Minus } from 'lucide-react';
 import HomeMiniMap from './HomeMiniMap';
 import { getAffluence } from '../../../theme/affluence';
+
+/** Tendance des 60 dernières minutes (str_agetrend). */
+const TREND_CONFIG = {
+  en_amelioration: { label: 'En amélioration', color: '#059669', Icon: TrendingUp },
+  stable: { label: 'Stable', color: '#64748b', Icon: Minus },
+  en_degradation: { label: 'En dégradation', color: '#dc2626', Icon: TrendingDown },
+};
 
 /**
  * Section Fluidité en Temps Réel
@@ -58,8 +65,19 @@ export default function HomeFluiditySection({
   }
 
   const aff = getAffluence(activeAgency.affluence);
-  const waitTime = activeAgency.currentWaitTime || (activeAgency.waitMinutes != null ? `${activeAgency.waitMinutes} min` : '0 min');
+  const isClosed = activeAgency.affluence === 'fermee' || activeAgency.status === 'Fermé';
+  const waitTime = isClosed
+    ? '—'
+    : activeAgency.currentWaitTime || (activeAgency.waitMinutes != null ? `${activeAgency.waitMinutes} min` : '0 min');
   const waitingCount = activeAgency.waitingClients ?? 0;
+  const trend = TREND_CONFIG[activeAgency.trend] || null;
+  const caisse = activeAgency.caisse;
+  const gestionnaire = activeAgency.gestionnaire;
+  const hasSplit = caisse?.waiting != null || gestionnaire?.waiting != null;
+  const topPrestations = [...(activeAgency.prestations || [])]
+    .filter((p) => p.waiting > 0 || p.waitMinutes > 0)
+    .sort((a, b) => (b.waitMinutes ?? 0) - (a.waitMinutes ?? 0))
+    .slice(0, 3);
 
   return (
     <section className="mt-8 sm:mt-12">
@@ -73,17 +91,33 @@ export default function HomeFluiditySection({
                 {activeAgency.name || 'Agence'}
               </h2>
 
-              <span
-                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border"
-                style={{
-                  backgroundColor: aff.color + '18',
-                  color: aff.color,
-                  borderColor: aff.color + '40',
-                }}
-              >
-                <span className="w-2 h-2 rounded-full" style={{ backgroundColor: aff.color }} />
-                {aff.label || 'Fluide'}
-              </span>
+              <div className="flex items-center gap-2 flex-wrap">
+                <span
+                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border"
+                  style={{
+                    backgroundColor: aff.color + '18',
+                    color: aff.color,
+                    borderColor: aff.color + '40',
+                  }}
+                >
+                  <span className="w-2 h-2 rounded-full" style={{ backgroundColor: aff.color }} />
+                  {aff.label || 'Fluide'}
+                </span>
+
+                {trend && (
+                  <span
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold border"
+                    style={{
+                      backgroundColor: trend.color + '12',
+                      color: trend.color,
+                      borderColor: trend.color + '30',
+                    }}
+                  >
+                    <trend.Icon className="w-3 h-3" />
+                    {trend.label}
+                  </span>
+                )}
+              </div>
             </div>
 
             {/* Deux Compteurs Clés */}
@@ -117,7 +151,55 @@ export default function HomeFluiditySection({
               </div>
             </div>
 
-            {/* Courbe Sparkline SVG de fréquentation de la journée */}
+            {/* Ventilation caisse / gestionnaire (nouveaux indicateurs S2Q V3) */}
+            {hasSplit && !isClosed && (
+              <div className="mt-3 grid grid-cols-2 gap-3">
+                <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
+                  <div className="text-[10px] uppercase font-bold tracking-wider text-slate-400">Caisse</div>
+                  <div className="mt-1 text-sm font-extrabold text-slate-900">
+                    {caisse?.waiting ?? 0}{' '}
+                    <span className="text-[11px] font-medium text-slate-500">en attente</span>
+                  </div>
+                  <div className="text-[11px] text-slate-500">
+                    {caisse?.currentWaitTime ||
+                      (caisse?.waitMinutes != null ? `${caisse.waitMinutes} min` : '—')}
+                  </div>
+                </div>
+
+                <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
+                  <div className="text-[10px] uppercase font-bold tracking-wider text-slate-400">Gestionnaire</div>
+                  <div className="mt-1 text-sm font-extrabold text-slate-900">
+                    {gestionnaire?.waiting ?? 0}{' '}
+                    <span className="text-[11px] font-medium text-slate-500">en attente</span>
+                  </div>
+                  <div className="text-[11px] text-slate-500">
+                    {gestionnaire?.currentWaitTime ||
+                      (gestionnaire?.waitMinutes != null ? `${gestionnaire.waitMinutes} min` : '—')}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Détail par opération (prestations[] d'agencesLive) */}
+            {!isClosed && topPrestations.length > 0 && (
+              <div className="mt-3">
+                <div className="text-[10px] uppercase font-bold tracking-wider text-slate-400 mb-1.5">
+                  Par opération
+                </div>
+                <div className="space-y-1.5">
+                  {topPrestations.map((p) => (
+                    <div key={p.id || p.name} className="flex items-center justify-between gap-2 text-[11px]">
+                      <span className="text-slate-600 truncate">{p.name || 'Opération'}</span>
+                      <span className="font-bold text-slate-800 shrink-0">
+                        {p.waiting ?? 0} en attente ·{' '}
+                        {p.waitMinutes != null ? `${p.waitMinutes} min` : '—'}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
             <div className="mt-6 pt-2">
               <div className="flex items-center justify-between text-xs text-slate-400 mb-2">
                 <span>Fréquentation de la journée</span>

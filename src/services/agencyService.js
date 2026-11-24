@@ -24,7 +24,7 @@ function parseCoord(v, isLat) {
  */
 function computeAffluence(strAffluence, waitMinutes) {
   const raw = String(strAffluence || '').trim().toLowerCase();
-  if (raw === 'fluide' || raw === 'moyenne' || raw === 'forte') {
+  if (raw === 'fluide' || raw === 'moyenne' || raw === 'forte' || raw === 'fermee') {
     return raw;
   }
   if (raw === 'moderee' || raw === 'moyen') return 'moyenne';
@@ -65,6 +65,35 @@ function normalizeAgency(a) {
     currentWaitTime: a.str_agecurrentwaittime || (waitMin != null ? `${waitMin} min` : '0 min'),
     countersActive: a.int_agecountersactive ?? 0,
     affluence,
+    // Nouveaux indicateurs S2Q V3
+    trend: a.str_agetrend || '',
+    waitingClientsTpp: a.int_tppnbrepersavt ?? null,
+    waitMinutesTpp: a.int_tppestimationattente ?? null,
+    // Ventilation caisse / gestionnaire
+    caisse: {
+      waiting: a.int_agewaiting_caisse ?? null,
+      waitMinutes: a.int_agewaitminutes_caisse ?? null,
+      countersActive: a.int_agecountersactive_caisse ?? null,
+      currentWaitTime: a.str_agecurrentwaittime_caisse || '',
+    },
+    gestionnaire: {
+      waiting: a.int_agewaiting_gestionnaire ?? null,
+      waitMinutes: a.int_agewaitminutes_gestionnaire ?? null,
+      countersActive: a.int_agecountersactive_gestionnaire ?? null,
+      currentWaitTime: a.str_agecurrentwaittime_gestionnaire || '',
+    },
+    // Détail par prestation
+    prestations: (Array.isArray(a.prestations) ? a.prestations : []).map((p) => ({
+      id: String(p.lg_presid ?? ''),
+      name: p.str_presname || '',
+      serviceType: String(p.str_prestype ?? ''),
+      roleType: String(p.str_agrtype ?? ''),
+      waiting: p.waiting ?? p.int_tppnbrepersavt ?? 0,
+      waitMinutes: p.waitMinutes ?? p.int_tppestimationattente ?? null,
+      countersActive: p.counters ?? null,
+      pressure: p.pressure ?? null,
+      affluence: p.affluence || '',
+    })),
     lat: parseCoord(a.str_agelatitude, true),
     lng: parseCoord(a.str_agelongitude, false),
   };

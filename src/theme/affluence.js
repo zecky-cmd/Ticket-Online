@@ -1,9 +1,10 @@
 // ============================================================================
 // CONFIGURATION CENTRALISÉE DE L'AFFLUENCE — S2Q (Synapse Queue System)
-// Conforme aux 3 états réels retournés par str_ageaffluence :
+// Conforme aux états retournés par str_ageaffluence :
 // - fluide  : attente estimée ≤ 10 min
 // - moyenne : attente 11 à 25 min
 // - forte   : attente > 25 min
+// - fermee  : agence fermée (horaires, jour férié, horaires non configurés)
 // ============================================================================
 
 export const AFFLUENCE = {
@@ -33,6 +34,15 @@ export const AFFLUENCE = {
     bg: 'bg-rose-50',
     text: 'text-rose-700',
     border: 'border-rose-200',
+  },
+  fermee: {
+    key: 'fermee',
+    label: 'Fermée',
+    shortLabel: 'Fermées',
+    color: '#64748b',
+    bg: 'bg-slate-100',
+    text: 'text-slate-600',
+    border: 'border-slate-300',
   },
   indisponible: {
     key: 'indisponible',
