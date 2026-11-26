@@ -1,18 +1,17 @@
 import { ChevronRight, Navigation, Users } from 'lucide-react';
-import { getAffluence } from '../../../theme/affluence';
 import { getGabState } from '../../../theme/gab';
 import { formatDistance } from '../utils/geoUtils';
 
 /**
  * Card horizontale d'agence — style maquette
- * Affiche : pastille affluence, nom, quartier · horaire, distance GPS si géolocalisé, temps d'attente, flèche.
+ * Affiche : pastille d'état, nom, quartier · horaire, distance GPS si géolocalisé, temps d'attente, flèche.
  * Variante GAB : pastille d'état, badge « GAB », 24h/24 et opérations — sans indicateurs d'attente.
  */
 export default function AgencyCard({ agency, isSelected, onClick }) {
   const isGab = agency.kind === 'gab';
-  const affluence = isGab ? null : getAffluence(agency.affluence);
   const gabState = isGab ? getGabState(agency.etat) : null;
-  const dotColor = isGab ? gabState.color : affluence.color;
+  const isClosed = agency.status === 'Fermé';
+  const dotColor = isGab ? gabState.color : (isClosed ? '#94a3b8' : '#008056');
   const distanceFormatted = formatDistance(agency.distance);
 
   const gabSubline = isGab
@@ -80,19 +79,27 @@ export default function AgencyCard({ agency, isSelected, onClick }) {
             {gabState.label}
           </span>
         ) : (
-          <div className="flex flex-col items-end gap-0.5">
-            {agency.waitMinutes != null && (
-              <span className="font-extrabold text-slate-900 text-sm">
-                {agency.waitMinutes}
-                <span className="font-normal text-slate-500 text-xs"> min</span>
+          <div className="flex flex-col items-end gap-1 text-right">
+            {/* Caisse */}
+            <div className="flex items-center gap-1 text-[11px] leading-tight">
+              <span className="text-[10px] font-bold text-slate-500">Caisse :</span>
+              <span className="font-extrabold text-slate-900 text-xs">
+                {agency.caisse?.waitMinutes != null ? `${agency.caisse.waitMinutes} min` : (agency.waitMinutes != null ? `${agency.waitMinutes} min` : '0 min')}
               </span>
-            )}
-            {agency.waitingClients != null && (
-              <span className="flex items-center gap-1 text-[10px] text-slate-500 font-semibold">
-                <Users className="w-3 h-3" />
-                {agency.waitingClients} en attente
+              <span className="text-slate-400 text-[10px]">
+                ({agency.caisse?.waiting ?? 0} <span className="hidden sm:inline">en att.</span>)
               </span>
-            )}
+            </div>
+            {/* Gestionnaire */}
+            <div className="flex items-center gap-1 text-[11px] leading-tight">
+              <span className="text-[10px] font-bold text-slate-500">Gestionnaire :</span>
+              <span className="font-extrabold text-slate-900 text-xs">
+                {agency.gestionnaire?.waitMinutes != null ? `${agency.gestionnaire.waitMinutes} min` : (agency.waitMinutes != null ? `${agency.waitMinutes} min` : '0 min')}
+              </span>
+              <span className="text-slate-400 text-[10px]">
+                ({agency.gestionnaire?.waiting ?? 0} <span className="hidden sm:inline">en att.</span>)
+              </span>
+            </div>
           </div>
         )}
         <ChevronRight className="w-4 h-4 text-slate-400" />

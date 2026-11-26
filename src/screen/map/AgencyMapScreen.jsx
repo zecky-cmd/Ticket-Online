@@ -13,10 +13,9 @@ import { attachAndSortByDistance } from './utils/geoUtils';
 import { agencyService } from '../../services/agencyService';
 
 /**
- * Applique le filtre de type (Tous / Agences / GAB), puis le filtre d'affluence
- * (agences uniquement : les GAB n'ont pas d'affluence), puis la recherche textuelle.
+ * Applique le filtre de type (Tous / Agences / GAB), puis la recherche textuelle.
  */
-function applyFilters(points, activeType, activeFilter, term) {
+function applyFilters(points, activeType, term) {
   let base = points;
 
   // Filtre de type d'établissement
@@ -24,17 +23,6 @@ function applyFilters(points, activeType, activeFilter, term) {
     base = base.filter((p) => p.kind !== 'gab');
   } else if (activeType === 'gabs') {
     base = base.filter((p) => p.kind === 'gab');
-  }
-
-  // Filtre d'affluence — ne s'applique qu'aux agences
-  if (activeFilter !== 'toutes') {
-    base = base.filter((p) => {
-      if (p.kind === 'gab') return false;
-      if (p.affluence === activeFilter) return true;
-      if (activeFilter === 'moyenne' && (p.affluence === 'moderee' || p.affluence === 'moyen')) return true;
-      if (activeFilter === 'forte' && (p.affluence === 'saturee' || p.affluence === 'elevee')) return true;
-      return false;
-    });
   }
 
   if (!term) return base;
@@ -54,7 +42,6 @@ function applyFilters(points, activeType, activeFilter, term) {
 export default function AgencyMapScreen({ isOpen, isClosing = false, onClose, theme, agencies = [] }) {
   const dispatch = useDispatch();
   const [activeType, setActiveType] = useState('tous');
-  const [activeFilter, setActiveFilter] = useState('toutes');
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedAgency, setSelectedAgency] = useState(null);
   const [showDetail, setShowDetail] = useState(false);
@@ -102,7 +89,7 @@ export default function AgencyMapScreen({ isOpen, isClosing = false, onClose, th
 
   // Points d'accueil affichés : agences (temps réel) + GAB (référentiel)
   const allPoints = useMemo(() => [...agencies, ...gabs], [agencies, gabs]);
-  const searchFiltered = applyFilters(allPoints, activeType, activeFilter, term);
+  const searchFiltered = applyFilters(allPoints, activeType, term);
 
   // Agences enrichies avec calcul de distance et triées par proximité si géolocalisé
   const agenciesWithDistance = attachAndSortByDistance(searchFiltered, userLocation);
@@ -124,11 +111,11 @@ export default function AgencyMapScreen({ isOpen, isClosing = false, onClose, th
   const [searchTargets, setSearchTargets] = useState(/** @type {any[]|null} */ (null));
   useEffect(() => {
     const t = setTimeout(() => {
-      const list = applyFilters(allPoints, activeType, activeFilter, searchTerm.trim().toLowerCase());
+      const list = applyFilters(allPoints, activeType, searchTerm.trim().toLowerCase());
       setSearchTargets(list.length ? list : null);
     }, 400);
     return () => clearTimeout(t);
-  }, [searchTerm, activeType, activeFilter, allPoints]);
+  }, [searchTerm, activeType, allPoints]);
 
   const handleSelectAgency = (/** @type {any} */ agency) => {
     setSelectedAgency(agency);
@@ -271,8 +258,6 @@ export default function AgencyMapScreen({ isOpen, isClosing = false, onClose, th
           <AgencyFilterBar
             activeType={activeType}
             onTypeChange={setActiveType}
-            activeFilter={activeFilter}
-            onFilterChange={setActiveFilter}
           />
         </div>
 

@@ -94,6 +94,43 @@ export default function AgencyFloatingCard({ agency, theme, onClose, onReset, on
         </button>
       </div>
 
+      {/* Ventilation Affluence Caisse & Gestionnaire (pour les agences) */}
+      {!isGab && (
+        <div className="px-3.5 pb-2.5">
+          <div className="grid grid-cols-2 gap-2 p-2 rounded-xl bg-slate-50 border border-slate-100">
+            <div className="flex flex-col">
+              <span className="text-[10px] font-bold text-slate-500 uppercase tracking-tight flex items-center gap-1">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 shrink-0" />
+                Caisse
+              </span>
+              <div className="flex items-baseline gap-1 mt-0.5">
+                <span className="font-extrabold text-xs text-slate-900">
+                  {agency.caisse?.waitMinutes != null ? `${agency.caisse.waitMinutes} min` : `${agency.waitMinutes ?? 0} min`}
+                </span>
+                <span className="text-[10px] text-slate-400">
+                  ({agency.caisse?.waiting ?? 0} en att.)
+                </span>
+              </div>
+            </div>
+
+            <div className="flex flex-col border-l border-slate-200/80 pl-2">
+              <span className="text-[10px] font-bold text-slate-500 uppercase tracking-tight flex items-center gap-1">
+                <span className="w-1.5 h-1.5 rounded-full bg-sky-600 shrink-0" />
+                Gestionnaire
+              </span>
+              <div className="flex items-baseline gap-1 mt-0.5">
+                <span className="font-extrabold text-xs text-slate-900">
+                  {agency.gestionnaire?.waitMinutes != null ? `${agency.gestionnaire.waitMinutes} min` : `${agency.waitMinutes ?? 0} min`}
+                </span>
+                <span className="text-[10px] text-slate-400">
+                  ({agency.gestionnaire?.waiting ?? 0} en att.)
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Informations */}
       <div className="px-3.5 pb-3 space-y-1.5 text-xs text-slate-600">
         {agency.address && (
