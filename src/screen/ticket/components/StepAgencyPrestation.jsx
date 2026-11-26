@@ -7,6 +7,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Pencil,
+  Clock,
 } from 'lucide-react';
 import AgencyPicker from '../../../globalComponents/AgencyPicker';
 import ServicePrestationsPagedGrid from '../../../globalComponents/ServicePrestationsPagedGrid';
@@ -136,7 +137,7 @@ function GestionnairesBorneView({
                     key={g.id}
                     type="button"
                     onClick={() => onSelectGestionnaireId(g.id)}
-                    className={`flex items-center gap-2.5 p-2 sm:p-2.5 rounded-xl text-left transition-all cursor-pointer select-none shadow-2xs relative group min-h-[58px] ${
+                    className={`flex items-center gap-2.5 p-2 sm:p-2.5 rounded-xl text-left transition-all cursor-pointer select-none shadow-2xs relative group min-h-[64px] ${
                       isSelected
                         ? 'bg-slate-50 border-2 text-slate-900 shadow-sm ring-2 ring-emerald-500/15'
                         : 'bg-white hover:bg-slate-50/80 hover:border-slate-300 border border-slate-200/90 text-slate-800'
@@ -169,6 +170,21 @@ function GestionnairesBorneView({
                       <p className="text-[10px] text-slate-400 truncate mt-0.5 font-normal">
                         {g.role || 'Conseiller clientèle'}
                       </p>
+
+                      {/* Indicateur de file d'attente globale */}
+                      {!g.isAuto && g.waiting != null && (
+                        <div className="flex items-center gap-1.5 mt-1 text-[10px] font-semibold">
+                          <span className="flex items-center gap-0.5 text-slate-700 font-bold">
+                            <Users className="w-2.5 h-2.5 text-emerald-600 shrink-0" />
+                            {g.waiting} <span className="font-normal text-slate-400">att.</span>
+                          </span>
+                          <span className="text-slate-300">•</span>
+                          <span className="flex items-center gap-0.5 text-slate-600">
+                            <Clock className="w-2.5 h-2.5 text-slate-400 shrink-0" />
+                            {g.waitMinutes} min
+                          </span>
+                        </div>
+                      )}
                     </div>
 
                     {/* Coche discrète en haut à droite */}
