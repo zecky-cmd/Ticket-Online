@@ -177,6 +177,19 @@ export default function StepTimeslot({
     setSelectedTime(`${hourStr}:${minuteStr}`);
   };
 
+  const todayIso = useMemo(() => {
+    return `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+  }, [today]);
+
+  const isSelectedDateToday = selectedDate === todayIso;
+
+  // Heure actuelle pour contrôler les créneaux futurs
+  const now = new Date();
+  const currentH = now.getHours();
+  const currentM = now.getMinutes();
+  const currentTimeStr = `${String(currentH).padStart(2, '0')}:${String(currentM).padStart(2, '0')}`;
+
+  const isTimeInPast = isSelectedDateToday && Boolean(selectedTime && selectedTime <= currentTimeStr);
   const isTimeOutOfRange = Boolean(
     selectedTime && (selectedTime < openingTime || selectedTime > closingTime)
   );
@@ -369,11 +382,21 @@ export default function StepTimeslot({
                   </div>
                 </div>
 
-                {selectedTime && !isTimeOutOfRange ? (
-                  <span className="text-[10px] font-bold text-emerald-700 bg-emerald-100/70 px-2 py-0.5 rounded-md border border-emerald-200/80">
-                    Valide
-                  </span>
-                ) : null}
+                {selectedTime && (
+                  isTimeInPast ? (
+                    <span className="text-[10px] font-bold text-rose-700 bg-rose-100/80 px-2 py-0.5 rounded-md border border-rose-200">
+                      Heure passée
+                    </span>
+                  ) : isTimeOutOfRange ? (
+                    <span className="text-[10px] font-bold text-rose-700 bg-rose-100/80 px-2 py-0.5 rounded-md border border-rose-200">
+                      Hors horaires
+                    </span>
+                  ) : (
+                    <span className="text-[10px] font-bold text-emerald-700 bg-emerald-100/70 px-2 py-0.5 rounded-md border border-emerald-200/80">
+                      Valide
+                    </span>
+                  )
+                )}
               </div>
 
               {/* 4. Menus Sélecteurs Heure & Minute */}
@@ -392,11 +415,14 @@ export default function StepTimeslot({
                       <option value="" disabled>
                         Heure…
                       </option>
-                      {availableHoursList.map((h) => (
-                        <option key={h} value={h}>
-                          {h} h
-                        </option>
-                      ))}
+                      {availableHoursList.map((h) => {
+                        const isPast = isSelectedDateToday && Number(h) < currentH;
+                        return (
+                          <option key={h} value={h} disabled={isPast} className={isPast ? 'text-slate-300 bg-slate-50' : ''}>
+                            {h} h
+                          </option>
+                        );
+                      })}
                     </select>
                   </div>
 
@@ -409,16 +435,24 @@ export default function StepTimeslot({
                       <option value="" disabled>
                         Minute…
                       </option>
-                      {Array.from({ length: 60 }, (_, m) => String(m).padStart(2, '0')).map((m) => (
-                        <option key={m} value={m}>
-                          {m}
-                        </option>
-                      ))}
+                      {Array.from({ length: 60 }, (_, m) => String(m).padStart(2, '0')).map((m) => {
+                        const isPast = isSelectedDateToday && Number(currentHourPart) === currentH && Number(m) <= currentM;
+                        return (
+                          <option key={m} value={m} disabled={isPast} className={isPast ? 'text-slate-300 bg-slate-50' : ''}>
+                            {m}
+                          </option>
+                        );
+                      })}
                     </select>
                   </div>
                 </div>
 
-                {isTimeOutOfRange ? (
+                {isTimeInPast ? (
+                  <p className="text-[11px] text-rose-600 font-bold pt-1 flex items-center gap-1">
+                    <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                    Cette heure est déjà passée aujourd'hui. Choisissez une heure future.
+                  </p>
+                ) : isTimeOutOfRange ? (
                   <p className="text-[10px] text-rose-600 font-medium pt-1">
                     Entre {openingTime} et {closingTime}.
                   </p>

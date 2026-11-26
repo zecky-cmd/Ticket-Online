@@ -505,6 +505,16 @@ export default function TicketScreen({
           return;
         }
       }
+      // Contrôle immédiat : le créneau doit être dans le futur
+      const now = new Date();
+      const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+      if (selectedDate === todayIso) {
+        const currentTimeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+        if (selectedTime <= currentTimeStr) {
+          setErrorMessage("Cette heure est déjà passée aujourd'hui. Veuillez choisir une heure dans le futur.");
+          return;
+        }
+      }
       setCurrentStep(3);
       return;
     }
@@ -526,6 +536,14 @@ export default function TicketScreen({
       if (dayAvailability?.isFerie || dayAvailability?.isGestionnaireAbsent) return true;
       if (dayAvailability?.openingTime && dayAvailability?.closingTime) {
         if (selectedTime < dayAvailability.openingTime || selectedTime > dayAvailability.closingTime) {
+          return true;
+        }
+      }
+      const now = new Date();
+      const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+      if (selectedDate === todayIso) {
+        const currentTimeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+        if (selectedTime <= currentTimeStr) {
           return true;
         }
       }
