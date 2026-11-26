@@ -1,0 +1,27 @@
+
+http://synapsepcdev07:9081/s2q/configuration-service/societe/getSocieteByCode?str_soccode=CI092
+
+{
+  "reponse": "success",
+  "message": "Société trouvée avec succès",
+  "data": {
+    "lg_socid": "13711124025984277964",
+    "str_socname": "BNI",
+    "str_socdescription": "BANQUE NATIONALE D'INVESTISSEMENT",
+    "str_soccode": "CI092",
+    // "str_soclogo": "CI092.png",
+    // "logo_url": "/logo/CI092.png",
+    "logo_base64": "data:image/png;base64,iVB...",
+    "lg_socpaysid": "LS000000000000000428",
+    "str_socaddress": "PLATEAU RUE ANOMA",
+    "str_socmail": "bni@bni.com",
+    "str_socphone": "+22527000000",
+    "str_soclienapp": "http://www.synapsegroupe.net/s2q",
+    "str_socslogan": "Slagan de l'entreprise",
+    "str_soccolor": "#23cd4d",
+    "str_soclogosec": "logo.jpg",
+    "str_socsong": "off",
+    "str_socmodeauth": null,
+    "int_socnbrereservday": null
+  }
+}

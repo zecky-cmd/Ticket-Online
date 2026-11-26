@@ -1,0 +1,81 @@
+ 
+ {
+  "reponse": "success",
+  "message": "8 personne(s) dans la file du gestionnaire",
+  "data": {
+    "lg_utiid": "20266221454697498321",
+    "str_utifirstlastname": "Ezechiel YAO",
+    "lg_ageid": "13711151844929304482",
+    "lg_socid": "13711124025984277964",
+    "lg_usrid": "20268121043413202350",
+    "date": "2026-11-25",
+    "nombre_personnes": 8,
+    "temps_attente_global_minutes": 8,
+    "temps_attente_global": "00:08:00",
+    "prestations": [
+      {
+        "lg_agpid": "20267311011397367071",
+        "lg_presid": "20261131541258674703",
+        "str_presname": "Assurance ",
+        "nombre_personnes": 8,
+        "temps_attente_minutes": 8,
+        "temps_attente": "00:08:00",
+        "temps_service_minutes": 5,
+        "capacite_active": 5
+      },
+      {
+        "lg_agpid": "20267311011397399418",
+        "lg_presid": "20261131624247383038",
+        "str_presname": "Carte Bancaire",
+        "nombre_personnes": 0,
+        "temps_attente_minutes": 0,
+        "temps_attente": "00:00:00",
+        "temps_service_minutes": 5,
+        "capacite_active": 0
+      },
+      {
+        "lg_agpid": "20267311011397372282",
+        "lg_presid": "20261131535306235320",
+        "str_presname": "Carte Prépayée",
+        "nombre_personnes": 0,
+        "temps_attente_minutes": 0,
+        "temps_attente": "00:00:00",
+        "temps_service_minutes": 5,
+        "capacite_active": 0
+      },
+      {
+        "lg_agpid": "20267311031489371547",
+        "lg_presid": "20261131625499881079",
+        "str_presname": "Chequier / Effet",
+        "nombre_personnes": 0,
+        "temps_attente_minutes": 0,
+        "temps_attente": "00:00:00",
+        "temps_service_minutes": 5,
+        "capacite_active": 0
+      },
+      {
+        "lg_agpid": "20267311034423559993",
+        "lg_presid": "20261131623465434888",
+        "str_presname": "Compte à Terme",
+        "nombre_personnes": 0,
+        "temps_attente_minutes": 0,
+        "temps_attente": "00:00:00",
+        "temps_service_minutes": 5,
+        "capacite_active": 0
+      },
+      {
+        "lg_agpid": "20267311034423572927",
+        "lg_presid": "20261131629318715357",
+        "str_presname": "Demande d'information",
+        "nombre_personnes": 0,
+        "temps_attente_minutes": 0,
+        "temps_attente": "00:00:00",
+        "temps_service_minutes": 5,
+        "capacite_active": 0
+      }
+    ],
+    "dt_updated": "2026-11-25T14:12:23.055Z"
+  }
+}
+
+
