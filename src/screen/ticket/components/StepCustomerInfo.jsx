@@ -192,7 +192,7 @@ export default function StepCustomerInfo({
             <FormField
               id="phone-number-input"
               label="Téléphone"
-              hint={"(Whatsapp)"}
+              hint="(WhatsApp - Réception du ticket)"
               required
               icon={Phone}
               type="tel"
@@ -205,7 +205,7 @@ export default function StepCustomerInfo({
             <FormField
               id="email-input"
               label="Email"
-              // hint="(optionnel)"
+              hint="(Reçu par e-mail)"
               icon={Mail}
               type="email"
               placeholder="Ex: alibamba@exemple.com"

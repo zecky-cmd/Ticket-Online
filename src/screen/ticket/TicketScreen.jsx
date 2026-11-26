@@ -13,6 +13,7 @@ import StepAgencyPrestation from './components/StepAgencyPrestation';
 import StepTimeslot from './components/StepTimeslot';
 import StepCustomerInfo from './components/StepCustomerInfo';
 import TicketReceipt from './components/TicketReceipt';
+import TicketDeliveryModal from './components/TicketDeliveryModal';
 import Modal from '../../globalComponents/ui/Modal';
 
 /** Formate une date ISO (YYYY-MM-DD) en libellé lisible fr (ex: Mercredi 12 Novembre). */
@@ -105,6 +106,7 @@ export default function TicketScreen({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [createdTicket, setCreatedTicket] = useState(/** @type {any} */ (null));
+  const [isDeliveryModalOpen, setIsDeliveryModalOpen] = useState(false);
 
   // Objets résolus
   const currentAgency = agencies.find((a) => String(a.id) === String(selectedAgencyId)) || null;
@@ -345,9 +347,12 @@ export default function TicketScreen({
   };
 
   // Soumission finale du ticket
-  const handleGenerateTicket = async (/** @type {any} */ e) => {
-    if (e && typeof e.preventDefault === 'function') {
-      e.preventDefault();
+  const handleGenerateTicket = async (overridesOrEvent = null) => {
+    let overrides = null;
+    if (overridesOrEvent && typeof overridesOrEvent.preventDefault === 'function') {
+      overridesOrEvent.preventDefault();
+    } else if (overridesOrEvent && typeof overridesOrEvent === 'object') {
+      overrides = overridesOrEvent;
     }
 
     if (!currentAgency || !currentService || !currentPrestation) {
@@ -375,8 +380,11 @@ export default function TicketScreen({
       return;
     }
 
-    if (!phoneNumber.trim()) {
-      setErrorMessage('Veuillez renseigner votre numéro de téléphone pour la réception du SMS.');
+    const effectivePhone = (overrides?.phoneNumber || phoneNumber).trim();
+    const effectiveEmail = (overrides?.email !== undefined ? overrides.email : email).trim();
+
+    if (!effectivePhone) {
+      setErrorMessage('Veuillez renseigner votre numéro WhatsApp pour la réception du ticket.');
       return;
     }
 
@@ -388,6 +396,13 @@ export default function TicketScreen({
     try {
       setIsSubmitting(true);
       setErrorMessage('');
+
+      if (overrides?.phoneNumber) {
+        setPhoneNumber(overrides.phoneNumber);
+      }
+      if (overrides?.email !== undefined) {
+        setEmail(overrides.email);
+      }
 
       const fullName = `${lastName.trim()} ${firstName.trim()}`;
 
@@ -406,8 +421,8 @@ export default function TicketScreen({
         fullName,
         lastName: lastName.trim(),
         firstName: firstName.trim(),
-        phoneNumber: phoneNumber.trim(),
-        email: email.trim(),
+        phoneNumber: effectivePhone,
+        email: effectiveEmail,
         captchaToken: captcha?.token || '',
         captchaAnswer: captchaAnswer.trim(),
       };
@@ -416,6 +431,7 @@ export default function TicketScreen({
 
       setCreatedTicket(ticket);
       dispatch(setReduxTicket(ticket));
+      setIsDeliveryModalOpen(false);
       setCurrentStep(4);
     } catch (error) {
       const err = /** @type {any} */ (error);
@@ -425,12 +441,14 @@ export default function TicketScreen({
       if (status === 403) {
         setErrorMessage('Code de sécurité incorrect ou expiré. Recopiez le nouveau code affiché.');
         refreshCaptcha();
+        setIsDeliveryModalOpen(false);
         return;
       }
 
       if (status === 400 && !captcha?.token) {
         setErrorMessage('Veuillez recopier le code de sécurité pour valider.');
         refreshCaptcha();
+        setIsDeliveryModalOpen(false);
         return;
       }
 
@@ -439,6 +457,7 @@ export default function TicketScreen({
           apiMessage || 'Créneau indisponible ou quota atteint. Choisissez un autre créneau.'
         );
         setLastSlotsKey(null);
+        setIsDeliveryModalOpen(false);
         return;
       }
 
@@ -520,7 +539,32 @@ export default function TicketScreen({
     }
 
     if (currentStep === 3) {
-      handleGenerateTicket(null);
+      if (isClient === null) {
+        setErrorMessage('Veuillez indiquer si vous êtes déjà client de la banque.');
+        return;
+      }
+      if (isClient === true && !accountNumber.trim()) {
+        setErrorMessage('En tant que client de la banque, veuillez renseigner votre numéro de compte.');
+        return;
+      }
+      if (!lastName.trim() || !firstName.trim()) {
+        setErrorMessage('Veuillez renseigner votre nom et vos prénoms.');
+        return;
+      }
+      if (!phoneNumber.trim()) {
+        setErrorMessage('Veuillez renseigner votre numéro WhatsApp pour la réception de votre ticket.');
+        return;
+      }
+      if (!consentChecked) {
+        setErrorMessage('Veuillez accepter le traitement de vos données personnelles.');
+        return;
+      }
+      if (captcha?.token && !captchaAnswer.trim()) {
+        setErrorMessage('Veuillez recopier le code de sécurité affiché.');
+        return;
+      }
+      setIsDeliveryModalOpen(true);
+      return;
     }
   };
 
@@ -692,7 +736,7 @@ export default function TicketScreen({
                   : 'À définir'
               }
               isSubmitting={isSubmitting}
-              onSubmit={handleGenerateTicket}
+              onSubmit={() => handleNext()}
               onBack={() => setCurrentStep(2)}
               theme={theme}
               hideActions={true}
@@ -771,6 +815,24 @@ export default function TicketScreen({
           </div>
         )}
       </div>
+
+      {/* ── MODAL DE CONFIRMATION ET LIVRAISON DU TICKET (WHATSAPP / EMAIL) ── */}
+      <TicketDeliveryModal
+        isOpen={isDeliveryModalOpen}
+        onClose={() => setIsDeliveryModalOpen(false)}
+        onConfirm={(contactData) => handleGenerateTicket(contactData)}
+        isSubmitting={isSubmitting}
+        errorMessage={errorMessage}
+        phoneNumber={phoneNumber}
+        email={email}
+        firstName={firstName}
+        lastName={lastName}
+        agencyName={currentAgency?.name || ''}
+        selectedDate={selectedDate}
+        selectedTime={selectedTime}
+        prestationName={currentPrestation?.name || ''}
+        theme={theme}
+      />
     </Modal>
   );
 }
