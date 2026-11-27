@@ -1,4 +1,4 @@
-import { ChevronRight, Navigation, Users } from 'lucide-react';
+import { ChevronRight, Navigation } from 'lucide-react';
 import { getGabState } from '../../../theme/gab';
 import { formatDistance } from '../utils/geoUtils';
 
@@ -14,9 +14,25 @@ export default function AgencyCard({ agency, isSelected, onClick }) {
   const dotColor = isGab ? gabState.color : (isClosed ? '#94a3b8' : '#008056');
   const distanceFormatted = formatDistance(agency.distance);
 
-  const gabSubline = isGab
-    ? [agency.h24 ? '24h/24' : '', agency.commune].filter(Boolean).join(' · ')
-    : agency.commune;
+  // Effectifs présents par famille (entiers du contrat agencesLive)
+  const caisseOperators = agency.caisse?.operatorsPresent;
+  const gestionnaireOperators = agency.gestionnaire?.operatorsPresent;
+  const operatorsSummary = !isGab
+    ? [
+        caisseOperators != null ? `${caisseOperators} caissier${caisseOperators > 1 ? 's' : ''}` : null,
+        gestionnaireOperators != null
+          ? `${gestionnaireOperators} gestionnaire${gestionnaireOperators > 1 ? 's' : ''}`
+          : null,
+      ]
+        .filter(Boolean)
+        .join(' · ')
+    : '';
+
+  const subline = isGab
+    ? [agency.h24 ? '24h/24' : '', agency.city].filter(Boolean).join(' · ')
+    : [agency.city, operatorsSummary, agency.openUntil ? `ouverte jusqu'à ${agency.openUntil}` : '']
+        .filter(Boolean)
+        .join(' · ');
 
   return (
     <button
@@ -55,16 +71,7 @@ export default function AgencyCard({ agency, isSelected, onClick }) {
             )}
           </div>
           <p className="text-xs text-slate-500 mt-0.5 truncate">
-            {isGab
-              ? (gabSubline || 'GAB')
-              : (
-                  <>
-                    {agency.commune}
-                    {agency.openUntil && (
-                      <> · <span>ouverte jusqu'à {agency.openUntil}</span></>
-                    )}
-                  </>
-                )}
+            {subline || (isGab ? 'GAB' : '')}
           </p>
         </div>
       </div>

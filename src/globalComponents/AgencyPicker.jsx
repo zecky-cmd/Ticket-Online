@@ -6,8 +6,8 @@ import SearchSelect from './ui/SearchSelect';
  * Bloc de sélection d'agence partagé entre les parcours Ticket et Satisfaction :
  * dropdown recherchable + badges commune / téléphone de l'agence active.
  *
- * Libellé affiché dans le select : « Nom agence - ville/quartier - commune »
- * (le quartier `address` est prioritaire, sinon la ville `district`).
+ * Libellé affiché dans le select : « Nom agence - adresse/localisation - ville »
+ * (`str_ageville` est l'unique champ ville du contrat agencesLive).
  *
  * @param {Object} props
  * @param {string} props.id - Identifiant DOM unique du select
@@ -18,10 +18,10 @@ import SearchSelect from './ui/SearchSelect';
  * @param {string} [props.label]
  */
 
-/** Construit le libellé « Nom agence - ville/quartier - commune » (sans doublons). */
+/** Construit le libellé « Nom agence - adresse/localisation - ville » (sans doublons). */
 function formatAgencyLabel(agency) {
   const seen = new Set();
-  const parts = [agency?.name, agency?.address || agency?.district, agency?.commune]
+  const parts = [agency?.name, agency?.address, agency?.city]
     .map((value) => String(value ?? '').trim())
     .filter((value) => {
       if (!value) return false;
@@ -63,10 +63,10 @@ export default function AgencyPicker({
 
       {currentAgency && (
         <div className="flex items-center gap-3 text-[11px] text-slate-500 px-1 pt-0.5 flex-wrap">
-          {currentAgency.commune && (
+          {currentAgency.city && (
             <span className="flex items-center gap-1">
               <MapPin className="w-3 h-3 text-slate-400 shrink-0" />
-              <span>{currentAgency.commune}</span>
+              <span>{currentAgency.city}</span>
             </span>
           )}
           {currentAgency.phone && (

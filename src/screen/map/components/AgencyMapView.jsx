@@ -108,9 +108,16 @@ function buildTooltipHtml(agency, primaryColor) {
 
   const caisseWaitMin = agency.caisse?.waitMinutes ?? agency.waitMinutes ?? 0;
   const caisseWaiting = agency.caisse?.waiting ?? 0;
+  const caisseOperators = agency.caisse?.operatorsPresent;
 
   const gestWaitMin = agency.gestionnaire?.waitMinutes ?? agency.waitMinutes ?? 0;
   const gestWaiting = agency.gestionnaire?.waiting ?? 0;
+  const gestOperators = agency.gestionnaire?.operatorsPresent;
+
+  const caisseOperatorsLabel =
+    caisseOperators != null ? ` · ${caisseOperators} caissier${caisseOperators > 1 ? 's' : ''}` : '';
+  const gestOperatorsLabel =
+    gestOperators != null ? ` · ${gestOperators} gestionnaire${gestOperators > 1 ? 's' : ''}` : '';
 
   const waitBlock = (hasCaisse || hasGestionnaire) ? `
     <div style="margin-top:8px;padding-top:7px;border-top:1px solid #f1f5f9;display:flex;flex-direction:column;gap:5px;">
@@ -118,13 +125,13 @@ function buildTooltipHtml(agency, primaryColor) {
         <span style="font-weight:700;color:#64748b;display:flex;align-items:center;gap:4px;">
           <span style="width:6px;height:6px;border-radius:50%;background:#008056;"></span>Caisse
         </span>
-        <span style="font-weight:800;color:#0f172a;">${escapeHtml(caisseWaitMin)} min <span style="font-size:10px;font-weight:600;color:#94a3b8;">(${escapeHtml(caisseWaiting)} en att.)</span></span>
+        <span style="font-weight:800;color:#0f172a;">${escapeHtml(caisseWaitMin)} min <span style="font-size:10px;font-weight:600;color:#94a3b8;">(${escapeHtml(caisseWaiting)} en att.${escapeHtml(caisseOperatorsLabel)})</span></span>
       </div>
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;">
         <span style="font-weight:700;color:#64748b;display:flex;align-items:center;gap:4px;">
           <span style="width:6px;height:6px;border-radius:50%;background:#0284c7;"></span>Gestionnaire
         </span>
-        <span style="font-weight:800;color:#0f172a;">${escapeHtml(gestWaitMin)} min <span style="font-size:10px;font-weight:600;color:#94a3b8;">(${escapeHtml(gestWaiting)} en att.)</span></span>
+        <span style="font-weight:800;color:#0f172a;">${escapeHtml(gestWaitMin)} min <span style="font-size:10px;font-weight:600;color:#94a3b8;">(${escapeHtml(gestWaiting)} en att.${escapeHtml(gestOperatorsLabel)})</span></span>
       </div>
     </div>` : `
     <div style="margin-top:8px;padding-top:7px;border-top:1px solid #f1f5f9;display:flex;gap:12px;">
@@ -145,7 +152,7 @@ function buildTooltipHtml(agency, primaryColor) {
         <span style="width:28px;height:28px;border-radius:50%;background:${primaryColor};color:#fff;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:11px;flex-shrink:0;">${escapeHtml(BRAND_LETTER)}</span>
         <div style="min-width:0;flex:1;">
           <p style="margin:0;font-size:12px;font-weight:700;color:#0f172a;line-height:1.3;">${escapeHtml(agency.name)}</p>
-          ${agency.commune ? `<p style="margin:2px 0 0;font-size:10px;color:#64748b;">${escapeHtml(agency.commune)}</p>` : ''}
+          ${agency.city ? `<p style="margin:2px 0 0;font-size:10px;color:#64748b;">${escapeHtml(agency.city)}</p>` : ''}
         </div>
       </div>
       ${waitBlock}
@@ -169,7 +176,7 @@ function buildGabTooltipHtml(gab) {
         <span style="width:28px;height:28px;border-radius:8px;background:${state.color};color:#fff;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:11px;flex-shrink:0;">GAB</span>
         <div style="min-width:0;flex:1;">
           <p style="margin:0;font-size:12px;font-weight:700;color:#0f172a;line-height:1.3;">${escapeHtml(gab.name || 'GAB')}</p>
-          ${(typeLabel || gab.commune) ? `<p style="margin:2px 0 0;font-size:10px;color:#64748b;">${escapeHtml([typeLabel, gab.commune].filter(Boolean).join(' · '))}</p>` : ''}
+          ${(typeLabel || gab.city) ? `<p style="margin:2px 0 0;font-size:10px;color:#64748b;">${escapeHtml([typeLabel, gab.city].filter(Boolean).join(' · '))}</p>` : ''}
         </div>
         <span style="flex-shrink:0;padding:2px 7px;border-radius:999px;background:${state.color}22;color:${state.color};font-size:10px;font-weight:800;border:1px solid ${state.color}44;">${escapeHtml(state.label)}</span>
       </div>
@@ -181,11 +188,11 @@ function buildGabTooltipHtml(gab) {
     </div>`;
 }
 
-/** Libellé d'un macro-cluster : le district/commune le plus fréquent parmi les enfants */
+/** Libellé d'un macro-cluster : la ville la plus fréquente parmi les enfants */
 function getClusterLabel(cluster) {
   const counts = {};
   cluster.getAllChildMarkers().forEach((marker) => {
-    const key = marker.district || marker.commune;
+    const key = marker.city;
     if (key) counts[key] = (counts[key] || 0) + 1;
   });
   const entries = Object.entries(counts).sort((a, b) => b[1] - a[1]);
@@ -259,8 +266,7 @@ function MarkerClusterGroup({ agencies, selectedAgency, onSelectAgency, primaryC
           ? createGabPin(agency.etat, selectedAgency?.id === agency.id)
           : createAgencyPin(pinColor, selectedAgency?.id === agency.id);
         const marker = L.marker([agency.lat, agency.lng], { icon });
-        marker.district = agency.district;
-        marker.commune = agency.commune;
+        marker.city = agency.city;
         marker.bindTooltip(
           isGab ? buildGabTooltipHtml(agency) : buildTooltipHtml(agency, primaryColor),
           {

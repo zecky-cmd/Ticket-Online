@@ -27,7 +27,7 @@ function applyFilters(points, activeType, term) {
 
   if (!term) return base;
   return base.filter((p) =>
-    [p.name, p.commune, p.district, p.address, p.terminalId, p.emplacement].some(
+    [p.name, p.city, p.address, p.terminalId, p.emplacement].some(
       (v) => v && String(v).toLowerCase().includes(term)
     )
   );
@@ -95,10 +95,11 @@ export default function AgencyMapScreen({ isOpen, isClosing = false, onClose, th
   // Agences enrichies avec calcul de distance et triées par proximité si géolocalisé
   const agenciesWithDistance = attachAndSortByDistance(searchFiltered, userLocation);
 
-  // Agences dans la zone visible (desktop)
+  // Agences dans la zone visible (desktop).
+  // Les agences sans coordonnées restent listées : fallback hors carte.
   const inBounds = visibleBounds
     ? agenciesWithDistance.filter((a) => {
-        if (a.lat == null || a.lng == null) return false;
+        if (a.lat == null || a.lng == null) return true;
         const [[s, w], [n, e]] = visibleBounds;
         return a.lat >= s && a.lat <= n && a.lng >= w && a.lng <= e;
       })

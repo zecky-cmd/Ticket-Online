@@ -132,6 +132,11 @@ export default function HomeFluiditySection({
                     {caisse?.currentWaitTime ||
                       (caisse?.waitMinutes != null ? `${caisse.waitMinutes} min` : '—')}
                   </div>
+                  {caisse?.operatorsPresent != null && (
+                    <div className="text-[10px] text-slate-400">
+                      {caisse.operatorsPresent} caissier{caisse.operatorsPresent > 1 ? 's' : ''}
+                    </div>
+                  )}
                 </div>
 
                 <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
@@ -144,6 +149,11 @@ export default function HomeFluiditySection({
                     {gestionnaire?.currentWaitTime ||
                       (gestionnaire?.waitMinutes != null ? `${gestionnaire.waitMinutes} min` : '—')}
                   </div>
+                  {gestionnaire?.operatorsPresent != null && (
+                    <div className="text-[10px] text-slate-400">
+                      {gestionnaire.operatorsPresent} gestionnaire{gestionnaire.operatorsPresent > 1 ? 's' : ''}
+                    </div>
+                  )}
                 </div>
               </div>
             )}

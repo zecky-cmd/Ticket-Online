@@ -133,7 +133,11 @@ export default function HomeMiniMap({
         const hasCoordinates = selectedAgency.lat != null && selectedAgency.lng != null;
         const directionsUrl = hasCoordinates
           ? `https://www.google.com/maps/dir/?api=1&destination=${selectedAgency.lat},${selectedAgency.lng}`
-          : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent((selectedAgency.name || 'BNI') + ' ' + (selectedAgency.commune || ''))}`;
+          : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+              [selectedAgency.name || 'BNI', selectedAgency.address, selectedAgency.city]
+                .filter(Boolean)
+                .join(' ')
+            )}`;
 
         return (
           <div className="absolute bottom-3 left-3 right-3 sm:left-4 sm:right-4 z-[1000] pointer-events-auto animate-in fade-in-50 duration-150">

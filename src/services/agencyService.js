@@ -42,58 +42,93 @@ function computeAffluence(strAffluence, waitMinutes) {
 }
 
 /**
+ * Convertit une valeur numérique API en nombre, ou null si absente/invalide.
+ * @param {any} v
+ * @returns {number|null}
+ */
+function toNumber(v) {
+  if (v === null || v === undefined || v === '') return null;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : null;
+}
+
+/**
+ * Formate une attente en minutes pour l'affichage (ex: "12 min").
+ * Les champs str_*currentwaittime du backend ne sont plus utilisés : le front
+ * formate lui-même à partir des champs int_*minutes du contrat agencesLive.
+ * @param {number|null} minutes
+ * @returns {string}
+ */
+function formatWaitTime(minutes) {
+  return minutes != null ? `${minutes} min` : '';
+}
+
+/**
  * Normalise une agence brute de l'API S2Q (agencesLive) vers le modèle du frontend.
+ * Contrat du 27/11/2026 : champs plats, plus d'alias, str_ageville unique,
+ * opérateurs présents distincts des capacités fractionnaires.
  * @param {any} a
  */
 function normalizeAgency(a) {
-  const waitMin = a.int_agewaitminutes != null && a.int_agewaitminutes !== '' ? Number(a.int_agewaitminutes) : null;
+  const waitMin = toNumber(a.int_agewaitminutes);
+  const caisseWaitMin = toNumber(a.int_agewaitminutes_caisse);
+  const gestionnaireWaitMin = toNumber(a.int_agewaitminutes_gestionnaire);
   const affluence = computeAffluence(a.str_ageaffluence, waitMin);
 
   return {
     id: String(a.lg_ageid ?? ''),
     kind: 'agence',
+    code: a.str_agecode || '',
     name: a.str_agedescription || '',
-    district: a.str_agedistrict || '',
-    commune: a.str_agecommune || '',
+    // str_ageville est l'unique champ de localisation administrative (plus de district/commune)
+    city: a.str_ageville || '',
     address: a.str_agelocalisation || null,
     hours: a.str_agehours || '',
     openUntil: a.str_ageopenuntil || null,
     phone: a.str_agephone || '',
     status: a.str_agestatus || 'Ouvert',
-    // Données temps réel : personnes en attente et durée estimée (source : agencesLive)
-    waitingClients: a.int_agetotalwaiting ?? 0,       // int_agetotalwaiting — nombre de personnes en attente
-    waitMinutes:    waitMin,                          // int_agewaitminutes   — temps estimé en minutes
-    currentWaitTime: a.str_agecurrentwaittime || (waitMin != null ? `${waitMin} min` : '0 min'),
-    countersActive: a.int_agecountersactive ?? 0,
+    // Clients en attente et attente maximale estimée
+    waitingClients: toNumber(a.int_agetotalwaiting) ?? 0,
+    waitMinutes: waitMin,
+    currentWaitTime: formatWaitTime(waitMin),
     affluence,
-    // Nouveaux indicateurs S2Q V3
     trend: a.str_agetrend || '',
-    waitingClientsTpp: a.int_tppnbrepersavt ?? null,
-    waitMinutesTpp: a.int_tppestimationattente ?? null,
+    // Opérateurs présents (effectifs entiers, distincts des capacités fractionnaires)
+    operatorsPresent: toNumber(a.int_ageoperateurs_presents),
+    operators: {
+      present: toNumber(a.int_ageoperateurs_presents),
+      caisse: toNumber(a.int_ageoperateurs_caisse),
+      gestionnaire: toNumber(a.int_ageoperateurs_gestionnaire),
+      polyvalents: toNumber(a.int_ageoperateurs_polyvalents),
+      sansFamille: toNumber(a.int_ageoperateurs_sans_famille),
+    },
     // Ventilation caisse / gestionnaire
     caisse: {
-      waiting: a.int_agewaiting_caisse ?? null,
-      waitMinutes: a.int_agewaitminutes_caisse ?? null,
-      countersActive: a.int_agecountersactive_caisse ?? null,
-      currentWaitTime: a.str_agecurrentwaittime_caisse || '',
+      waiting: toNumber(a.int_agewaiting_caisse) ?? 0,
+      waitMinutes: caisseWaitMin,
+      currentWaitTime: formatWaitTime(caisseWaitMin),
+      operatorsPresent: toNumber(a.int_ageoperateurs_caisse),
+      // Capacité/ETP fractionnaire : ne jamais l'afficher comme un nombre de personnes
+      capacity: toNumber(a.num_agecapacite_caisse),
     },
     gestionnaire: {
-      waiting: a.int_agewaiting_gestionnaire ?? null,
-      waitMinutes: a.int_agewaitminutes_gestionnaire ?? null,
-      countersActive: a.int_agecountersactive_gestionnaire ?? null,
-      currentWaitTime: a.str_agecurrentwaittime_gestionnaire || '',
+      waiting: toNumber(a.int_agewaiting_gestionnaire) ?? 0,
+      waitMinutes: gestionnaireWaitMin,
+      currentWaitTime: formatWaitTime(gestionnaireWaitMin),
+      operatorsPresent: toNumber(a.int_ageoperateurs_gestionnaire),
+      capacity: toNumber(a.num_agecapacite_gestionnaire),
     },
-    // Détail par prestation
+    // Détail par prestation (champs plats du nouveau contrat)
     prestations: (Array.isArray(a.prestations) ? a.prestations : []).map((p) => ({
       id: String(p.lg_presid ?? ''),
       name: p.str_presname || '',
       serviceType: String(p.str_prestype ?? ''),
       roleType: String(p.str_agrtype ?? ''),
-      waiting: p.waiting ?? p.int_tppnbrepersavt ?? 0,
-      waitMinutes: p.waitMinutes ?? p.int_tppestimationattente ?? null,
-      countersActive: p.counters ?? null,
-      pressure: p.pressure ?? null,
-      affluence: p.affluence || '',
+      waiting: toNumber(p.int_tppnbrepersavt) ?? 0,
+      waitMinutes: toNumber(p.int_tppestimationattente),
+      capacity: toNumber(p.num_prescapaciteguichets),
+      pressure: toNumber(p.num_prespression),
+      affluence: p.str_presaffluence || '',
     })),
     lat: parseCoord(a.str_agelatitude, true),
     lng: parseCoord(a.str_agelongitude, false),
@@ -121,9 +156,9 @@ function normalizeGab(g) {
   return {
     id: String(g.lg_ageid ?? ''),
     kind: 'gab',
+    code: g.str_agecode || '',
     name: g.str_agedescription || '',
-    district: '',
-    commune: g.str_ageville || '',
+    city: g.str_ageville || '',
     address: g.str_agelocalisation || null,
     hours: '',
     openUntil: null,
@@ -133,11 +168,12 @@ function normalizeGab(g) {
     waitingClients: null,
     waitMinutes: null,
     currentWaitTime: '',
-    countersActive: null,
     affluence: '',
     trend: '',
-    caisse: { waiting: null, waitMinutes: null, countersActive: null, currentWaitTime: '' },
-    gestionnaire: { waiting: null, waitMinutes: null, countersActive: null, currentWaitTime: '' },
+    operatorsPresent: null,
+    operators: { present: null, caisse: null, gestionnaire: null, polyvalents: null, sansFamille: null },
+    caisse: { waiting: null, waitMinutes: null, currentWaitTime: '', operatorsPresent: null, capacity: null },
+    gestionnaire: { waiting: null, waitMinutes: null, currentWaitTime: '', operatorsPresent: null, capacity: null },
     prestations: [],
     // Champs spécifiques GAB
     terminalId: g.str_gabterminalid || '',
@@ -333,17 +369,16 @@ export const agencyService = {
   /**
    * Récupère la liste des agences avec leurs informations temps réel.
    * Route réelle : GET admin-service/public/agencesLive
+   * La route n'est pas paginée : start/length ne sont plus envoyés.
    *
-   * @param {{ searchValue?: string, start?: number, length?: number }} [options]
+   * @param {{ searchValue?: string }} [options]
    * @returns {Promise<Array>}
    */
-  async getAgencies({ searchValue = '', start = 0, length = 100 } = {}) {
+  async getAgencies({ searchValue = '' } = {}) {
     const response = await apiClient.get(`/${API_SERVICES.admin}/public/agencesLive`, {
       params: {
         lg_socid: SOC_ID,
         search_value: searchValue || undefined,
-        start,
-        length,
       },
     });
     return extractList(response).map(normalizeAgency);

@@ -11,11 +11,11 @@ export default function AgencyList({
   onSelectAgency,
   theme
 }) {
-  const filtered = agencies.filter(
-    (a) =>
-      a.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      a.address.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      a.commune.toLowerCase().includes(searchTerm.toLowerCase())
+  const term = searchTerm.toLowerCase();
+  const filtered = agencies.filter((a) =>
+    [a.name, a.address, a.city]
+      .filter(Boolean)
+      .some((v) => String(v).toLowerCase().includes(term))
   );
 
   return (

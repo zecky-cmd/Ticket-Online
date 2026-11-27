@@ -56,8 +56,8 @@ export default function AgencyFloatingCard({ agency, theme, onClose, onReset, on
           </div>
           <p className="text-xs text-slate-500 truncate">
             {isGab
-              ? [getGabTypeLabel(agency.type), agency.commune].filter(Boolean).join(' · ')
-              : agency.commune}
+              ? [getGabTypeLabel(agency.type), agency.city].filter(Boolean).join(' · ')
+              : agency.city}
           </p>
           {isGab ? (
             <span
@@ -111,6 +111,11 @@ export default function AgencyFloatingCard({ agency, theme, onClose, onReset, on
                   ({agency.caisse?.waiting ?? 0} en att.)
                 </span>
               </div>
+              {agency.caisse?.operatorsPresent != null && (
+                <span className="text-[10px] text-slate-400">
+                  {agency.caisse.operatorsPresent} caissier{agency.caisse.operatorsPresent > 1 ? 's' : ''}
+                </span>
+              )}
             </div>
 
             <div className="flex flex-col border-l border-slate-200/80 pl-2">
@@ -126,6 +131,11 @@ export default function AgencyFloatingCard({ agency, theme, onClose, onReset, on
                   ({agency.gestionnaire?.waiting ?? 0} en att.)
                 </span>
               </div>
+              {agency.gestionnaire?.operatorsPresent != null && (
+                <span className="text-[10px] text-slate-400">
+                  {agency.gestionnaire.operatorsPresent} gestionnaire{agency.gestionnaire.operatorsPresent > 1 ? 's' : ''}
+                </span>
+              )}
             </div>
           </div>
         </div>
