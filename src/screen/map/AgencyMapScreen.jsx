@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useDispatch } from 'react-redux';
-import { X, MapPin, Map, List, Search, Navigation } from 'lucide-react';
+import { X, MapPin, Map, List, Search, Navigation, ChevronLeft, ChevronRight } from 'lucide-react';
 import L from 'leaflet';
 import { openModal } from '../../features/modalSlice';
 import { setSelectedAgency as setReduxAgency } from '../../features/agencySlice';
@@ -46,6 +46,7 @@ export default function AgencyMapScreen({ isOpen, isClosing = false, onClose, th
   const [selectedAgency, setSelectedAgency] = useState(null);
   const [showDetail, setShowDetail] = useState(false);
   const [activeTab, setActiveTab] = useState('map');
+  const [isResultsCollapsed, setIsResultsCollapsed] = useState(false);
   const [gabs, setGabs] = useState([]);
 
   // Chargement des GAB (configuration-service/public/agences?type=gab).
@@ -262,50 +263,78 @@ export default function AgencyMapScreen({ isOpen, isClosing = false, onClose, th
         </div>
 
         {isDesktop ? (
-          /* ── Split-screen desktop : carte (70%) + résultats (30%) ── */
-          <div className="flex-1 min-h-0 flex overflow-hidden">
-            <div className="flex-[7] min-w-0 h-full p-2 sm:p-3 flex flex-col">
+          /* ── Split-screen desktop : carte + volet résultats rétractable ── */
+          <div className="flex-1 min-h-0 flex overflow-hidden relative">
+            <div className="flex-1 min-w-0 h-full p-2 sm:p-3 flex flex-col relative">
               {renderMap()}
+
+              {/* Bouton flottant pour réafficher le panneau s'il est masqué */}
+              {isResultsCollapsed && (
+                <button
+                  type="button"
+                  onClick={() => setIsResultsCollapsed(false)}
+                  className="absolute top-1/2 -translate-y-1/2 right-4 z-[1100] flex items-center gap-1.5 pl-2.5 pr-3 py-2.5 rounded-l-xl rounded-r-xl bg-white/95 hover:bg-white text-slate-700 hover:text-slate-900 border border-slate-200 shadow-lg transition-all hover:scale-105 cursor-pointer"
+                  title="Afficher la liste des résultats"
+                  aria-label="Afficher la liste des résultats"
+                >
+                  <ChevronLeft className="w-4 h-4 text-slate-500" />
+                  <span className="text-xs font-bold">Résultats ({visibleAgencies.length})</span>
+                </button>
+              )}
             </div>
-            <div className="flex-[3] min-w-0 border-l border-slate-200 flex flex-col min-h-0 bg-white">
-              <div className="flex items-center justify-between px-4 py-2 border-b border-slate-100 shrink-0">
-                <div className="flex items-center gap-1.5 flex-wrap">
-                  <p className="text-xs font-bold text-slate-700">Résultats ({visibleAgencies.length})</p>
-                  {userLocation && (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-extrabold border border-emerald-200">
-                      <Navigation className="w-2.5 h-2.5" />
-                      <span>Proximité</span>
-                    </span>
+
+            {!isResultsCollapsed && (
+              <div className="w-[320px] lg:w-[360px] xl:w-[390px] shrink-0 border-l border-slate-200 flex flex-col min-h-0 bg-white transition-all duration-200">
+                <div className="flex items-center justify-between px-4 py-2 border-b border-slate-100 shrink-0 gap-2">
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <p className="text-xs font-bold text-slate-700">Résultats ({visibleAgencies.length})</p>
+                    {userLocation && (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-extrabold border border-emerald-200">
+                        <Navigation className="w-2.5 h-2.5" />
+                        <span>Proximité</span>
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    {userLocation && (
+                      <button
+                        type="button"
+                        onClick={() => setUserLocation(null)}
+                        className="text-[11px] text-slate-400 hover:text-slate-600 underline cursor-pointer"
+                        title="Désactiver le tri par proximité"
+                      >
+                        Réinitialiser
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setIsResultsCollapsed(true)}
+                      className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
+                      title="Masquer la liste des résultats"
+                      aria-label="Masquer la liste des résultats"
+                    >
+                      <ChevronRight className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+                <div className="flex-1 overflow-y-auto overscroll-contain p-3 space-y-2">
+                  {visibleAgencies.length === 0 ? (
+                    <div className="text-center py-10 text-slate-400 text-sm">
+                      {activeType === 'gabs' ? 'Aucun GAB dans cette zone.' : 'Aucune agence dans cette zone.'}
+                    </div>
+                  ) : (
+                    visibleAgencies.map((agency) => (
+                      <AgencyCard
+                        key={agency.id}
+                        agency={agency}
+                        isSelected={selectedAgency?.id === agency.id}
+                        onClick={() => handleSelectAgency(agency)}
+                      />
+                    ))
                   )}
                 </div>
-                {userLocation && (
-                  <button
-                    type="button"
-                    onClick={() => setUserLocation(null)}
-                    className="text-[11px] text-slate-400 hover:text-slate-600 underline cursor-pointer"
-                    title="Désactiver le tri par proximité"
-                  >
-                    Réinitialiser
-                  </button>
-                )}
               </div>
-              <div className="flex-1 overflow-y-auto overscroll-contain p-3 space-y-2">
-                {visibleAgencies.length === 0 ? (
-                  <div className="text-center py-10 text-slate-400 text-sm">
-                    {activeType === 'gabs' ? 'Aucun GAB dans cette zone.' : 'Aucune agence dans cette zone.'}
-                  </div>
-                ) : (
-                  visibleAgencies.map((agency) => (
-                    <AgencyCard
-                      key={agency.id}
-                      agency={agency}
-                      isSelected={selectedAgency?.id === agency.id}
-                      onClick={() => handleSelectAgency(agency)}
-                    />
-                  ))
-                )}
-              </div>
-            </div>
+            )}
           </div>
         ) : (
           /* ── Mobile : onglets Carte / Liste ─────────────────────────── */

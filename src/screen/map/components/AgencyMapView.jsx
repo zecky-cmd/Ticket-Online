@@ -304,10 +304,21 @@ function MapResizeHandler() {
       map.invalidateSize();
     }, 600);
 
+    // Observe les changements de taille du conteneur (ex: ouverture/fermeture du panneau latéral)
+    const container = map.getContainer();
+    let observer = null;
+    if (typeof ResizeObserver !== 'undefined' && container) {
+      observer = new ResizeObserver(() => {
+        map.invalidateSize({ pan: false });
+      });
+      observer.observe(container);
+    }
+
     return () => {
       clearTimeout(t1);
       clearTimeout(t2);
       clearTimeout(t3);
+      if (observer) observer.disconnect();
     };
   }, [map]);
   return null;

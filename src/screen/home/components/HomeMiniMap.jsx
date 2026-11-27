@@ -3,7 +3,6 @@ import { MapContainer, TileLayer, Marker, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { Map as MapIcon, Clock, Users, Navigation } from 'lucide-react';
-import { getAffluence } from '../../../theme/affluence';
 
 /**
  * Crée un marker circulaire moderne pour la mini-carte
@@ -109,8 +108,8 @@ export default function HomeMiniMap({
           .filter((a) => a.lat != null && a.lng != null)
           .map((agency) => {
             const isSelected = selectedAgency?.id === agency.id;
-            const aff = getAffluence(agency.affluence);
-            const color = aff?.color || primaryColor;
+            const isAgencyClosed = agency.status === 'Fermé' || agency.affluence === 'fermee';
+            const color = isAgencyClosed ? '#94a3b8' : primaryColor;
             return (
               <Marker
                 key={agency.id}
@@ -127,7 +126,6 @@ export default function HomeMiniMap({
 
       {/* ── Fiche Flottante Google Maps en Bas : Agence Active ── */}
       {selectedAgency && (() => {
-        const selectedAff = getAffluence(selectedAgency.affluence);
         const waitTime = selectedAgency.currentWaitTime || (selectedAgency.waitMinutes != null ? `${selectedAgency.waitMinutes} min` : '0 min');
         const waitingCount = selectedAgency.waitingClients ?? 0;
         const closingTime = formatClosingTime(selectedAgency);
@@ -146,22 +144,11 @@ export default function HomeMiniMap({
                 className="min-w-0 flex-1 cursor-pointer select-none"
                 title="Cliquer pour voir le détail de l'agence"
               >
-                {/* Ligne 1 : Nom + pastille affluence */}
+                {/* Ligne 1 : Nom de l'agence */}
                 <div className="flex items-center gap-2">
                   <h4 className="text-xs sm:text-sm font-extrabold text-slate-900 truncate tracking-tight">
                     {selectedAgency.name || 'Agence'}
                   </h4>
-                  <span
-                    className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold lowercase shrink-0 border"
-                    style={{
-                      backgroundColor: selectedAff.color + '15',
-                      color: selectedAff.color,
-                      borderColor: selectedAff.color + '30',
-                    }}
-                  >
-                    <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: selectedAff.color }} />
-                    {selectedAff.label?.toLowerCase() || 'fluide'}
-                  </span>
                 </div>
 
                 {/* Ligne 2 : Statut d'ouverture en vert minuscule */}

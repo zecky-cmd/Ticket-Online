@@ -1,6 +1,5 @@
-import { Users, Clock, ArrowRight, TrendingUp, TrendingDown, Minus } from 'lucide-react';
+import { Users, ArrowRight, TrendingUp, TrendingDown, Minus } from 'lucide-react';
 import HomeMiniMap from './HomeMiniMap';
-import { getAffluence } from '../../../theme/affluence';
 
 /** Tendance des 60 dernières minutes (str_agetrend). */
 const TREND_CONFIG = {
@@ -64,11 +63,7 @@ export default function HomeFluiditySection({
     );
   }
 
-  const aff = getAffluence(activeAgency.affluence);
   const isClosed = activeAgency.affluence === 'fermee' || activeAgency.status === 'Fermé';
-  const waitTime = isClosed
-    ? '—'
-    : activeAgency.currentWaitTime || (activeAgency.waitMinutes != null ? `${activeAgency.waitMinutes} min` : '0 min');
   const waitingCount = activeAgency.waitingClients ?? 0;
   const trend = TREND_CONFIG[activeAgency.trend] || null;
   const caisse = activeAgency.caisse;
@@ -92,18 +87,6 @@ export default function HomeFluiditySection({
               </h2>
 
               <div className="flex items-center gap-2 flex-wrap">
-                <span
-                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border"
-                  style={{
-                    backgroundColor: aff.color + '18',
-                    color: aff.color,
-                    borderColor: aff.color + '40',
-                  }}
-                >
-                  <span className="w-2 h-2 rounded-full" style={{ backgroundColor: aff.color }} />
-                  {aff.label || 'Fluide'}
-                </span>
-
                 {trend && (
                   <span
                     className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold border"
@@ -120,34 +103,19 @@ export default function HomeFluiditySection({
               </div>
             </div>
 
-            {/* Deux Compteurs Clés */}
-            <div className="mt-6 grid grid-cols-2 gap-4">
-              {/* Clients en attente */}
-              <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100">
+            {/* Compteur Clé : Clients en attente */}
+            <div className="mt-6 p-4 rounded-2xl bg-slate-50 border border-slate-100 flex items-center justify-between gap-4">
+              <div>
                 <div className="flex items-center gap-2 text-slate-500 text-xs font-semibold">
                   <Users className="w-4 h-4 text-emerald-700" />
                   <span>En attente</span>
                 </div>
-                <div className="mt-2 text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-                  {String(waitingCount).padStart(2, '0')}
-                </div>
                 <div className="text-[11px] text-slate-400 mt-0.5">
-                  Clients en agence
+                  Clients actuellement en agence
                 </div>
               </div>
-
-              {/* Temps d'attente estimé */}
-              <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100">
-                <div className="flex items-center gap-2 text-slate-500 text-xs font-semibold">
-                  <Clock className="w-4 h-4 text-emerald-700" />
-                  <span>Attente estimée</span>
-                </div>
-                <div className="mt-2 text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-                  {waitTime}
-                </div>
-                <div className="text-[11px] text-slate-400 mt-0.5">
-                  Avant votre passage
-                </div>
+              <div className="text-3xl sm:text-4xl font-black text-slate-900 tracking-tight">
+                {String(waitingCount).padStart(2, '0')}
               </div>
             </div>
 
@@ -199,49 +167,6 @@ export default function HomeFluiditySection({
                 </div>
               </div>
             )}
-
-            <div className="mt-6 pt-2">
-              <div className="flex items-center justify-between text-xs text-slate-400 mb-2">
-                <span>Fréquentation de la journée</span>
-                <span className="font-semibold text-emerald-700">Pic estimé à 12h</span>
-              </div>
-              <div className="w-full h-18 sm:h-20 relative">
-                <svg viewBox="0 0 400 90" className="w-full h-full overflow-visible" preserveAspectRatio="none">
-                  <defs>
-                    <linearGradient id="curveGradient" x1="0%" y1="0%" x2="0%" y2="100%">
-                      <stop offset="0%" stopColor={primaryColor} stopOpacity="0.25" />
-                      <stop offset="100%" stopColor={primaryColor} stopOpacity="0.0" />
-                    </linearGradient>
-                  </defs>
-                  {/* Zone de remplissage sous la courbe */}
-                  <path
-                    d="M 0 75 Q 70 65, 120 70 T 220 50 T 300 35 T 400 20 L 400 90 L 0 90 Z"
-                    fill="url(#curveGradient)"
-                  />
-                  {/* Ligne principale de la courbe */}
-                  <path
-                    d="M 0 75 Q 70 65, 120 70 T 220 50 T 300 35 T 400 20"
-                    fill="none"
-                    stroke={primaryColor}
-                    strokeWidth="3.5"
-                    strokeLinecap="round"
-                  />
-                  {/* Points de données clés */}
-                  <circle cx="0" cy="75" r="4.5" fill="white" stroke={primaryColor} strokeWidth="3" />
-                  <circle cx="120" cy="70" r="4.5" fill="white" stroke={primaryColor} strokeWidth="3" />
-                  <circle cx="220" cy="50" r="4.5" fill="white" stroke={primaryColor} strokeWidth="3" />
-                  <circle cx="300" cy="35" r="4.5" fill="white" stroke={primaryColor} strokeWidth="3" />
-                  <circle cx="400" cy="20" r="5" fill={primaryColor} stroke="white" strokeWidth="3" />
-                </svg>
-              </div>
-              <div className="flex justify-between text-[10px] text-slate-400 mt-2 px-1">
-                <span>08h00</span>
-                <span>10h00</span>
-                <span>12h00</span>
-                <span>14h00</span>
-                <span>16h30</span>
-              </div>
-            </div>
           </div>
 
           {/* Bouton CTA Bas de Carte */}
