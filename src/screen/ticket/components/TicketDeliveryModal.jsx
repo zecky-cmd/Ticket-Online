@@ -9,7 +9,7 @@ import {
   ShieldCheck,
   Send,
   ArrowRight,
-  MessageSquare,
+  RefreshCw,
 } from 'lucide-react';
 
 /**
@@ -29,9 +29,10 @@ function formatReadableDate(isoString) {
 }
 
 /**
- * Modal Hub de Réception du E-Ticket
+ * Modal Hub de Réception du E-Ticket + Vérification anti-robot (CAPTCHA)
+ *
  * Insiste sur l'importance de renseigner un vrai numéro WhatsApp et email,
- * avec aperçu en direct de la notification reçue.
+ * et place le CAPTCHA juste avant l'envoi définitif pour éviter toute expiration.
  */
 export default function TicketDeliveryModal({
   isOpen,
@@ -41,13 +42,17 @@ export default function TicketDeliveryModal({
   errorMessage = '',
   phoneNumber = '',
   email = '',
-  firstName = '',
-  lastName = '',
   agencyName = '',
   selectedDate = '',
   selectedTime = '',
-  prestationName = '',
+  isGestionnaire = false,
   theme,
+  captcha = null,
+  captchaLoading = false,
+  captchaError = '',
+  captchaAnswer = '',
+  setCaptchaAnswer,
+  onRefreshCaptcha,
 }) {
   const primaryColor = theme?.colors?.primary || '#008056';
 
@@ -55,6 +60,7 @@ export default function TicketDeliveryModal({
   const [localPhone, setLocalPhone] = useState(phoneNumber);
   const [localEmail, setLocalEmail] = useState(email);
   const [phoneError, setPhoneError] = useState('');
+  const [localCaptchaError, setLocalCaptchaError] = useState('');
 
   // Synchronisation lors de l'ouverture
   useEffect(() => {
@@ -62,6 +68,7 @@ export default function TicketDeliveryModal({
       setLocalPhone(phoneNumber);
       setLocalEmail(email);
       setPhoneError('');
+      setLocalCaptchaError('');
     }
   }, [isOpen, phoneNumber, email]);
 
@@ -70,6 +77,11 @@ export default function TicketDeliveryModal({
   const handlePhoneChange = (val) => {
     setLocalPhone(val);
     if (phoneError) setPhoneError('');
+  };
+
+  const handleCaptchaChange = (val) => {
+    setCaptchaAnswer?.(val);
+    if (localCaptchaError) setLocalCaptchaError('');
   };
 
   const handleValidate = (e) => {
@@ -86,18 +98,25 @@ export default function TicketDeliveryModal({
       return;
     }
 
+    if (captcha?.token && !captchaAnswer.trim()) {
+      setLocalCaptchaError('Veuillez recopier le code de sécurité affiché.');
+      return;
+    }
+
     onConfirm({
       phoneNumber: cleanPhone,
       email: localEmail.trim(),
     });
   };
 
-  const displayFirstName = firstName.trim() || 'Client';
   const readableDate = formatReadableDate(selectedDate);
+  const isConfirmDisabled =
+    isSubmitting || Boolean(captcha?.token && !captchaAnswer.trim());
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200">
-      <div
+      <form
+        onSubmit={handleValidate}
         className="w-full max-w-lg bg-white rounded-3xl shadow-2xl border border-slate-100 overflow-hidden flex flex-col animate-in zoom-in-95 duration-200"
         role="dialog"
         aria-modal="true"
@@ -155,7 +174,9 @@ export default function TicketDeliveryModal({
                 Coordonnées indispensables pour accéder à l'agence
               </p>
               <p className="text-[11px] text-amber-800/90 mt-0.5">
-                Votre QR code d'accès et vos alertes de position en file d'attente seront transmis exclusivement sur ces canaux.
+                {isGestionnaire
+                  ? 'Votre numéro de ticket, votre QR code et la confirmation de votre conseiller seront transmis exclusivement sur ces canaux.'
+                  : "Votre QR code d'accès et vos alertes de position en file d'attente seront transmis exclusivement sur ces canaux."}
               </p>
             </div>
           </div>
@@ -197,7 +218,9 @@ export default function TicketDeliveryModal({
             )}
             <p className="text-[10px] text-slate-500 flex items-center gap-1 pl-1">
               <CheckCircle2 className="w-3 h-3 text-emerald-600 shrink-0" />
-              Réception instantanée du QR Code et notifications en temps réel de votre passage.
+              {isGestionnaire
+                ? 'Réception du numéro de ticket et du QR Code dès confirmation par le conseiller.'
+                : 'Réception instantanée du QR Code et notifications en temps réel de votre passage.'}
             </p>
           </div>
 
@@ -230,34 +253,72 @@ export default function TicketDeliveryModal({
             </div>
           </div>
 
-          {/* ── APERÇU LIVE DU MESSAGE WHATSAPP (EFFET VISUEL CLÉ) ── */}
-          <div className="space-y-1.5 pt-1">
-            <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 flex items-center gap-1">
-              <MessageSquare className="w-3 h-3 text-emerald-600" />
-              Aperçu du message que vous allez recevoir
-            </span>
-
-            <div className="p-3 rounded-2xl bg-linear-to-br from-emerald-50/70 to-slate-50 border border-emerald-200/60 shadow-2xs">
-              <div className="flex items-center justify-between border-b border-emerald-100/80 pb-1.5 mb-1.5">
-                <div className="flex items-center gap-1.5">
-                  <span className="w-5 h-5 rounded-full bg-emerald-600 text-white text-[10px] font-black flex items-center justify-center">
-                    B
-                  </span>
-                  <span className="text-xs font-black text-slate-800">BNI Côte d'Ivoire</span>
-                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-                </div>
-                <span className="text-[10px] text-slate-400 font-mono">À l'instant</span>
-              </div>
-
-              <p className="text-[11px] text-slate-700 leading-relaxed">
-                Bonjour <strong>{displayFirstName}</strong>, votre rendez-vous à l'agence{' '}
-                <strong>{agencyName || 'BNI'}</strong> est bien programmé pour le{' '}
-                <strong>{readableDate || 'prochainement'}</strong> à <strong>{selectedTime || '--:--'}</strong>.
-              </p>
-              <div className="mt-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[10px] font-bold">
-                🎟️ QR Code d'accès prêt pour {localPhone || 'votre numéro'}
-              </div>
+          {/* ── VÉRIFICATION ANTI-ROBOT (CAPTCHA) ── */}
+          <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/90 space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-extrabold text-slate-800 flex items-center gap-1.5">
+                <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                Vérification anti-robot <span className="text-rose-500">*</span>
+              </span>
+              <button
+                type="button"
+                onClick={onRefreshCaptcha}
+                disabled={captchaLoading || isSubmitting}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 text-[11px] font-bold transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                title="Charger un nouveau code"
+              >
+                <RefreshCw className={`w-3 h-3 ${captchaLoading ? 'animate-spin' : ''}`} />
+                <span>Rafraîchir</span>
+              </button>
             </div>
+
+            {captcha?.image ? (
+              <div className="flex items-center gap-3 flex-wrap">
+                <img
+                  src={captcha.image}
+                  alt="Code de sécurité anti-robot"
+                  className="h-12 sm:h-14 rounded-lg border border-slate-200 bg-white shadow-2xs select-none"
+                />
+                <div className="flex-1 min-w-[160px]">
+                  <label
+                    htmlFor="modal-captcha-input"
+                    className="block text-[11px] font-bold text-slate-700 mb-1"
+                  >
+                    Code affiché <span className="text-rose-500">*</span>{' '}
+                    <span className="font-normal text-slate-400">(sensible à la casse)</span>
+                  </label>
+                  <input
+                    id="modal-captcha-input"
+                    type="text"
+                    placeholder="Ex: u4Us8"
+                    autoComplete="off"
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    spellCheck={false}
+                    value={captchaAnswer}
+                    onChange={(e) => handleCaptchaChange(e.target.value)}
+                    disabled={isSubmitting}
+                    className="w-full h-10 px-3 rounded-xl bg-white border border-slate-200 text-sm font-semibold tracking-wider text-slate-900 placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-emerald-500/20"
+                  />
+                </div>
+              </div>
+            ) : captchaLoading ? (
+              <div className="flex items-center gap-2 text-xs text-slate-400 py-1.5">
+                <RefreshCw className="w-4 h-4 animate-spin" />
+                <span>Chargement du code de sécurité…</span>
+              </div>
+            ) : (
+              <p className="text-[11px] text-slate-400 py-1">
+                {captchaError || 'Code de sécurité indisponible pour le moment.'}
+              </p>
+            )}
+
+            {localCaptchaError && (
+              <p className="text-[11px] font-bold text-rose-600">{localCaptchaError}</p>
+            )}
+            {captcha?.image && captchaError && (
+              <p className="text-[11px] text-rose-600 font-medium">{captchaError}</p>
+            )}
           </div>
 
           {/* Message d'erreur éventuel de l'API */}
@@ -281,11 +342,10 @@ export default function TicketDeliveryModal({
           </button>
 
           <button
-            type="button"
-            onClick={handleValidate}
-            disabled={isSubmitting}
-            className="px-5 py-2.5 rounded-xl text-white text-xs sm:text-sm font-black shadow-md hover:shadow-lg transition-all flex items-center gap-2 cursor-pointer disabled:opacity-70 select-none"
-            style={{ backgroundColor: primaryColor }}
+            type="submit"
+            disabled={isConfirmDisabled}
+            className="px-5 py-2.5 rounded-xl text-white text-xs sm:text-sm font-black shadow-md hover:shadow-lg transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed select-none"
+            style={{ backgroundColor: isConfirmDisabled ? '#94a3b8' : primaryColor }}
           >
             {isSubmitting ? (
               <>
@@ -300,7 +360,7 @@ export default function TicketDeliveryModal({
             )}
           </button>
         </div>
-      </div>
+      </form>
     </div>
   );
 }

@@ -224,17 +224,17 @@ export default function TicketScreen({
     };
   }, [slotsFetchKey]);
 
-  // Déclencheur de chargement du CAPTCHA à l'arrivée sur l'étape Coordonnées
-  const [lastCaptchaStep, setLastCaptchaStep] = useState(0);
+  // Déclencheur de chargement du CAPTCHA à l'ouverture de la modale finale de livraison
+  const [lastCaptchaModalOpen, setLastCaptchaModalOpen] = useState(false);
   const [captchaFetchId, setCaptchaFetchId] = useState(0);
-  if (currentStep === 3 && lastCaptchaStep !== 3) {
-    setLastCaptchaStep(3);
+  if (isDeliveryModalOpen && !lastCaptchaModalOpen) {
+    setLastCaptchaModalOpen(true);
     setCaptchaLoading(true);
     setCaptchaError('');
     setCaptchaAnswer('');
     setCaptchaFetchId((n) => n + 1);
-  } else if (currentStep !== 3 && lastCaptchaStep !== 0) {
-    setLastCaptchaStep(0);
+  } else if (!isDeliveryModalOpen && lastCaptchaModalOpen) {
+    setLastCaptchaModalOpen(false);
   }
 
   // Recharge le challenge (bouton Rafraîchir / erreur CAPTCHA_FAILED)
@@ -322,6 +322,12 @@ export default function TicketScreen({
     } else {
       setGestionnaires([]);
     }
+  };
+
+  // Clic sur un gestionnaire ("auto" = géré nativement par le backend via manager_token: "")
+  const handleSelectGestionnaire = (/** @type {string} */ id) => {
+    setErrorMessage('');
+    setSelectedGestionnaireId(id);
   };
 
   // Réinitialisation complète
@@ -441,14 +447,12 @@ export default function TicketScreen({
       if (status === 403) {
         setErrorMessage('Code de sécurité incorrect ou expiré. Recopiez le nouveau code affiché.');
         refreshCaptcha();
-        setIsDeliveryModalOpen(false);
         return;
       }
 
       if (status === 400 && !captcha?.token) {
         setErrorMessage('Veuillez recopier le code de sécurité pour valider.');
         refreshCaptcha();
-        setIsDeliveryModalOpen(false);
         return;
       }
 
@@ -559,10 +563,7 @@ export default function TicketScreen({
         setErrorMessage('Veuillez accepter le traitement de vos données personnelles.');
         return;
       }
-      if (captcha?.token && !captchaAnswer.trim()) {
-        setErrorMessage('Veuillez recopier le code de sécurité affiché.');
-        return;
-      }
+      setErrorMessage('');
       setIsDeliveryModalOpen(true);
       return;
     }
@@ -598,7 +599,6 @@ export default function TicketScreen({
       if (!lastName.trim() || !firstName.trim() || !phoneNumber.trim()) return true;
       if (isClient === true && !accountNumber.trim()) return true;
       if (!consentChecked) return true;
-      if (captcha?.token && !captchaAnswer.trim()) return true;
       return isSubmitting;
     }
     return false;
@@ -619,8 +619,6 @@ export default function TicketScreen({
     phoneNumber,
     accountNumber,
     consentChecked,
-    captcha,
-    captchaAnswer,
     isSubmitting,
   ]);
 
@@ -687,7 +685,7 @@ export default function TicketScreen({
               gestionnaires={gestionnaires}
               gestionnairesLoading={gestionnairesLoading}
               selectedGestionnaireId={selectedGestionnaireId}
-              onSelectGestionnaireId={(id) => setSelectedGestionnaireId(id)}
+              onSelectGestionnaireId={handleSelectGestionnaire}
               theme={theme}
             />
           )}
@@ -742,12 +740,6 @@ export default function TicketScreen({
               hideActions={true}
               consentChecked={consentChecked}
               setConsentChecked={setConsentChecked}
-              captcha={captcha}
-              captchaLoading={captchaLoading}
-              captchaError={captchaError}
-              captchaAnswer={captchaAnswer}
-              setCaptchaAnswer={setCaptchaAnswer}
-              onRefreshCaptcha={refreshCaptcha}
             />
           )}
 
@@ -755,6 +747,7 @@ export default function TicketScreen({
           {currentStep === 4 && (
             <TicketReceipt
               ticket={createdTicket}
+              isGestionnaire={needsGestionnaire}
               theme={theme}
               onDone={handleReset}
             />
@@ -816,22 +809,29 @@ export default function TicketScreen({
         )}
       </div>
 
-      {/* ── MODAL DE CONFIRMATION ET LIVRAISON DU TICKET (WHATSAPP / EMAIL) ── */}
+      {/* ── MODAL DE CONFIRMATION ET LIVRAISON DU TICKET (WHATSAPP / EMAIL + CAPTCHA) ── */}
       <TicketDeliveryModal
         isOpen={isDeliveryModalOpen}
-        onClose={() => setIsDeliveryModalOpen(false)}
+        onClose={() => {
+          setIsDeliveryModalOpen(false);
+          setErrorMessage('');
+        }}
         onConfirm={(contactData) => handleGenerateTicket(contactData)}
         isSubmitting={isSubmitting}
         errorMessage={errorMessage}
         phoneNumber={phoneNumber}
         email={email}
-        firstName={firstName}
-        lastName={lastName}
         agencyName={currentAgency?.name || ''}
         selectedDate={selectedDate}
         selectedTime={selectedTime}
-        prestationName={currentPrestation?.name || ''}
+        isGestionnaire={needsGestionnaire}
         theme={theme}
+        captcha={captcha}
+        captchaLoading={captchaLoading}
+        captchaError={captchaError}
+        captchaAnswer={captchaAnswer}
+        setCaptchaAnswer={setCaptchaAnswer}
+        onRefreshCaptcha={refreshCaptcha}
       />
     </Modal>
   );
