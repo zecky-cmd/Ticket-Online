@@ -1,31 +1,28 @@
 import React, { useState } from 'react';
+import { useSelector } from 'react-redux';
 import Link from '../ui/Link';
 import { SITE_CONFIG } from '../../config/siteConfig';
 
 /**
  * Composant HeaderBrand (Identité de marque dans l'en-tête)
  *
- * Affiche le logo de l'entreprise + son nom.
- * Les valeurs par défaut proviennent de src/config/siteConfig.js
- * et peuvent être surchargées par props.
- *
- * @param {string|React.ReactNode} logo - Image de logo ou composant React
- * @param {string} logoAlt - Texte alternatif du logo
- * @param {string} entreprise - Nom de l'entreprise (ex: 'Synapse')
- * @param {string} tag - Badge optionnel à côté du nom
- * @param {string} href - Lien éventuel de redirection
- * @param {function} onClick - Événement de clic
- * @param {string} className - Classes CSS additionnelles
+ * Affiche le logo de l'entreprise (base64 de l'API ou image par défaut) + son nom.
+ * Les valeurs par défaut proviennent de Redux (societeSlice) ou de src/config/siteConfig.js.
  */
 export default function HeaderBrand({
-  logo = SITE_CONFIG.brand.logo,
-  logoAlt = SITE_CONFIG.brand.logoAlt,
-  entreprise = SITE_CONFIG.brand.entreprise,
+  logo: logoProp,
+  logoAlt: logoAltProp,
+  entreprise: entrepriseProp,
   tag,
   href,
   onClick,
   className = ''
 }) {
+  const societe = useSelector((state) => state.societe?.data);
+  const logo = logoProp || societe?.logoBase64 || SITE_CONFIG.brand.logo;
+  const entreprise = entrepriseProp || societe?.name || SITE_CONFIG.brand.entreprise;
+  const logoAlt = logoAltProp || entreprise || SITE_CONFIG.brand.logoAlt;
+
   const [imgError, setImgError] = useState(false);
 
   const handleClick = (e) => {

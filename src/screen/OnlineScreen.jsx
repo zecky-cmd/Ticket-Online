@@ -2,8 +2,11 @@ import { useState, useEffect, useRef } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { THEMES } from '../theme/themes';
 import { agencyService } from '../services/agencyService';
+import { societeService } from '../services/societeService';
 import { openModal, closeModal } from '../features/modalSlice';
 import { setSelectedAgency as setReduxSelectedAgency } from '../features/agencySlice';
+import { setSocieteData, setSocieteLoading, setSocieteError } from '../features/societeSlice';
+import { setCustomPrimaryColor } from '../features/themeSlice';
 import Layout from '../layout/Layout';
 import Container from '../layout/Container';
 
@@ -82,6 +85,39 @@ export default function OnlineScreen() {
     }
     handleOpenModal('satisfaction');
   };
+
+  // Chargement de la configuration de la société (logo base64, nom, téléphone, slogan, couleur)
+  useEffect(() => {
+    let active = true;
+    dispatch(setSocieteLoading(true));
+    societeService
+      .getSocieteByCode()
+      .then((data) => {
+        if (!active || !data) return;
+        dispatch(setSocieteData(data));
+        if (data.str_socname) {
+          document.title = `${data.str_socname} - Ticket & Rendez-vous en ligne`;
+        }
+        // Si une couleur primaire spécifique est configurée pour la société, on synchronise le thème
+        if (data.str_soccolor) {
+          dispatch(setCustomPrimaryColor(data.str_soccolor));
+        }
+      })
+      .catch((err) => {
+        if (active) {
+          console.warn('Chargement de la configuration société échoué, utilisation des valeurs de repli.', err);
+          dispatch(setSocieteError(err?.message || 'Erreur chargement société'));
+        }
+      })
+      .finally(() => {
+        if (active) {
+          dispatch(setSocieteLoading(false));
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [dispatch]);
 
   // Chargement des agences depuis l'API ou le mock
   useEffect(() => {

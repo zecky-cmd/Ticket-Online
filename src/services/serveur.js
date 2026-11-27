@@ -12,9 +12,9 @@ const SERVEUR = {
   RACINE_API: 's2q',
   // Identifiants société (client) — à configurer dans le fichier .env
   socId: import.meta.env.SOC_ID || '',
-
+  socCode: import.meta.env.SOC_CODE || 'CI092',
 };
-
+  
 const MODE_PROD = import.meta.env.MODE;
 
 export const API_BASE_URL =
@@ -29,6 +29,7 @@ console.log('API BASE URL :', API_BASE_URL);
 
 // Identifiants société exposés
 export const SOC_ID = SERVEUR.socId;
+export const SOC_CODE = SERVEUR.socCode;
 
 
 // Préfixes des micro-services backend

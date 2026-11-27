@@ -20,8 +20,20 @@ const themeSlice = createSlice({
         state.theme = state.availableThemes[key];
       }
     },
+    setCustomPrimaryColor: (state, action) => {
+      const color = action.payload;
+      if (color && typeof color === 'string') {
+        state.theme = {
+          ...state.theme,
+          colors: {
+            ...state.theme.colors,
+            primary: color,
+          },
+        };
+      }
+    },
   },
 });
 
-export const { setTheme } = themeSlice.actions;
+export const { setTheme, setCustomPrimaryColor } = themeSlice.actions;
 export default themeSlice.reducer;

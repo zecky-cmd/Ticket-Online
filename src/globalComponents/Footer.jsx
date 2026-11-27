@@ -1,3 +1,4 @@
+import { useSelector } from 'react-redux';
 import Link from './ui/Link';
 import { SITE_CONFIG } from '../config/siteConfig';
 
@@ -6,16 +7,19 @@ import { SITE_CONFIG } from '../config/siteConfig';
  * 
  * Conforme à la maquette :
  * - Fond blanc pur
- * - Gauche : "Synapse" en vert officiel (#008056) + "· S2Q" + "Un accueil plus fluide, à votre rythme."
- * - Droite : Liens "Confidentialité", "Assistance", "© 2026 Synapse"
+ * - Gauche : Nom de marque (BNI) en vert officiel + "· S2Q" + Slogan de l'entreprise
+ * - Droite : Liens "Confidentialité", "Assistance", "© 2026 Nom"
  */
 export default function Footer({
-  brandName = SITE_CONFIG.brand.entreprise,
+  brandName: brandNameProp,
   brandSuffix = SITE_CONFIG.footer.suffix,
-  tagline = SITE_CONFIG.footer.tagline,
+  tagline: taglineProp,
   year = new Date().getFullYear(),
   className = ''
 }) {
+  const societe = useSelector((state) => state.societe?.data);
+  const brandName = brandNameProp || societe?.name || SITE_CONFIG.brand.entreprise || 'BNI';
+  const tagline = taglineProp || societe?.slogan || SITE_CONFIG.footer.tagline;
   return (
     <footer className={`w-full bg-surface-light border-t border-slate-200 text-slate-500 py-1.5 sm:py-2.5 px-4 sm:px-8 lg:px-12 select-none ${className}`}>
       <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 sm:gap-4 text-[11px] sm:text-xs">

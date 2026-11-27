@@ -1,3 +1,4 @@
+import { useSelector } from 'react-redux';
 import { Phone, ArrowRight } from 'lucide-react';
 import Link from '../ui/Link';
 import { SITE_CONFIG } from '../../config/siteConfig';
@@ -12,9 +13,12 @@ import { SITE_CONFIG } from '../../config/siteConfig';
  */
 export default function HeaderContact({
   label = SITE_CONFIG.contact.label,
-  phone = SITE_CONFIG.contact.phone,
+  phone: phoneProp,
   className = ''
 }) {
+  const societe = useSelector((state) => state.societe?.data);
+  const phone = phoneProp || societe?.phone || SITE_CONFIG.contact.phone;
+
   if (!phone) return null;
 
   return (
