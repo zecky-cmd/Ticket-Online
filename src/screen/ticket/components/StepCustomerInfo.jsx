@@ -169,7 +169,7 @@ export default function StepCustomerInfo({
             <FormField
               id="first-name-input"
               label="Prénoms"
-              required
+              // required
               icon={User}
               placeholder="Ex: Ali"
               value={firstName}
