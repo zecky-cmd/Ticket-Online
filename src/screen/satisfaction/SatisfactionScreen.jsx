@@ -47,7 +47,17 @@ export default function SatisfactionScreen({
   // Logique des boutons unifiés
   const canGoBack = step > 1 && !submitted;
   const isContextValid = Boolean(context.selectedAgencyId && context.selectedServiceId && context.selectedPrestationId);
-  const isRatingValid = Boolean(rating.selectedSatis);
+
+  // Étape 2 valide : un smiley sélectionné + un motif sélectionné (+ commentaire si « Autre »)
+  const isRatingValid = useMemo(() => {
+    if (!rating.selectedSatis) return false;
+    if (!rating.selectedJustificatif) return false;
+    if (rating.selectedJustificatif?.isAutre) {
+      return Boolean(rating.comment?.trim());
+    }
+    return true;
+  }, [rating.selectedSatis, rating.selectedJustificatif, rating.comment]);
+
   const isNpsValid = survey.npsNote !== null;
 
   const hasContact = Boolean(survey.clientInfo?.tel?.trim() || survey.clientInfo?.email?.trim());
