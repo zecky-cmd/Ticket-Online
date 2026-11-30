@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react';
-import { X, Send, Loader2, SkipForward } from 'lucide-react';
+import { X, Send } from 'lucide-react';
 import useSatisfactionFlow from './hooks/useSatisfactionFlow';
 import SatisfactionStepContext from './components/SatisfactionStepContext';
 import SatisfactionStepRating from './components/SatisfactionStepRating';
@@ -9,6 +9,7 @@ import SatisfactionSuccess from './components/SatisfactionSuccess';
 import TicketSidebarStepper from '../ticket/components/TicketSidebarStepper';
 import TicketFeedbackBanner from '../ticket/components/TicketFeedbackBanner';
 import Modal from '../../globalComponents/ui/Modal';
+import WizardFooterActions from '../../globalComponents/ui/WizardFooterActions';
 
 const STEPS = [
   { id: 1, label: 'Opération' },
@@ -195,60 +196,18 @@ export default function SatisfactionScreen({
           </div>
         )}
 
-        {/* ── BOUTONS D'ACTION (BACK, PASSER & NEXT) : ALIGNÉS EN BAS À DROITE ── */}
         {!submitted && (
-          <div className="pt-2 flex items-center justify-end gap-2.5 shrink-0">
-            {canGoBack && (
-              <button
-                type="button"
-                onClick={handleBack}
-                disabled={survey.isSubmitting}
-                className="px-6 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200/80 text-slate-700 font-bold text-xs sm:text-sm tracking-tight border border-slate-200/60 shadow-2xs cursor-pointer transition-colors"
-              >
-                Back
-              </button>
-            )}
-
-            {/* Bouton Passer (uniquement à l'étape 3 où c'est facultatif) */}
-            {step === 3 && (
-              <button
-                type="button"
-                onClick={() => actions.goTo(4)}
-                className="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200/80 text-slate-600 font-semibold text-xs sm:text-sm tracking-tight border border-slate-200/60 shadow-2xs cursor-pointer transition-colors flex items-center gap-1.5"
-              >
-                <SkipForward className="w-3.5 h-3.5" />
-                <span>Passer</span>
-              </button>
-            )}
-
-            <button
-              type="button"
-              onClick={handleNext}
-              disabled={isNextDisabled}
-              className={`px-7 py-2.5 rounded-xl font-bold text-xs sm:text-sm tracking-tight text-white shadow-md transition-all flex items-center gap-1.5 select-none ${
-                isNextDisabled
-                  ? 'opacity-50 cursor-not-allowed shadow-none'
-                  : 'hover:opacity-95 active:scale-[0.98] cursor-pointer'
-              }`}
-              style={{
-                backgroundColor: isNextDisabled ? '#94a3b8' : primaryColor,
-              }}
-            >
-              {survey.isSubmitting ? (
-                <>
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  <span>Validation…</span>
-                </>
-              ) : step === 4 ? (
-                <>
-                  <Send className="w-3.5 h-3.5" />
-                  <span>Valider mon avis</span>
-                </>
-              ) : (
-                <span>Next</span>
-              )}
-            </button>
-          </div>
+          <WizardFooterActions
+            onBack={canGoBack ? handleBack : undefined}
+            onSkip={step === 3 ? () => actions.goTo(4) : undefined}
+            onNext={handleNext}
+            nextLabel={step === 4 ? 'Valider mon avis' : 'Suivant'}
+            nextIcon={step === 4 ? <Send className="w-3.5 h-3.5" /> : null}
+            isLoading={survey.isSubmitting}
+            loadingLabel="Validation…"
+            isNextDisabled={isNextDisabled}
+            primaryColor={primaryColor}
+          />
         )}
       </div>
     </Modal>

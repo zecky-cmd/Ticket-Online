@@ -1,6 +1,6 @@
 import { useState, useMemo, useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { X, Ticket, Loader2 } from 'lucide-react';
+import { X, Ticket } from 'lucide-react';
 import { catalogService } from '../../services/catalogService';
 import { gestionnaireService } from '../../services/gestionnaireService';
 import { ticketService } from '../../services/ticketService';
@@ -15,6 +15,7 @@ import StepCustomerInfo from './components/StepCustomerInfo';
 import TicketReceipt from './components/TicketReceipt';
 import TicketDeliveryModal from './components/TicketDeliveryModal';
 import Modal from '../../globalComponents/ui/Modal';
+import WizardFooterActions from '../../globalComponents/ui/WizardFooterActions';
 
 /** Formate une date ISO (YYYY-MM-DD) en libellé lisible fr (ex: Mercredi 12 Novembre). */
 function formatDateLabel(iso) {
@@ -764,48 +765,17 @@ export default function TicketScreen({
           </div>
         )}
 
-        {/* ── BOUTONS D'ACTION (BACK & NEXT) : ALIGNÉS EN BAS À DROITE ── */}
         {currentStep <= 3 && (
-          <div className="pt-2 flex items-center justify-end gap-2.5 shrink-0">
-            {canGoBack && (
-              <button
-                type="button"
-                onClick={handleBack}
-                disabled={isSubmitting}
-                className="px-6 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200/80 text-slate-700 font-bold text-xs sm:text-sm tracking-tight border border-slate-200/60 shadow-2xs cursor-pointer transition-colors"
-              >
-                Back
-              </button>
-            )}
-
-            <button
-              type="button"
-              onClick={handleNext}
-              disabled={isNextDisabled}
-              className={`px-7 py-2.5 rounded-xl font-bold text-xs sm:text-sm tracking-tight text-white shadow-md transition-all flex items-center gap-1.5 select-none ${
-                isNextDisabled
-                  ? 'opacity-50 cursor-not-allowed shadow-none'
-                  : 'hover:opacity-95 active:scale-[0.98] cursor-pointer'
-              }`}
-              style={{
-                backgroundColor: isNextDisabled ? '#94a3b8' : primaryColor,
-              }}
-            >
-              {isSubmitting ? (
-                <>
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  <span>En cours...</span>
-                </>
-              ) : isLastStep ? (
-                <>
-                  <Ticket className="w-3.5 h-3.5" />
-                  <span>Confirmer le ticket</span>
-                </>
-              ) : (
-                <span>Next</span>
-              )}
-            </button>
-          </div>
+          <WizardFooterActions
+            onBack={canGoBack ? handleBack : undefined}
+            onNext={handleNext}
+            nextLabel={isLastStep ? 'Confirmer le ticket' : 'Suivant'}
+            nextIcon={isLastStep ? <Ticket className="w-3.5 h-3.5" /> : null}
+            isLoading={isSubmitting}
+            loadingLabel="En cours..."
+            isNextDisabled={isNextDisabled}
+            primaryColor={primaryColor}
+          />
         )}
       </div>
 
