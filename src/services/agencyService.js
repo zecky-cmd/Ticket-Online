@@ -78,21 +78,21 @@ function normalizeAgency(a) {
   return {
     id: String(a.lg_ageid ?? ''),
     kind: 'agence',
-    code: a.str_agecode || '',
-    name: a.str_agedescription || '',
+    code: a.str_agecode ?? '',
+    name: a.str_agedescription ?? '',
     // str_ageville est l'unique champ de localisation administrative (plus de district/commune)
-    city: a.str_ageville || '',
-    address: a.str_agelocalisation || null,
-    hours: a.str_agehours || '',
-    openUntil: a.str_ageopenuntil || null,
-    phone: a.str_agephone || '',
-    status: a.str_agestatus || 'Ouvert',
+    city: a.str_ageville ?? '',
+    address: a.str_agelocalisation ?? null,
+    hours: a.str_agehours ?? '',
+    openUntil: a.str_ageopenuntil ?? null,
+    phone: a.str_agephone ?? '',
+    status: a.str_agestatus ?? 'Ouvert',
     // Clients en attente et attente maximale estimée
     waitingClients: toNumber(a.int_agetotalwaiting) ?? 0,
     waitMinutes: waitMin,
     currentWaitTime: formatWaitTime(waitMin),
     affluence,
-    trend: a.str_agetrend || '',
+    trend: a.str_agetrend ?? '',
     // Opérateurs présents (effectifs entiers, distincts des capacités fractionnaires)
     operatorsPresent: toNumber(a.int_ageoperateurs_presents),
     operators: {
