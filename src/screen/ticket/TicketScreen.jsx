@@ -670,7 +670,7 @@ export default function TicketScreen({
         </div>
 
         {/* ── CARTE BLANCHE INTÉRIEURE (ZONE ENCADRÉE EN ROUGE) ── */}
-        <div className={`flex-1 ${currentStep === 2 ? 'overflow-hidden p-3.5 sm:p-4' : 'overflow-y-auto p-4 sm:p-5'} overscroll-contain bg-white rounded-2xl border border-slate-200/80 shadow-2xs`}>
+        <div className={`flex-1 ${currentStep === 2 ? 'overflow-y-auto sm:overflow-hidden p-3.5 sm:p-4' : 'overflow-y-auto p-4 sm:p-5'} overscroll-contain bg-white rounded-2xl border border-slate-200/80 shadow-2xs`}>
           {/* Étape 1 : Agence & Opération Unifiées (Style Borne) */}
           {currentStep === 1 && (
             <StepAgencyPrestation

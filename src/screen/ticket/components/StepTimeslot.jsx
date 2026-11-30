@@ -195,7 +195,7 @@ export default function StepTimeslot({
   );
 
   return (
-    <div className="h-full flex flex-col justify-between space-y-2.5 animate-in fade-in-50 duration-200">
+    <div className="min-h-full sm:h-full flex flex-col justify-between space-y-2.5 animate-in fade-in-50 duration-200">
       {/* ── 1. EN-TÊTE COMPACT ── */}
       <div className="shrink-0">
         <h3 className="text-base sm:text-lg font-black text-slate-900 tracking-tight leading-tight">
