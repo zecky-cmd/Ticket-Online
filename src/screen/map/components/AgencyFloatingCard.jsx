@@ -1,4 +1,4 @@
-import { MapPin, Phone, Clock, X, RotateCcw, Compass, Navigation, Landmark, Wallet, Wrench, Accessibility } from 'lucide-react';
+import { MapPin, Phone, Clock, X, RotateCcw, Compass, Navigation, Landmark, Wallet, Wrench, Accessibility, Smile } from 'lucide-react';
 import Button from '../../../globalComponents/ui/Button';
 import Link from '../../../globalComponents/ui/Link';
 import { SITE_CONFIG } from '../../../config/siteConfig';
@@ -20,7 +20,7 @@ function formatDate(iso) {
  * (bas-gauche sur desktop, bottom sheet sur mobile — sans occulter la carte).
  * Variante GAB : état, opérations et informations pratiques — pas de prise de ticket.
  */
-export default function AgencyFloatingCard({ agency, theme, onClose, onReset, onTakeTicket }) {
+export default function AgencyFloatingCard({ agency, theme, onClose, onReset, onTakeTicket, onSatisfaction }) {
   const isGab = agency.kind === 'gab';
   const isOpen = agency?.status === 'Ouvert';
   const gabState = isGab ? getGabState(agency.etat) : null;
@@ -234,17 +234,31 @@ export default function AgencyFloatingCard({ agency, theme, onClose, onReset, on
             Itinéraire vers ce GAB
           </Link>
         ) : (
-          <Button
-            type="button"
-            variant="primary"
-            size="sm"
-            primaryColor={theme?.colors?.primary}
-            iconStart={<img src="/ticket.png" alt="Ticket" className="w-5 h-5 object-contain" />}
-            onClick={() => onTakeTicket(agency)}
-            className="w-full min-h-[44px] font-bold text-xs"
-          >
-            Prendre un ticket ici
-          </Button>
+          <div className="flex gap-2">
+            <Button
+              type="button"
+              variant="primary"
+              size="sm"
+              primaryColor={theme?.colors?.primary}
+              iconStart={<img src="/ticket.png" alt="Ticket" className="w-4 h-4 object-contain" />}
+              onClick={() => onTakeTicket(agency)}
+              className="flex-1 min-h-[44px] font-bold text-xs px-2 truncate justify-center"
+            >
+              Prendre un ticket
+            </Button>
+
+            {onSatisfaction && (
+              <button
+                type="button"
+                onClick={() => onSatisfaction(agency)}
+                className="flex-1 min-h-[44px] px-2 rounded-xl bg-amber-50 hover:bg-amber-100/80 text-amber-800 border border-amber-200/80 text-xs font-bold flex items-center justify-center gap-1.5 transition-all shadow-2xs hover:scale-[1.01] active:scale-[0.98] cursor-pointer truncate"
+                title="Donner votre avis sur cette agence"
+              >
+                <Smile className="w-4 h-4 text-amber-600 shrink-0" />
+                <span className="truncate">Votre avis</span>
+              </button>
+            )}
+          </div>
         )}
 
         <div className="flex gap-2">

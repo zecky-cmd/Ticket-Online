@@ -39,7 +39,14 @@ function applyFilters(points, activeType, term) {
  * - Mobile : onglets Carte / Liste.
  * - Recherche textuelle en direct (debounce) qui recentre la carte.
  */
-export default function AgencyMapScreen({ isOpen, isClosing = false, onClose, theme, agencies = [] }) {
+export default function AgencyMapScreen({
+  isOpen,
+  isClosing = false,
+  onClose,
+  theme,
+  agencies = [],
+  onOpenSatisfaction,
+}) {
   const dispatch = useDispatch();
   const [activeType, setActiveType] = useState('tous');
   const [searchTerm, setSearchTerm] = useState('');
@@ -193,6 +200,13 @@ export default function AgencyMapScreen({ isOpen, isClosing = false, onClose, th
             setShowDetail(false);
             handleTakeTicket(agency);
           }}
+          onSatisfaction={(agency) => {
+            setShowDetail(false);
+            onClose();
+            if (onOpenSatisfaction) {
+              onOpenSatisfaction(agency);
+            }
+          }}
         />
       )}
     </div>
@@ -269,17 +283,22 @@ export default function AgencyMapScreen({ isOpen, isClosing = false, onClose, th
             <div className="flex-1 min-w-0 h-full p-2 sm:p-3 flex flex-col relative">
               {renderMap()}
 
-              {/* Bouton flottant pour réafficher le panneau s'il est masqué */}
+              {/* Bouton onglet rétractable pour réafficher le volet résultats avec animation d'appel continue */}
               {isResultsCollapsed && (
                 <button
                   type="button"
                   onClick={() => setIsResultsCollapsed(false)}
-                  className="absolute top-1/2 -translate-y-1/2 right-4 z-[1100] flex items-center gap-1.5 pl-2.5 pr-3 py-2.5 rounded-l-xl rounded-r-xl bg-white/95 hover:bg-white text-slate-700 hover:text-slate-900 border border-slate-200 shadow-lg transition-all hover:scale-105 cursor-pointer"
+                  className="group absolute top-1/2 right-0 z-[1100] animate-drawer-nudge hover:[animation-play-state:paused] flex items-center gap-2 pl-3.5 pr-2.5 py-3 rounded-l-2xl bg-white hover:bg-slate-50 text-slate-800 border-y border-l border-slate-200/90 shadow-2xl hover:shadow-emerald-950/15 transition-colors cursor-pointer select-none"
                   title="Afficher la liste des résultats"
                   aria-label="Afficher la liste des résultats"
                 >
-                  <ChevronLeft className="w-4 h-4 text-slate-500" />
-                  <span className="text-xs font-bold">Résultats ({visibleAgencies.length})</span>
+                  <ChevronLeft className="w-4 h-4 text-emerald-600 transition-transform duration-200 group-hover:-translate-x-1" />
+                  <span className="text-xs font-bold tracking-tight text-slate-700 group-hover:text-slate-900">
+                    Résultats
+                  </span>
+                  <span className="px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                    {visibleAgencies.length}
+                  </span>
                 </button>
               )}
             </div>

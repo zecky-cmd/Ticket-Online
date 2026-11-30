@@ -259,6 +259,19 @@ textarea {
   animation: cluster-pulse 2s ease-out infinite;
 }
 
+/* Oscillation horizontale en continu pour le tiroir de résultats de la carte */
+@keyframes drawer-nudge {
+  0%, 100% {
+    transform: translate(0, -50%);
+  }
+  50% {
+    transform: translate(-6px, -50%);
+  }
+}
+.animate-drawer-nudge {
+  animation: drawer-nudge 2s ease-in-out infinite;
+}
+
 /* Accessibilité : respecte la préférence "réduire les animations" */
 @media (prefers-reduced-motion: reduce) {
   *,

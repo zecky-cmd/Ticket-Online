@@ -225,6 +225,7 @@ export default function OnlineScreen() {
           onClose={handleCloseModal}
           theme={theme}
           agencies={agencies}
+          onOpenSatisfaction={handleOpenSatisfactionForAgency}
         />
       )}
     </Layout>
