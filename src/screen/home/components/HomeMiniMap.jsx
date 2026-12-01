@@ -10,7 +10,6 @@ import { Map as MapIcon, Clock, Users, Navigation } from 'lucide-react';
 function createMiniPin(color = '#00865D', isSelected = false) {
   const size = isSelected ? 30 : 22;
   return L.divIcon({
-    className: 'custom-mini-pin',
     html: `
       <div style="position: relative; display: flex; align-items: center; justify-content: center; cursor: pointer;">
         ${isSelected ? '<span style="position: absolute; width: 40px; height: 40px; border-radius: 9999px; background: rgba(0, 134, 93, 0.25); animation: ping 2s cubic-bezier(0, 0, 0.2, 1) infinite;"></span>' : ''}
