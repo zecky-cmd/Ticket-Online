@@ -8,6 +8,7 @@ import { setSocieteData } from '../features/societeSlice';
 import { setCustomPrimaryColor } from '../features/themeSlice';
 import Layout from '../layout/Layout';
 import Container from '../layout/Container';
+import SectionCard from '../layout/SectionCard';
 
 // Composants de la page d'accueil Synapse S2Q
 import HomeHero from './home/components/HomeHero';
@@ -153,7 +154,7 @@ export default function OnlineScreen() {
             primaryColor={primaryColor}
           />
 
-          {/* 3. Section Fluidité en Temps Réel (Stats + Mini-Carte) */}
+          {/* 3. Section Fluidité en Temps Réel (Conteneur invisible 2 colonnes : Stats + Mini-Carte) */}
           <HomeFluiditySection
             agencies={agencies}
             agenciesLoading={agenciesLoading}
@@ -165,12 +166,8 @@ export default function OnlineScreen() {
             primaryColor={primaryColor}
           />
 
-          {/* 4. Section Expérience Synapse (Avis, Tickets, Notifications, Encart Promo) */}
-          {/* <HomeExperienceSection
-            onOpenSatisfaction={() => handleOpenModal('satisfaction')}
-            onOpenTicket={() => handleOpenModal('ticket')}
-            primaryColor={primaryColor}
-          /> */}
+          {/* 4. Zone extensible (contenu libre) : appeler <SectionCard title="...">...</SectionCard> ici */}
+          {/* <SectionCard /> */}
         </Container>
       </div>
 
