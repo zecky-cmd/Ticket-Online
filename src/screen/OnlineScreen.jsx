@@ -1,11 +1,10 @@
 import { useState, useEffect, useRef } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
-import { THEMES } from '../theme/themes';
 import { agencyService } from '../services/agencyService';
 import { societeService } from '../services/societeService';
 import { openModal, closeModal } from '../features/modalSlice';
 import { setSelectedAgency as setReduxSelectedAgency } from '../features/agencySlice';
-import { setSocieteData, setSocieteLoading, setSocieteError } from '../features/societeSlice';
+import { setSocieteData } from '../features/societeSlice';
 import { setCustomPrimaryColor } from '../features/themeSlice';
 import Layout from '../layout/Layout';
 import Container from '../layout/Container';
@@ -21,8 +20,6 @@ import BottomNav from '../globalComponents/BottomNav';
 import TicketScreen from './ticket/TicketScreen';
 import SatisfactionScreen from './satisfaction/SatisfactionScreen';
 import AgencyMapScreen from './map/AgencyMapScreen';
-
-export { THEMES };
 
 /**
  * Screen Principal : Portail d'Accueil S2Q (Template Multi-Clients)
@@ -89,7 +86,6 @@ export default function OnlineScreen() {
   // Chargement de la configuration de la société (logo base64, nom, téléphone, slogan, couleur)
   useEffect(() => {
     let active = true;
-    dispatch(setSocieteLoading(true));
     societeService
       .getSocieteByCode()
       .then((data) => {
@@ -106,12 +102,6 @@ export default function OnlineScreen() {
       .catch((err) => {
         if (active) {
           console.warn('Chargement de la configuration société échoué, utilisation des valeurs de repli.', err);
-          dispatch(setSocieteError(err?.message || 'Erreur chargement société'));
-        }
-      })
-      .finally(() => {
-        if (active) {
-          dispatch(setSocieteLoading(false));
         }
       });
     return () => {

@@ -8,7 +8,7 @@
 // - ferme        : GAB fermé
 // ============================================================================
 
-export const GAB_STATE = {
+const GAB_STATE = {
   en_service: {
     key: 'en_service',
     label: 'En service',
@@ -60,7 +60,7 @@ export const GAB_STATE = {
 };
 
 /** Libellés des types de GAB (str_gabtype) */
-export const GAB_TYPES = {
+const GAB_TYPES = {
   retrait: 'Retrait',
   depot: 'Dépôt',
   multifonction: 'Multifonction',
@@ -69,7 +69,7 @@ export const GAB_TYPES = {
 };
 
 /** Libellés des emplacements (str_gabemplacement) */
-export const GAB_EMPLACEMENTS = {
+const GAB_EMPLACEMENTS = {
   agence: 'En agence',
   centre_commercial: 'Centre commercial',
   aeroport: 'Aéroport',

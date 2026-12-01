@@ -15,18 +15,12 @@ const initialState = {
     color: '#008056',
     raw: null,
   },
-  loading: false,
-  loaded: false,
-  error: null,
 };
 
 const societeSlice = createSlice({
   name: 'societe',
   initialState,
   reducers: {
-    setSocieteLoading: (state, action) => {
-      state.loading = Boolean(action.payload);
-    },
     setSocieteData: (state, action) => {
       const raw = action.payload;
       if (!raw) return;
@@ -44,16 +38,9 @@ const societeSlice = createSlice({
         appLink: raw.str_soclienapp || '',
         raw,
       };
-      state.loaded = true;
-      state.loading = false;
-      state.error = null;
-    },
-    setSocieteError: (state, action) => {
-      state.error = action.payload;
-      state.loading = false;
     },
   },
 });
 
-export const { setSocieteLoading, setSocieteData, setSocieteError } = societeSlice.actions;
+export const { setSocieteData } = societeSlice.actions;
 export default societeSlice.reducer;

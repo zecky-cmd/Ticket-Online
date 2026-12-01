@@ -201,7 +201,7 @@ function normalizeGab(g) {
  * ⚠️ À RETIRER dès que les premiers GAB seront réellement enregistrés côté backoffice.
  * Format : réponse brute de GET configuration-service/public/agences?type=gab.
  */
-export const FALLBACK_GABS = [
+const FALLBACK_GABS = [
   {
     lg_ageid: 'gab-demo-001',
     str_agetype: 'gab',

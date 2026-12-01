@@ -142,6 +142,6 @@ export const THEMES = {
   }
 };
 
-export const DEFAULT_THEME_KEY = 'vertBlanc';
+const DEFAULT_THEME_KEY = 'vertBlanc';
 export const DEFAULT_THEME    = THEMES[DEFAULT_THEME_KEY];
 

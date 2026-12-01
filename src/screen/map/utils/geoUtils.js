@@ -10,7 +10,7 @@
  * @param {number} lon2
  * @returns {number|null} distance en km
  */
-export function calculateDistance(lat1, lon1, lat2, lon2) {
+function calculateDistance(lat1, lon1, lat2, lon2) {
   if (lat1 == null || lon1 == null || lat2 == null || lon2 == null) return null;
   const nLat1 = Number(lat1);
   const nLon1 = Number(lon1);

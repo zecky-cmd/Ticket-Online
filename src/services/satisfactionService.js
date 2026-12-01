@@ -6,7 +6,7 @@ import { extractData, extractList } from './apiHelpers';
  * Émoticônes de repli (identiques au fallback de la borne) si l'API
  * ne retourne aucune émoticône configurée.
  */
-export const FALLBACK_SATISFACTIONS = [
+const FALLBACK_SATISFACTIONS = [
   { id: 'f1', label: 'Très insatisfait', image: '', color: '#c0392b', colorSec: '#fdecea', order: 1, note: 1 },
   { id: 'f2', label: 'Insatisfait', image: '', color: '#e67e22', colorSec: '#fef5e7', order: 2, note: 2 },
   { id: 'f3', label: 'Neutre', image: '', color: '#95a5a6', colorSec: '#f8fafc', order: 3, note: 3 },
@@ -15,7 +15,7 @@ export const FALLBACK_SATISFACTIONS = [
 ];
 
 /** Justificatifs de repli contextuels (dictionnaire de la borne), index 1..5 = ordre de l'émoticône. */
-export const FALLBACK_JUSTIFICATIFS_MAP = {
+const FALLBACK_JUSTIFICATIFS_MAP = {
   1: ['Temps d\'attente trop long', 'Problème non résolu', 'Manque de courtoisie', 'Information erronée', 'Guichet fermé sans explications', 'Autre'],
   2: ['Temps de traitement long', 'Explications peu claires', 'Personnel peu disponible', 'Système informatique ralenti', 'Autre'],
   3: ['Attente moyenne', 'Service correct sans plus', 'Rien à signaler (RAS)', 'Prestation standard', 'Autre'],
@@ -59,7 +59,7 @@ function normalizeJustificatif(j) {
 }
 
 /** Construit les justificatifs de repli pour un ordre d'émoticône (1..5) */
-export function buildFallbackJustificatifs(order = 5) {
+function buildFallbackJustificatifs(order = 5) {
   const list = FALLBACK_JUSTIFICATIFS_MAP[Number(order)] || FALLBACK_JUSTIFICATIFS_MAP[5];
   return list.map((text, idx) => ({
     id: `fallback-${order}-${idx + 1}`,

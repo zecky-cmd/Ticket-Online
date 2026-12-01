@@ -2,7 +2,6 @@ import { createSlice } from '@reduxjs/toolkit';
 
 const initialState = {
   selectedAgency: null,
-  searchQuery: '',
 };
 
 const agencySlice = createSlice({
@@ -12,11 +11,8 @@ const agencySlice = createSlice({
     setSelectedAgency: (state, action) => {
       state.selectedAgency = action.payload;
     },
-    setSearchQuery: (state, action) => {
-      state.searchQuery = action.payload;
-    },
   },
 });
 
-export const { setSelectedAgency, setSearchQuery } = agencySlice.actions;
+export const { setSelectedAgency } = agencySlice.actions;
 export default agencySlice.reducer;

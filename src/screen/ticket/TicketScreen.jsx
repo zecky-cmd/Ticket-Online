@@ -4,7 +4,6 @@ import { X, Ticket } from 'lucide-react';
 import { catalogService } from '../../services/catalogService';
 import { gestionnaireService } from '../../services/gestionnaireService';
 import { ticketService } from '../../services/ticketService';
-import { setCreatedTicket as setReduxTicket } from '../../features/ticketSlice';
 import { setSelectedAgency as setReduxAgency } from '../../features/agencySlice';
 
 import TicketSidebarStepper from './components/TicketSidebarStepper';
@@ -437,7 +436,6 @@ export default function TicketScreen({
       const ticket = await ticketService.createTicket(ticketPayload);
 
       setCreatedTicket(ticket);
-      dispatch(setReduxTicket(ticket));
       setIsDeliveryModalOpen(false);
       setCurrentStep(4);
     } catch (error) {
