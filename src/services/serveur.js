@@ -25,8 +25,6 @@ export const API_BASE_URL =
     ? `${SERVEUR.REVERSE_PROXY}/${SERVEUR.RACINE_API}/`
     : `${SERVEUR.PROTOCOL}${SERVEUR.HOSTNAME}:${SERVEUR.PORT_GFA}/${SERVEUR.RACINE_API}/`);
 
-console.log('API BASE URL :', API_BASE_URL);
-
 // Identifiants société exposés
 export const SOC_ID = SERVEUR.socId;
 export const SOC_CODE = SERVEUR.socCode;

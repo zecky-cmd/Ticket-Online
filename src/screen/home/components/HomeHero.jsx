@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { ArrowRight, Play } from 'lucide-react';
 
 /**
@@ -8,6 +9,8 @@ import { ArrowRight, Play } from 'lucide-react';
  * un contraste et une lisibilité parfaits pour le texte et les CTA.
  */
 export default function HomeHero({ onOpenTicket, primaryColor = '#00865D' }) {
+  const [showHowItWorks, setShowHowItWorks] = useState(false);
+
   return (
     <section className="relative w-full rounded-3xl sm:rounded-[36px] overflow-hidden shadow-sm border border-slate-200/80 bg-white">
       {/* ── 1. Image de Fond Couvrant Toute la Bannière ── */}
@@ -67,7 +70,8 @@ export default function HomeHero({ onOpenTicket, primaryColor = '#00865D' }) {
           {/* Bouton Secondaire : Voir comment ça marche */}
           <button
             type="button"
-            onClick={() => alert("Synapse vous permet de choisir votre agence, réserver un créneau ou prendre un ticket en temps réel sans attendre.")}
+            onClick={() => setShowHowItWorks((prev) => !prev)}
+            aria-expanded={showHowItWorks}
             className="inline-flex items-center justify-center gap-2 px-4 py-3 text-slate-800 hover:text-slate-950 text-xs sm:text-sm font-semibold rounded-full hover:bg-white/70 transition-colors cursor-pointer"
           >
             <span className="w-6 h-6 rounded-full border border-slate-300 flex items-center justify-center text-slate-700 bg-white shadow-xs">
@@ -77,6 +81,16 @@ export default function HomeHero({ onOpenTicket, primaryColor = '#00865D' }) {
             <span className="text-slate-400 font-normal text-xs">| 2 min</span>
           </button>
         </div>
+
+        {showHowItWorks && (
+          <div className="mt-4 sm:mt-5 max-w-xl rounded-2xl border border-emerald-100 bg-white/85 backdrop-blur-sm p-4 text-xs sm:text-sm text-slate-700 shadow-sm animate-in fade-in slide-in-from-top-2 duration-200">
+            <p className="font-bold text-slate-900">Comment ça marche ?</p>
+            <p className="mt-1 leading-relaxed">
+              Choisissez votre agence, réservez un créneau ou prenez un ticket en temps réel,
+              puis présentez votre QR code à votre arrivée.
+            </p>
+          </div>
+        )}
       </div>
     </section>
   );

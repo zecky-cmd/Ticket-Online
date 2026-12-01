@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import {
   X,
   Phone,
@@ -61,16 +61,6 @@ export default function TicketDeliveryModal({
   const [localEmail, setLocalEmail] = useState(email);
   const [phoneError, setPhoneError] = useState('');
   const [localCaptchaError, setLocalCaptchaError] = useState('');
-
-  // Synchronisation lors de l'ouverture
-  useEffect(() => {
-    if (isOpen) {
-      setLocalPhone(phoneNumber);
-      setLocalEmail(email);
-      setPhoneError('');
-      setLocalCaptchaError('');
-    }
-  }, [isOpen, phoneNumber, email]);
 
   if (!isOpen) return null;
 

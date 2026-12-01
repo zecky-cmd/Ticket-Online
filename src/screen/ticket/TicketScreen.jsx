@@ -778,29 +778,31 @@ export default function TicketScreen({
       </div>
 
       {/* ── MODAL DE CONFIRMATION ET LIVRAISON DU TICKET (WHATSAPP / EMAIL + CAPTCHA) ── */}
-      <TicketDeliveryModal
-        isOpen={isDeliveryModalOpen}
-        onClose={() => {
-          setIsDeliveryModalOpen(false);
-          setErrorMessage('');
-        }}
-        onConfirm={(contactData) => handleGenerateTicket(contactData)}
-        isSubmitting={isSubmitting}
-        errorMessage={errorMessage}
-        phoneNumber={phoneNumber}
-        email={email}
-        agencyName={currentAgency?.name || ''}
-        selectedDate={selectedDate}
-        selectedTime={selectedTime}
-        isGestionnaire={needsGestionnaire}
-        theme={theme}
-        captcha={captcha}
-        captchaLoading={captchaLoading}
-        captchaError={captchaError}
-        captchaAnswer={captchaAnswer}
-        setCaptchaAnswer={setCaptchaAnswer}
-        onRefreshCaptcha={refreshCaptcha}
-      />
+      {isDeliveryModalOpen && (
+        <TicketDeliveryModal
+          isOpen
+          onClose={() => {
+            setIsDeliveryModalOpen(false);
+            setErrorMessage('');
+          }}
+          onConfirm={(contactData) => handleGenerateTicket(contactData)}
+          isSubmitting={isSubmitting}
+          errorMessage={errorMessage}
+          phoneNumber={phoneNumber}
+          email={email}
+          agencyName={currentAgency?.name || ''}
+          selectedDate={selectedDate}
+          selectedTime={selectedTime}
+          isGestionnaire={needsGestionnaire}
+          theme={theme}
+          captcha={captcha}
+          captchaLoading={captchaLoading}
+          captchaError={captchaError}
+          captchaAnswer={captchaAnswer}
+          setCaptchaAnswer={setCaptchaAnswer}
+          onRefreshCaptcha={refreshCaptcha}
+        />
+      )}
     </Modal>
   );
 }

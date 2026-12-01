@@ -6,6 +6,7 @@ import 'leaflet.markercluster';
 import 'leaflet.markercluster/dist/MarkerCluster.css';
 import 'leaflet.markercluster/dist/MarkerCluster.Default.css';
 import { 
+  AlertTriangle,
   LocateFixed, 
   RotateCw, 
   ChevronUp, 
@@ -13,7 +14,8 @@ import {
   ChevronLeft, 
   ChevronRight, 
   Plus, 
-  Minus
+  Minus,
+  X,
 } from 'lucide-react';
 import { SITE_CONFIG } from '../../../config/siteConfig';
 import { CI_BOUNDS, MACRO_CLUSTER_THRESHOLD } from '../mapConfig';
@@ -342,15 +344,18 @@ function MapControlsOverlay({
   const map = useMap();
   const [isNavOpen, setIsNavOpen] = useState(false);
   const [isLocating, setIsLocating] = useState(false);
+  const [locationError, setLocationError] = useState('');
   const locationMarkerRef = useRef(null);
 
   // Action "Me localiser" : centre la carte et pose un marqueur sur la position
   const handleLocate = () => {
     setIsLocating(true);
+    setLocationError('');
     map.locate({ setView: false, maxZoom: 15 });
 
     const handleFound = (e) => {
       setIsLocating(false);
+      setLocationError('');
       if (locationMarkerRef.current) {
         locationMarkerRef.current.remove();
       }
@@ -377,7 +382,9 @@ function MapControlsOverlay({
 
     const handleError = () => {
       setIsLocating(false);
-      alert("Impossible d'accéder à votre position actuelle. Vérifiez que la géolocalisation est autorisée dans votre navigateur.");
+      setLocationError(
+        "Impossible d'accéder à votre position actuelle. Vérifiez que la géolocalisation est autorisée dans votre navigateur."
+      );
     };
 
     map.once('locationfound', handleFound);
@@ -395,6 +402,21 @@ function MapControlsOverlay({
 
   return (
     <div className="leaflet-top leaflet-bottom leaflet-left leaflet-right pointer-events-none z-[1000] absolute inset-0 p-2.5 sm:p-3 flex flex-col justify-between">
+      {locationError && (
+        <div className="pointer-events-auto absolute left-1/2 top-14 z-[1200] flex w-[calc(100%-1.5rem)] max-w-sm -translate-x-1/2 items-start gap-2 rounded-xl border border-rose-200 bg-rose-50/95 px-3 py-2 text-[11px] font-semibold text-rose-700 shadow-lg backdrop-blur-xs">
+          <AlertTriangle className="w-4 h-4 shrink-0 text-rose-500 mt-0.5" />
+          <span className="flex-1 leading-snug">{locationError}</span>
+          <button
+            type="button"
+            onClick={() => setLocationError('')}
+            className="p-0.5 rounded-md text-rose-400 hover:text-rose-700 hover:bg-rose-100 transition-colors cursor-pointer shrink-0"
+            aria-label="Fermer le message"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
+
       {/* ── Ligne Supérieure : Position (Gauche) & Refresh (Droite) ── */}
       <div className="flex items-center justify-between w-full">
         {/* Bouton Position (Haut Gauche) */}

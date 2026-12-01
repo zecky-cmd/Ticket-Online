@@ -7,7 +7,6 @@ import { DEFAULT_THEME } from '../theme/themes';
 // ── Configuration déclarative du menu central (module-level : créée une seule fois) ──
 // Pour ajouter une entrée, ajouter un objet ici — aucun JSX à dupliquer.
 //   type 'modal' : ouvre une modale existante via modalSlice
-//   type 'info'  : provisoire — message informatif en attendant la vraie page
 const NAV_ITEMS = [
   { id: 'agences', label: 'Agences', type: 'modal', value: 'map' },
   { id: 'tickets', label: 'Tickets', type: 'modal', value: 'ticket' },
@@ -32,7 +31,6 @@ export default function Header({ theme }) {
   /** Résout l'action d'une entrée du menu central */
   const handleNav = (item) => {
     if (item.type === 'modal') dispatch(openModal(item.value));
-    else if (item.type === 'info') alert(item.message);
   };
 
   return (
