@@ -170,7 +170,7 @@ export default function useSatisfactionFlow({ isOpen, onClose }) {
 
     setJustificatifsLoading(true);
     try {
-      const list = await satisfactionService.getJustificatifs(satis.id, satis.order);
+      const list = await satisfactionService.getJustificatifs(satis.id);
       setJustificatifs(list);
     } catch (err) {
       console.warn('Chargement des justificatifs échoué.', err);

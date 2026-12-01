@@ -48,15 +48,24 @@ export default function SatisfactionScreen({
   const canGoBack = step > 1 && !submitted;
   const isContextValid = Boolean(context.selectedAgencyId && context.selectedServiceId && context.selectedPrestationId);
 
-  // Étape 2 valide : un smiley sélectionné + un motif sélectionné (+ commentaire si « Autre »)
+  // Étape 2 valide : un smiley sélectionné, et un motif si des motifs sont disponibles
+  // (+ commentaire si « Autre »).
+  const hasJustificatifs = rating.justificatifs.length > 0;
   const isRatingValid = useMemo(() => {
     if (!rating.selectedSatis) return false;
-    if (!rating.selectedJustificatif) return false;
+    if (rating.justificatifsLoading) return false;
+    if (hasJustificatifs && !rating.selectedJustificatif) return false;
     if (rating.selectedJustificatif?.isAutre) {
       return Boolean(rating.comment?.trim());
     }
     return true;
-  }, [rating.selectedSatis, rating.selectedJustificatif, rating.comment]);
+  }, [
+    rating.selectedSatis,
+    rating.justificatifsLoading,
+    hasJustificatifs,
+    rating.selectedJustificatif,
+    rating.comment,
+  ]);
 
   const isNpsValid = survey.npsNote !== null;
 

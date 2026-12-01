@@ -237,6 +237,11 @@ export default function SatisfactionStepRating({
           <Loader2 className="w-6 h-6 animate-spin text-emerald-600" />
           <span>Chargement des émoticônes…</span>
         </div>
+      ) : satisfactions.length === 0 ? (
+        <div className="flex flex-col items-center justify-center gap-1 py-8 text-center text-xs text-slate-400 flex-1">
+          <span>Aucune évaluation disponible pour le moment.</span>
+          <span className="text-[11px]">Veuillez réessayer plus tard.</span>
+        </div>
       ) : (
         <div className={`w-full ${isLargeSet ? 'max-w-3xl' : 'max-w-2xl'} mx-auto px-2 sm:px-4 shrink-0`}>
           <div className={gridLayoutClass}>
@@ -294,6 +299,10 @@ export default function SatisfactionStepRating({
               <Loader2 className="w-4 h-4 animate-spin text-emerald-600" />
               <span>Chargement des motifs…</span>
             </div>
+          ) : justificatifs.length === 0 ? (
+            <p className="text-center text-[11px] text-slate-400 py-2">
+              Aucun motif disponible pour cette évaluation.
+            </p>
           ) : (
             <div className="flex flex-wrap gap-1.5 justify-center max-h-[88px] overflow-hidden">
               {justificatifs.map((justif) => {

@@ -3,27 +3,6 @@ import { API_BASE_URL, SOC_ID, API_SERVICES } from './serveur';
 import { extractData, extractList } from './apiHelpers';
 
 /**
- * Émoticônes de repli (identiques au fallback de la borne) si l'API
- * ne retourne aucune émoticône configurée.
- */
-const FALLBACK_SATISFACTIONS = [
-  { id: 'f1', label: 'Très insatisfait', image: '', color: '#c0392b', colorSec: '#fdecea', order: 1, note: 1 },
-  { id: 'f2', label: 'Insatisfait', image: '', color: '#e67e22', colorSec: '#fef5e7', order: 2, note: 2 },
-  { id: 'f3', label: 'Neutre', image: '', color: '#95a5a6', colorSec: '#f8fafc', order: 3, note: 3 },
-  { id: 'f4', label: 'Satisfait', image: '', color: '#2980b9', colorSec: '#eaf2f8', order: 4, note: 4 },
-  { id: 'f5', label: 'Très satisfait', image: '', color: '#27ae60', colorSec: '#eafaf1', order: 5, note: 5 },
-];
-
-/** Justificatifs de repli contextuels (dictionnaire de la borne), index 1..5 = ordre de l'émoticône. */
-const FALLBACK_JUSTIFICATIFS_MAP = {
-  1: ['Temps d\'attente trop long', 'Problème non résolu', 'Manque de courtoisie', 'Information erronée', 'Guichet fermé sans explications', 'Autre'],
-  2: ['Temps de traitement long', 'Explications peu claires', 'Personnel peu disponible', 'Système informatique ralenti', 'Autre'],
-  3: ['Attente moyenne', 'Service correct sans plus', 'Rien à signaler (RAS)', 'Prestation standard', 'Autre'],
-  4: ['Bon accueil', 'Personnel souriant', 'Explications claires', 'Service efficace', 'Prise en charge rapide', 'Autre'],
-  5: ['Accueil chaleureux', 'Service ultra rapide', 'Conseiller à l\'écoute', 'Prise en charge claire', 'Professionnalisme exemplaire', 'Autre'],
-};
-
-/**
  * Construit l'URL d'image d'une émoticône :
  * 1. `str_satisimg_url` si l'API la fournit ;
  * 2. sinon reconstruction depuis le nom de fichier `str_satisimg` via medias/getFile (comme la borne).
@@ -58,17 +37,6 @@ function normalizeJustificatif(j) {
   };
 }
 
-/** Construit les justificatifs de repli pour un ordre d'émoticône (1..5) */
-function buildFallbackJustificatifs(order = 5) {
-  const list = FALLBACK_JUSTIFICATIFS_MAP[Number(order)] || FALLBACK_JUSTIFICATIFS_MAP[5];
-  return list.map((text, idx) => ({
-    id: `fallback-${order}-${idx + 1}`,
-    label: text,
-    isAutre: text.toLowerCase().trim() === 'autre',
-    order: idx + 1,
-  }));
-}
-
 /** Résout l'URL complète d'une image d'émoticône retournée par l'API */
 export function resolveSatisfactionImageUrl(rawUrl) {
   if (!rawUrl) return '';
@@ -87,22 +55,22 @@ export const satisfactionService = {
     const response = await apiClient.get(`/${API_SERVICES.parametre}/satisfaction/listSatisfaction`, {
       params: { lg_socid: SOC_ID, search_value: '', start: 0, length: 100, active_group: true },
     });
-    const normalized = extractList(response).map(normalizeSatisfaction).sort((a, b) => a.order - b.order);
-    if (normalized.length > 0) return normalized;
-    return FALLBACK_SATISFACTIONS;
+    return extractList(response)
+      .map(normalizeSatisfaction)
+      .sort((a, b) => a.order - b.order);
   },
 
   /**
    * Liste des justificatifs d'une émoticône.
    * Route réelle : GET parametre-service/justificatif/listJustificatif
    */
-  async getJustificatifs(lgSatisid, satisOrder = 5) {
+  async getJustificatifs(lgSatisid) {
     const response = await apiClient.get(`/${API_SERVICES.parametre}/justificatif/listJustificatif`, {
       params: { lg_socid: SOC_ID, lg_satisid: String(lgSatisid), length: 10000 },
     });
-    const normalized = extractList(response).map(normalizeJustificatif);
-    if (normalized.length > 0) return normalized.sort((a, b) => a.order - b.order);
-    return buildFallbackJustificatifs(satisOrder);
+    return extractList(response)
+      .map(normalizeJustificatif)
+      .sort((a, b) => a.order - b.order);
   },
 
   /**
