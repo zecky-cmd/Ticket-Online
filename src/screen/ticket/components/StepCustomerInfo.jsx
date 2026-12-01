@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { User, Phone, Mail, CreditCard, Ticket, Check, Sparkles } from 'lucide-react';
-import StepActions from '../../../globalComponents/ui/StepActions';
-import FormField from '../../../globalComponents/ui/FormField';
+import StepActions from '../../../components/ui/StepActions';
+import FormField from '../../../components/ui/FormField';
 
 /**
  * Étape 5 : Vos infos personnelles et récapitulatif avant génération du ticket

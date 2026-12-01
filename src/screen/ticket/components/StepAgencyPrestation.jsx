@@ -9,8 +9,8 @@ import {
   Pencil,
   Clock,
 } from 'lucide-react';
-import AgencyPicker from '../../../globalComponents/AgencyPicker';
-import ServicePrestationsPagedGrid from '../../../globalComponents/ServicePrestationsPagedGrid';
+import AgencyPicker from '../../../components/AgencyPicker';
+import ServicePrestationsPagedGrid from '../../../components/ServicePrestationsPagedGrid';
 
 /** 4 colonnes x 2 lignes = 8 gestionnaires max par page */
 const GESTIONNAIRES_PAGE_SIZE = 8;

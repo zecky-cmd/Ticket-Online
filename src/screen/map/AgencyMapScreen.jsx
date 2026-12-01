@@ -8,7 +8,7 @@ import AgencyFilterBar from './components/AgencyFilterBar';
 import AgencyCard from './components/AgencyCard';
 import AgencyFloatingCard from './components/AgencyFloatingCard';
 import AgencyMapView from './components/AgencyMapView';
-import Modal from '../../globalComponents/ui/Modal';
+import Modal from '../../components/ui/Modal';
 import { attachAndSortByDistance } from './utils/geoUtils';
 import { agencyService } from '../../services/agencyService';
 

@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { CheckCircle2, Mail, MessageSquare, Clock } from 'lucide-react';
-import Button from '../../../globalComponents/ui/Button';
+import Button from '../../../components/ui/Button';
 
 /**
  * Confirmation de la demande de rendez-vous.

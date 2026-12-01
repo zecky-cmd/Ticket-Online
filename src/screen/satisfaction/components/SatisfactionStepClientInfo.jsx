@@ -1,6 +1,6 @@
 import { User, Phone, Mail, Send, Check } from 'lucide-react';
-import StepActions from '../../../globalComponents/ui/StepActions';
-import FormField from '../../../globalComponents/ui/FormField';
+import StepActions from '../../../components/ui/StepActions';
+import FormField from '../../../components/ui/FormField';
 
 /**
  * Étape 4 : Vos coordonnées

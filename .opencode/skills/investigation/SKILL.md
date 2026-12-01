@@ -47,7 +47,7 @@ Sur smartphone (mode mobile), lors de l'étape 1 du flux de prise de ticket (**S
 ## 3. Causes Techniques Identifiées
 
 ### Cause du Double Contour Parasite
-Dans `src/globalComponents/ui/SearchSelect.jsx` (lignes 184-198) :
+Dans `src/components/ui/SearchSelect.jsx` (lignes 184-198) :
 * Le conteneur `div` gère déjà la bordure :
   ```jsx
   className={`... border rounded-xl ${isOpen ? 'border-primary-500 ring-2 ring-primary-500/15' : 'border-slate-200'}`}
@@ -106,9 +106,9 @@ Sur le `<input>` du `SearchSelect.jsx` :
 
 | Anomalie | Fichier concerné | Action à mener |
 |---|---|---|
-| **Contour parasite intérieur** | `src/globalComponents/ui/SearchSelect.jsx` | Ajouter `border-0 focus:ring-0 focus:outline-none shadow-none appearance-none style={{ outline: 'none' }}` sur l'`<input>`. |
+| **Contour parasite intérieur** | `src/components/ui/SearchSelect.jsx` | Ajouter `border-0 focus:ring-0 focus:outline-none shadow-none appearance-none style={{ outline: 'none' }}` sur l'`<input>`. |
 | **Hauteur écrasée par le clavier** | `src/screen/ticket/TicketScreen.jsx` & `TicketStepperHeader.jsx` | Masquer ou compacter l'en-tête (eyebrow, sous-titre, barres stepper) lorsque le dropdown de recherche est actif sur mobile. |
-| **Hauteur max de la liste** | `src/globalComponents/ui/SearchSelect.jsx` | Ajuster `max-h-52` pour qu'elle s'étende dynamiquement selon la hauteur disponible. |
+| **Hauteur max de la liste** | `src/components/ui/SearchSelect.jsx` | Ajuster `max-h-52` pour qu'elle s'étende dynamiquement selon la hauteur disponible. |
 
 ---
 

@@ -1,6 +1,6 @@
 import { MapPin, Phone, Clock, X, RotateCcw, Compass, Navigation, Landmark, Wallet, Wrench, Accessibility, Smile } from 'lucide-react';
-import Button from '../../../globalComponents/ui/Button';
-import Link from '../../../globalComponents/ui/Link';
+import Button from '../../../components/ui/Button';
+import Link from '../../../components/ui/Link';
 import { SITE_CONFIG } from '../../../config/siteConfig';
 import { formatDistance } from '../utils/geoUtils';
 import { getGabState, getGabTypeLabel, getGabEmplacementLabel } from '../../../theme/gab';

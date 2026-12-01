@@ -13,8 +13,7 @@ import Container from '../layout/Container';
 import HomeHero from './home/components/HomeHero';
 import HomeQuickAccess from './home/components/HomeQuickAccess';
 import HomeFluiditySection from './home/components/HomeFluiditySection';
-import HomeExperienceSection from './home/components/HomeExperienceSection';
-import BottomNav from '../globalComponents/BottomNav';
+import BottomNav from '../components/BottomNav';
 
 // Modales fonctionnelles
 import TicketScreen from './ticket/TicketScreen';
@@ -167,11 +166,11 @@ export default function OnlineScreen() {
           />
 
           {/* 4. Section Expérience Synapse (Avis, Tickets, Notifications, Encart Promo) */}
-          <HomeExperienceSection
+          {/* <HomeExperienceSection
             onOpenSatisfaction={() => handleOpenModal('satisfaction')}
             onOpenTicket={() => handleOpenModal('ticket')}
             primaryColor={primaryColor}
-          />
+          /> */}
         </Container>
       </div>
 

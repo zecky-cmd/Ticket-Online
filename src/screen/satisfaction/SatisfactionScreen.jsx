@@ -8,8 +8,8 @@ import SatisfactionStepClientInfo from './components/SatisfactionStepClientInfo'
 import SatisfactionSuccess from './components/SatisfactionSuccess';
 import TicketSidebarStepper from '../ticket/components/TicketSidebarStepper';
 import TicketFeedbackBanner from '../ticket/components/TicketFeedbackBanner';
-import Modal from '../../globalComponents/ui/Modal';
-import WizardFooterActions from '../../globalComponents/ui/WizardFooterActions';
+import Modal from '../../components/ui/Modal';
+import WizardFooterActions from '../../components/ui/WizardFooterActions';
 
 const STEPS = [
   { id: 1, label: 'Opération' },
