@@ -18,20 +18,23 @@ Portail client **S2Q** (Synapse Queue System) : consultation des agences en temp
 
 ```bash
 npm install
-copy .env.example .env     # Windows (ou cp sous Unix)
 npm run dev                # serveur de développement
 npm run build              # build de production
 npm run lint               # ESLint
 ```
 
-### Variables d'environnement
+### Configuration client
 
-| Variable | Requis | Description |
+Toute la configuration statique du client est centralisée dans `src/config/siteConfig.js` :
+
+| Clé | Requis | Description |
 |---|---|---|
-| `SOC_ID` | ✅ | Identifiant société (`lg_socid`), requis par la plupart des endpoints publics |
-| `CONTACT_PHONE` | — | Numéro d'assistance affiché dans l'en-tête |
-| `SOC_CODE` | — | Code société (réservé, non utilisé actuellement) |
-| `VITE_API_BASE_URL` | — | URL de base de l'API (déduite automatiquement de l'environnement sinon) |
+| `societe.id` | ✅ | Identifiant société (`lg_socid`), requis par la plupart des endpoints publics |
+| `societe.code` | — | Code société (`lg_soccode`) |
+| `contact.phone` | — | Numéro d'assistance affiché dans l'en-tête |
+| `brand` / `footer` | — | Logo, nom, suffixe et slogan |
+
+L'URL de base de l'API est déduite automatiquement de l'environnement dans `src/services/serveur.js` ; aucun fichier `.env` n'est nécessaire.
 
 ## Services API utilisés
 
@@ -96,7 +99,7 @@ src/
 
 - **Couleurs / thème** : `src/theme/themes.js` (et tokens Tailwind dans `src/assets/css/index.css`)
 - **Police** : une seule ligne à modifier — `--font-sans` dans `src/assets/css/index.css`
-- **Identité / contact** : `src/config/siteConfig.js` et `.env`
+- **Identité / contact** : `src/config/siteConfig.js`
 
 ## Documentation
 

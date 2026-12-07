@@ -10,7 +10,7 @@ export const societeService = {
    * Récupère les informations de la société par son code (ex: 'CI092').
    * Route réelle : GET configuration-service/societe/getSocieteByCode?str_soccode=CI092
    *
-   * @param {string} [code] - Code société (par défaut SOC_CODE du .env)
+   * @param {string} [code] - Code société (par défaut SOC_CODE de siteConfig)
    * @returns {Promise<any>} Données de la société
    */
   async getSocieteByCode(code = SOC_CODE) {

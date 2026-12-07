@@ -4,10 +4,10 @@ import { DEFAULT_PRIMARY_COLOR } from '../theme/themes';
 
 const initialState = {
   data: {
-    id: import.meta.env.SOC_ID || '',
+    id: SITE_CONFIG.societe.id,
     name: SITE_CONFIG.brand.entreprise || 'BNI',
     description: "BANQUE NATIONALE D'INVESTISSEMENT",
-    code: import.meta.env.SOC_CODE || 'CI092',
+    code: SITE_CONFIG.societe.code,
     logoBase64: null,
     phone: SITE_CONFIG.contact.phone || '+225 27 20 00 00',
     email: '',

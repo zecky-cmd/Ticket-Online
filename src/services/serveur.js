@@ -1,3 +1,5 @@
+import { SITE_CONFIG } from '../config/siteConfig';
+
 /**
  * Configuration des Endpoints Serveur / GFA
  * Adapté pour le développement Synapse et le déploiement client.
@@ -10,20 +12,19 @@ const SERVEUR = {
   REVERSE_PROXY: 'https://gfadiffuseur-backend.apps.bni',
   PORT_GFA: '9081',
   RACINE_API: 's2q',
-  // Identifiants société (client) — à configurer dans le fichier .env
-  socId: import.meta.env.SOC_ID || '',
-  socCode: import.meta.env.SOC_CODE || 'CI092',
+  // Identifiants société (client) — configurés dans src/config/siteConfig.js
+  socId: SITE_CONFIG.societe.id,
+  socCode: SITE_CONFIG.societe.code,
 };
-  
+
 const MODE_PROD = import.meta.env.MODE;
 
 export const API_BASE_URL =
-  import.meta.env.VITE_API_BASE_URL ||
-  (MODE_PROD === 'development'
+  MODE_PROD === 'development'
     ? `${SERVEUR.PROTOCOL}${SERVEUR.SYNAPSE}:${SERVEUR.PORT_GFA}/${SERVEUR.RACINE_API}/`
     : SERVEUR.ORIGINE.includes('apps.bni')
     ? `${SERVEUR.REVERSE_PROXY}/${SERVEUR.RACINE_API}/`
-    : `${SERVEUR.PROTOCOL}${SERVEUR.HOSTNAME}:${SERVEUR.PORT_GFA}/${SERVEUR.RACINE_API}/`);
+    : `${SERVEUR.PROTOCOL}${SERVEUR.HOSTNAME}:${SERVEUR.PORT_GFA}/${SERVEUR.RACINE_API}/`;
 
 // Identifiants société exposés
 export const SOC_ID = SERVEUR.socId;
