@@ -79,7 +79,7 @@ src/
 ├── assets/css/          # Configuration Tailwind v4 (@theme, police)
 ├── config/              # siteConfig (identité, contact, footer)
 ├── features/            # Slices Redux (thème, modales, agence, ticket)
-├── hooks/               # Hooks partagés (useSociete, useAgence)
+├── hooks/               # Hooks partagés (useSociete, useAgence, usePrimaryColor)
 ├── components/          # Composants partagés (BottomNav, UI, wizard)
 ├── layout/              # Layout, Header, Footer et container
 ├── screen/

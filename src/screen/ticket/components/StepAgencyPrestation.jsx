@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import AgencyPicker from '../../../components/AgencyPicker';
 import ServicePrestationsPagedGrid from '../../../components/ServicePrestationsPagedGrid';
+import { DEFAULT_PRIMARY_COLOR } from '../../../theme/themes';
 
 /** 4 colonnes x 2 lignes = 8 gestionnaires max par page */
 const GESTIONNAIRES_PAGE_SIZE = 8;
@@ -30,7 +31,7 @@ function GestionnairesBorneView({
   onBackToPrestations,
   selectedPrestation,
   selectedService,
-  primaryColor = '#008056',
+  primaryColor = DEFAULT_PRIMARY_COLOR,
 }) {
   const [page, setPage] = useState(0);
 
@@ -240,7 +241,7 @@ export default function StepAgencyPrestation({
   onSelectGestionnaireId,
   theme,
 }) {
-  const primaryColor = theme?.colors?.primary || '#008056';
+  const primaryColor = theme?.colors?.primary || DEFAULT_PRIMARY_COLOR;
   const [isViewingGestionnaires, setIsViewingGestionnaires] = useState(false);
 
   // Ferme la vue gestionnaires quand l'agence change (ajustement pendant le rendu)

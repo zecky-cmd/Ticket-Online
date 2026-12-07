@@ -1,5 +1,6 @@
 import { ArrowLeft, SkipForward } from 'lucide-react';
 import Button from './Button';
+import { DEFAULT_PRIMARY_COLOR } from '../theme/themes';
 
 /**
  * Barre d'actions standard des étapes de parcours (Ticket & Satisfaction) :
@@ -30,7 +31,7 @@ export default function StepActions({
   isLoading = false,
   isNextDisabled = false,
   isSubmit = false,
-  primaryColor = '#008056',
+  primaryColor = DEFAULT_PRIMARY_COLOR,
   className = '',
 }) {
   return (

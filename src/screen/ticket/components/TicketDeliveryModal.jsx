@@ -11,6 +11,7 @@ import {
   ArrowRight,
   RefreshCw,
 } from 'lucide-react';
+import { DEFAULT_PRIMARY_COLOR } from '../../../theme/themes';
 
 /**
  * Formate la date au format lisible français (ex: "Mardi 24 novembre 2026")
@@ -54,7 +55,7 @@ export default function TicketDeliveryModal({
   setCaptchaAnswer,
   onRefreshCaptcha,
 }) {
-  const primaryColor = theme?.colors?.primary || '#008056';
+  const primaryColor = theme?.colors?.primary || DEFAULT_PRIMARY_COLOR;
 
   // États locaux éditables dans la modal
   const [localPhone, setLocalPhone] = useState(phoneNumber);

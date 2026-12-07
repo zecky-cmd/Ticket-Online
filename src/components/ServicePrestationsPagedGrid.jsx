@@ -1,5 +1,6 @@
 import { useState, useMemo } from 'react';
 import { Check, CreditCard, Landmark, Briefcase, FileText, ChevronLeft, ChevronRight } from 'lucide-react';
+import { DEFAULT_PRIMARY_COLOR } from '../theme/themes';
 
 /** 4 colonnes x 2 lignes = 8 prestations max par vue */
 const PRESTATIONS_PAGE_SIZE = 8;
@@ -35,7 +36,7 @@ export default function ServicePrestationsPagedGrid({
   prestations = [],
   selectedPrestationId,
   onSelectPrestation,
-  primaryColor = '#008056',
+  primaryColor = DEFAULT_PRIMARY_COLOR,
 }) {
   const [page, setPage] = useState(0);
 

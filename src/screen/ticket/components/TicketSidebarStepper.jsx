@@ -1,4 +1,5 @@
 import { Check, ChevronLeft, ChevronRight, HelpCircle } from 'lucide-react';
+import { DEFAULT_PRIMARY_COLOR } from '../../../theme/themes';
 
 /**
  * Composant Stepper Vertical Collapsible — Fidèle à la maquette
@@ -14,7 +15,7 @@ import { Check, ChevronLeft, ChevronRight, HelpCircle } from 'lucide-react';
  * @param {(stepId: string|number) => void} [props.onStepClick] - Clic sur une étape précédente
  * @param {boolean} [props.isCollapsed=false] - Sidebar réduite ou étendue
  * @param {() => void} [props.onToggleCollapse] - Callback pour réduire/déplier
- * @param {string} [props.primaryColor='#008056']
+ * @param {string} [props.primaryColor]
  * @param {string} [props.className='']
  */
 export default function TicketSidebarStepper({
@@ -24,7 +25,7 @@ export default function TicketSidebarStepper({
   onStepClick,
   isCollapsed = false,
   onToggleCollapse,
-  primaryColor = '#008056',
+  primaryColor = DEFAULT_PRIMARY_COLOR,
   className = '',
 }) {
   const activeIndex = Math.max(

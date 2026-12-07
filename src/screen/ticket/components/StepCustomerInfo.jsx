@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { User, Phone, Mail, CreditCard, Ticket, Check, Sparkles } from 'lucide-react';
 import StepActions from '../../../components/StepActions';
 import FormField from '../../../components/FormField';
+import { DEFAULT_PRIMARY_COLOR } from '../../../theme/themes';
 
 /**
  * Étape 5 : Vos infos personnelles et récapitulatif avant génération du ticket
@@ -51,7 +52,7 @@ export default function StepCustomerInfo({
   consentChecked: consentCheckedProp,
   setConsentChecked: setConsentCheckedProp,
 }) {
-  const primaryColor = theme?.colors?.primary || '#008056';
+  const primaryColor = theme?.colors?.primary || DEFAULT_PRIMARY_COLOR;
   const fieldClass = 'pr-3 min-h-[48px] bg-white';
 
   // Si le parent gère le consentement (hideActions=true), on utilise ses props,

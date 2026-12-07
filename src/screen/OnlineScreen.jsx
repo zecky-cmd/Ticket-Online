@@ -7,6 +7,7 @@ import { setSelectedAgency as setReduxSelectedAgency } from '../features/agencyS
 import { setSocieteData } from '../features/societeSlice';
 import { setCustomPrimaryColor } from '../features/themeSlice';
 import useSociete from '../hooks/useSociete';
+import usePrimaryColor from '../hooks/usePrimaryColor';
 import Layout from '../layout/Layout';
 import Container from '../layout/Container';
 
@@ -140,7 +141,7 @@ export default function OnlineScreen() {
     };
   }, []);
 
-  const primaryColor = theme?.colors?.primary || '#00865D';
+  const primaryColor = usePrimaryColor();
 
   return (
     <Layout>

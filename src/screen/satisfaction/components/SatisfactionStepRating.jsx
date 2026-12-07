@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Angry, Frown, Meh, Smile, Laugh, Loader2, ArrowRight, Check } from 'lucide-react';
 import StepActions from '../../../components/StepActions';
 import { resolveSatisfactionImageUrl } from '../../../services/satisfactionService';
+import { DEFAULT_PRIMARY_COLOR } from '../../../theme/themes';
 
 // Paroles visuelles & animations selon chaque niveau de sentiment (1..5)
 const EMOTICON_SPEECH = {
@@ -317,7 +318,7 @@ export default function SatisfactionStepRating({
                         ? 'text-white border-transparent shadow-xs scale-102'
                         : 'bg-white border-slate-200 text-slate-600 hover:border-slate-300 hover:bg-slate-50'
                     }`}
-                    style={isChecked ? { backgroundColor: theme?.colors?.primary || '#008056' } : {}}
+                    style={isChecked ? { backgroundColor: theme?.colors?.primary || DEFAULT_PRIMARY_COLOR } : {}}
                   >
                     {justif.label}
                   </button>
@@ -350,7 +351,7 @@ export default function SatisfactionStepRating({
           onNext={onNext}
           nextIcon={ArrowRight}
           isNextDisabled={!selectedSatis}
-          primaryColor={theme?.colors?.primary || '#008056'}
+          primaryColor={theme?.colors?.primary || DEFAULT_PRIMARY_COLOR}
         />
       )}
     </div>

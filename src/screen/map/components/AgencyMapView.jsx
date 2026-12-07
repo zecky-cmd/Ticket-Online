@@ -21,11 +21,12 @@ import { getAgenceSummary, isAgenceClosed } from '../../../hooks/useAgence';
 import useSociete from '../../../hooks/useSociete';
 import { CI_BOUNDS, MACRO_CLUSTER_THRESHOLD } from '../mapConfig';
 import { getGabState, getGabTypeLabel } from '../../../theme/gab';
+import { DEFAULT_PRIMARY_COLOR } from '../../../theme/themes';
 
 /**
  * Crée un pin d'agence en forme de goutte (SVG) avec monogramme de l'enseigne.
  */
-function createAgencyPin(color = '#008056', isSelected = false, brandLetter = 'S') {
+function createAgencyPin(color = DEFAULT_PRIMARY_COLOR, isSelected = false, brandLetter = 'S') {
   const size = isSelected ? 46 : 34;
   return L.divIcon({
     className: '',
@@ -112,7 +113,7 @@ function buildTooltipHtml(agency, primaryColor, brandLetter = 'S') {
     <div style="margin-top:8px;padding-top:7px;border-top:1px solid #f1f5f9;display:flex;flex-direction:column;gap:5px;">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;">
         <span style="font-weight:700;color:#64748b;display:flex;align-items:center;gap:4px;">
-          <span style="width:6px;height:6px;border-radius:50%;background:#008056;"></span>Caisse
+          <span style="width:6px;height:6px;border-radius:50%;background:${primaryColor};"></span>Caisse
         </span>
         <span style="font-weight:800;color:#0f172a;">${escapeHtml(caisse.waitLabel)} <span style="font-size:10px;font-weight:600;color:#94a3b8;">(${escapeHtml(caisse.waiting)} en att.${escapeHtml(caisseOperators)})</span></span>
       </div>
@@ -603,7 +604,7 @@ export default function AgencyMapView({
   agencies,
   selectedAgency,
   onSelectAgency,
-  primaryColor = '#008056',
+  primaryColor = DEFAULT_PRIMARY_COLOR,
   searchTargets,
   onBoundsChange,
   resetTrigger,

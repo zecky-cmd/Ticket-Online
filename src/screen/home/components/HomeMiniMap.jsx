@@ -4,16 +4,17 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { Map as MapIcon, Clock, Users, Navigation } from 'lucide-react';
 import { getAgenceSummary, isAgenceClosed } from '../../../hooks/useAgence';
+import { DEFAULT_PRIMARY_COLOR } from '../../../theme/themes';
 
 /**
  * Crée un marker circulaire moderne pour la mini-carte
  */
-function createMiniPin(color = '#00865D', isSelected = false) {
+function createMiniPin(color = DEFAULT_PRIMARY_COLOR, isSelected = false) {
   const size = isSelected ? 30 : 22;
   return L.divIcon({
     html: `
       <div style="position: relative; display: flex; align-items: center; justify-content: center; cursor: pointer;">
-        ${isSelected ? '<span style="position: absolute; width: 40px; height: 40px; border-radius: 9999px; background: rgba(0, 134, 93, 0.25); animation: ping 2s cubic-bezier(0, 0, 0.2, 1) infinite;"></span>' : ''}
+        ${isSelected ? `<span style="position: absolute; width: 40px; height: 40px; border-radius: 9999px; background: ${color}40; animation: ping 2s cubic-bezier(0, 0, 0.2, 1) infinite;"></span>` : ''}
         <div style="width: ${size}px; height: ${size}px; border-radius: 9999px; background: ${color}; border: 3px solid white; box-shadow: 0 3px 8px rgba(0,0,0,0.25); display: flex; align-items: center; justify-content: center;">
           <div style="width: 6px; height: 6px; border-radius: 9999px; background: white;"></div>
         </div>
@@ -52,7 +53,7 @@ export default function HomeMiniMap({
   onOpenMap,
   onOpenTicket,
   onOpenSatisfaction,
-  primaryColor = '#00865D'
+  primaryColor = DEFAULT_PRIMARY_COLOR
 }) {
   const defaultCenter = [5.3484, -4.0150]; // Abidjan Cocody
   const mapCenter = selectedAgency?.lat && selectedAgency?.lng

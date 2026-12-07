@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { CheckCircle2, Mail, MessageSquare, Clock } from 'lucide-react';
 import Button from '../../../components/Button';
+import { DEFAULT_PRIMARY_COLOR } from '../../../theme/themes';
 
 /**
  * Confirmation de la demande de rendez-vous.
@@ -19,7 +20,7 @@ import Button from '../../../components/Button';
  * @param {() => void} props.onDone
  */
 export default function TicketReceipt({ ticket, isGestionnaire: isGestionnaireProp, theme, onDone }) {
-  const primaryColor = theme?.colors?.primary || '#008056';
+  const primaryColor = theme?.colors?.primary || DEFAULT_PRIMARY_COLOR;
   const email = ticket?.email || '';
   const phoneNumber = ticket?.phoneNumber || '';
   const isGestionnaire =

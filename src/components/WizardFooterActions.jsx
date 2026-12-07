@@ -1,4 +1,5 @@
 import { Loader2, SkipForward } from 'lucide-react';
+import { DEFAULT_PRIMARY_COLOR } from '../theme/themes';
 
 /**
  * Barre d'actions de pied de parcours multi-étapes (Ticket, Satisfaction).
@@ -33,7 +34,7 @@ export default function WizardFooterActions({
   nextIcon = null,
   isLoading = false,
   isNextDisabled = false,
-  primaryColor = '#008056',
+  primaryColor = DEFAULT_PRIMARY_COLOR,
   className = '',
 }) {
   const isNextBlocked = isNextDisabled || isLoading;

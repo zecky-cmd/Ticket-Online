@@ -1,14 +1,24 @@
 import { useState } from 'react';
 import { ArrowRight, Play } from 'lucide-react';
+import { DEFAULT_PRIMARY_COLOR } from '../../../theme/themes';
 
 /**
- * Hero Banner Immersive — Conforme au découpage de la maquette
+ * Bannière d'accueil principale (Hero) de la page d'accueil.
  *
- * La photo de l'agence couvre toute la bannière en arrière-plan.
- * Un fond travaillé (dégradé blanc/lumière doux) à gauche assure
- * un contraste et une lisibilité parfaits pour le texte et les CTA.
+ * Structure et comportement :
+ * - Arrière-plan photo (`/image.jpg` avec repli automatique sur `/img/img1.jpg`).
+ * - Superposition de dégradés (horizontal sur desktop, vertical sur mobile) pour
+ *   garantir la lisibilité du titre et des boutons.
+ * - Marge basse volontairement généreuse (`pb-16 sm:pb-20 md:pb-24`) pour laisser
+ *   la barre `HomeQuickAccess` chevaucher le bas de la bannière.
+ * - Double action : ouverture de la prise de ticket (`onOpenTicket`) et affichage
+ *   dépliable de l'encart explicatif « Comment ça marche ? » (`showHowItWorks`).
+ *
+ * @param {Object} props
+ * @param {() => void} [props.onOpenTicket] - Callback appelé au clic sur « Prendre un ticket en ligne »
+ * @param {string} [props.primaryColor] - Couleur primaire appliquée au sous-titre d'accroche et au bouton principal
  */
-export default function HomeHero({ onOpenTicket, primaryColor = '#00865D' }) {
+export default function HomeHero({ onOpenTicket, primaryColor = DEFAULT_PRIMARY_COLOR }) {
   const [showHowItWorks, setShowHowItWorks] = useState(false);
 
   return (

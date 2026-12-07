@@ -1,5 +1,6 @@
 import { createSlice } from '@reduxjs/toolkit';
 import { SITE_CONFIG } from '../config/siteConfig';
+import { DEFAULT_PRIMARY_COLOR } from '../theme/themes';
 
 const initialState = {
   data: {
@@ -12,7 +13,7 @@ const initialState = {
     email: '',
     address: '',
     slogan: SITE_CONFIG.footer.tagline || '',
-    color: '#008056',
+    color: DEFAULT_PRIMARY_COLOR,
     raw: null,
   },
 };

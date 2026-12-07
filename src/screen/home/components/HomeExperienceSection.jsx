@@ -1,4 +1,5 @@
 import { Clock, ArrowRight } from 'lucide-react';
+import { DEFAULT_PRIMARY_COLOR } from '../../../theme/themes';
 
 /**
  *
@@ -8,7 +9,7 @@ import { Clock, ArrowRight } from 'lucide-react';
 export default function HomeExperienceSection({
   onOpenSatisfaction,
   onOpenTicket,
-  primaryColor = '#00865D',
+  primaryColor = DEFAULT_PRIMARY_COLOR,
 }) {
   return (
     <section className="mt-10 sm:mt-14 pb-8 sm:pb-14">

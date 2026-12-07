@@ -1,6 +1,7 @@
 import { User, Phone, Mail, Send, Check } from 'lucide-react';
 import StepActions from '../../../components/StepActions';
 import FormField from '../../../components/FormField';
+import { DEFAULT_PRIMARY_COLOR } from '../../../theme/themes';
 
 /**
  * Étape 4 : Vos coordonnées
@@ -19,7 +20,7 @@ export default function SatisfactionStepClientInfo({
   consentChecked = false,
   setConsentChecked,
 }) {
-  const primaryColor = theme?.colors?.primary || '#008056';
+  const primaryColor = theme?.colors?.primary || DEFAULT_PRIMARY_COLOR;
 
   const update = (/** @type {string} */ key) => (/** @type {React.ChangeEvent<HTMLInputElement>} */ e) => {
     setClientInfo((prev) => ({ ...prev, [key]: e.target.value }));

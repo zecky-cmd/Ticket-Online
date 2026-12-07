@@ -1,5 +1,6 @@
 import { useSelector } from 'react-redux';
 import { SITE_CONFIG } from '../config/siteConfig';
+import { DEFAULT_PRIMARY_COLOR } from '../theme/themes';
 
 /**
  * Résout l'identité complète de la société avec la cascade :
@@ -38,7 +39,7 @@ export default function useSociete(overrides = {}) {
     email: overrides.email || societe?.email || '',
     address: overrides.address || societe?.address || '',
     slogan: overrides.slogan || societe?.slogan || SITE_CONFIG.footer.tagline,
-    color: overrides.color || societe?.color || '#008056',
+    color: overrides.color || societe?.color || DEFAULT_PRIMARY_COLOR,
     appLink: overrides.appLink || societe?.appLink || '',
     contactLabel: overrides.contactLabel || SITE_CONFIG.contact.label,
     footerSuffix: SITE_CONFIG.footer.suffix,

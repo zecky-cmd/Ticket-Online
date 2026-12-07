@@ -145,3 +145,6 @@ export const THEMES = {
 const DEFAULT_THEME_KEY = 'vertBlanc';
 export const DEFAULT_THEME    = THEMES[DEFAULT_THEME_KEY];
 
+// Couleur primaire officielle du template : source unique des fallbacks
+export const DEFAULT_PRIMARY_COLOR = DEFAULT_THEME.colors.primary;
+

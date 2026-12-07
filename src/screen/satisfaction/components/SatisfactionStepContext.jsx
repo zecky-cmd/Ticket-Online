@@ -2,6 +2,7 @@ import { Loader2, ArrowRight } from 'lucide-react';
 import AgencyPicker from '../../../components/AgencyPicker';
 import ServicePrestationsPagedGrid from '../../../components/ServicePrestationsPagedGrid';
 import StepActions from '../../../components/StepActions';
+import { DEFAULT_PRIMARY_COLOR } from '../../../theme/themes';
 
 /**
  * Étape Opération — Agence & Prestations unifiées pour la Satisfaction
@@ -22,7 +23,7 @@ export default function SatisfactionStepContext({
   theme,
   hideActions = false,
 }) {
-  const primaryColor = theme?.colors?.primary || '#008056';
+  const primaryColor = theme?.colors?.primary || DEFAULT_PRIMARY_COLOR;
 
   const canContinue = Boolean(selectedAgencyId && selectedPrestationId);
 

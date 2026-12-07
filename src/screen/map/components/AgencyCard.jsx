@@ -1,5 +1,6 @@
 import { ChevronRight, Navigation } from 'lucide-react';
 import { getAgenceSummary } from '../../../hooks/useAgence';
+import usePrimaryColor from '../../../hooks/usePrimaryColor';
 import { getGabState } from '../../../theme/gab';
 import { formatDistance } from '../utils/geoUtils';
 
@@ -10,8 +11,9 @@ import { formatDistance } from '../utils/geoUtils';
  */
 export default function AgencyCard({ agency, isSelected, onClick }) {
   const { isGab, isClosed, caisse, gestionnaire, operatorsSummary } = getAgenceSummary(agency);
+  const primaryColor = usePrimaryColor();
   const gabState = isGab ? getGabState(agency.etat) : null;
-  const dotColor = isGab ? gabState.color : (isClosed ? '#94a3b8' : '#008056');
+  const dotColor = isGab ? gabState.color : (isClosed ? '#94a3b8' : primaryColor);
   const distanceFormatted = formatDistance(agency.distance);
 
   const subline = isGab

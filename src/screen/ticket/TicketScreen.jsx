@@ -15,6 +15,7 @@ import TicketReceipt from './components/TicketReceipt';
 import TicketDeliveryModal from './components/TicketDeliveryModal';
 import Modal from '../../components/Modal';
 import WizardFooterActions from '../../components/WizardFooterActions';
+import { DEFAULT_PRIMARY_COLOR } from '../../theme/themes';
 
 /** Formate une date ISO (YYYY-MM-DD) en libellé lisible fr (ex: Mercredi 12 Novembre). */
 function formatDateLabel(iso) {
@@ -621,7 +622,7 @@ export default function TicketScreen({
     isSubmitting,
   ]);
 
-  const primaryColor = theme?.colors?.primary || '#008056';
+  const primaryColor = theme?.colors?.primary || DEFAULT_PRIMARY_COLOR;
 
   return (
     <Modal

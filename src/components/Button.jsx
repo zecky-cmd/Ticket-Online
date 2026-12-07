@@ -1,5 +1,6 @@
 import { isValidElement } from 'react';
 import { Loader2 } from 'lucide-react';
+import { DEFAULT_PRIMARY_COLOR } from '../theme/themes';
 
 /**
  * Composant Button Universel & Paramétrable
@@ -24,7 +25,7 @@ export default function Button({
   disabled = false,
   iconStart: IconStart,
   iconEnd: IconEnd,
-  primaryColor = '#008056',
+  primaryColor = DEFAULT_PRIMARY_COLOR,
   type = 'button',
   onClick,
   className = '',

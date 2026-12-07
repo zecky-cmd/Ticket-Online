@@ -1,5 +1,6 @@
 import { ArrowRight } from 'lucide-react';
 import StepActions from '../../../components/StepActions';
+import { DEFAULT_PRIMARY_COLOR } from '../../../theme/themes';
 
 const NPS_OPTIONS = Array.from({ length: 11 }, (_, score) => {
   let color = '#dc2626'; // Rouge (0-3)
@@ -139,7 +140,7 @@ export default function SatisfactionStepNps({
           onNext={onNext}
           nextIcon={ArrowRight}
           isNextDisabled={npsNote === null}
-          primaryColor={theme?.colors?.primary || '#008056'}
+          primaryColor={theme?.colors?.primary || DEFAULT_PRIMARY_COLOR}
         />
       )}
     </div>

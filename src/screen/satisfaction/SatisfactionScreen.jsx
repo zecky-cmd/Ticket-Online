@@ -10,6 +10,7 @@ import TicketSidebarStepper from '../ticket/components/TicketSidebarStepper';
 import TicketFeedbackBanner from '../ticket/components/TicketFeedbackBanner';
 import Modal from '../../components/Modal';
 import WizardFooterActions from '../../components/WizardFooterActions';
+import { DEFAULT_PRIMARY_COLOR } from '../../theme/themes';
 
 const STEPS = [
   { id: 1, label: 'Opération' },
@@ -42,7 +43,7 @@ export default function SatisfactionScreen({
 
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [consentChecked, setConsentChecked] = useState(false);
-  const primaryColor = theme?.colors?.primary || '#008056';
+  const primaryColor = theme?.colors?.primary || DEFAULT_PRIMARY_COLOR;
 
   // Logique des boutons unifiés
   const canGoBack = step > 1 && !submitted;

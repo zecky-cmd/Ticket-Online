@@ -1,10 +1,25 @@
 import { Home, MapPin } from 'lucide-react';
+import { DEFAULT_PRIMARY_COLOR } from '../theme/themes';
 
 /**
- * Bottom Navigation Bar — Mobile First (Fidèle à la maquette)
+ * Barre de navigation inférieure fixe pour mobile (`md:hidden`).
  *
- * Visible uniquement sur mobile (md:hidden).
- * 5 onglets avec gestion de l'état actif et ouverture des modales Redux.
+ * Affiche 4 onglets principaux en bas de l'écran :
+ * - `home` (Accueil) : active l'onglet et remonte en haut de la page.
+ * - `agences` (Agences) : active l'onglet et ouvre la carte des agences (`onOpenMap`).
+ * - `avis` (Avis) : active l'onglet et ouvre l'enquête de satisfaction (`onOpenSatisfaction`).
+ * - `tickets` (Tickets) : active l'onglet et ouvre la prise de ticket (`onOpenTicket`).
+ *
+ * Utilise soit une icône Lucide teintée dynamiquement selon `primaryColor`,
+ * soit une image PNG dédiée (`satisfaction.png`, `ticket.png`).
+ *
+ * @param {Object} props
+ * @param {'home'|'agences'|'avis'|'tickets'} [props.activeTab='home'] - Identifiant de l'onglet actif
+ * @param {(tabId: string) => void} [props.onTabChange] - Callback appelé lors du changement d'onglet
+ * @param {() => void} [props.onOpenMap] - Ouvre la modale carte des agences
+ * @param {() => void} [props.onOpenSatisfaction] - Ouvre la modale d'enquête de satisfaction
+ * @param {() => void} [props.onOpenTicket] - Ouvre la modale de prise de ticket
+ * @param {string} [props.primaryColor] - Couleur primaire appliquée à l'onglet actif
  */
 export default function BottomNav({
   activeTab = 'home',
@@ -12,7 +27,7 @@ export default function BottomNav({
   onOpenMap,
   onOpenSatisfaction,
   onOpenTicket,
-  primaryColor = '#00865D'
+  primaryColor = DEFAULT_PRIMARY_COLOR
 }) {
   const tabs = [
     {

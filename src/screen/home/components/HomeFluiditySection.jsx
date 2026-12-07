@@ -1,6 +1,7 @@
 import SectionCard from '../../../layout/SectionCard';
 import HomeAgencyStatsCard from './HomeAgencyStatsCard';
 import HomeMiniMap from './HomeMiniMap';
+import { DEFAULT_PRIMARY_COLOR } from '../../../theme/themes';
 
 /**
  * Section Fluidité en Temps Réel
@@ -18,7 +19,7 @@ export default function HomeFluiditySection({
   onOpenMap,
   onOpenTicket,
   onOpenSatisfaction,
-  primaryColor = '#00865D',
+  primaryColor = DEFAULT_PRIMARY_COLOR,
 }) {
   // Agence active : celle sélectionnée ou la première de la liste (aucune donnée simulée)
   const activeAgency = selectedAgency || agencies[0] || null;

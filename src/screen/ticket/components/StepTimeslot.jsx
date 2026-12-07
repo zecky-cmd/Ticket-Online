@@ -8,6 +8,7 @@ import {
   Loader2,
   Calendar,
 } from 'lucide-react';
+import { DEFAULT_PRIMARY_COLOR } from '../../../theme/themes';
 
 const WEEKDAYS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
 
@@ -48,7 +49,7 @@ export default function StepTimeslot({
   dayLoading = false,
   theme,
 }) {
-  const primaryColor = theme?.colors?.primary || '#008056';
+  const primaryColor = theme?.colors?.primary || DEFAULT_PRIMARY_COLOR;
   const today = useMemo(() => {
     const now = new Date();
     now.setHours(0, 0, 0, 0);
