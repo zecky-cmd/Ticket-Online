@@ -8,9 +8,9 @@ const SERVEUR = {
   ORIGINE: window.location.origin,
   HOSTNAME: window.location.hostname,
   PROTOCOL: window.location.protocol + '//',
-  SYNAPSE: 'SYNAPSEPCDEV07',
+  SYNAPSE: '10.10.30.100',
   REVERSE_PROXY: 'https://gfadiffuseur-backend.apps.bni',
-  PORT_GFA: '9081',
+  PORT_GFA: '9083',
   RACINE_API: 's2q',
 };
 
