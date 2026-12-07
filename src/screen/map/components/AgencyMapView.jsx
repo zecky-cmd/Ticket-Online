@@ -17,16 +17,15 @@ import {
   Minus,
   X,
 } from 'lucide-react';
-import { SITE_CONFIG } from '../../../config/siteConfig';
+import { getAgenceSummary, isAgenceClosed } from '../../../hooks/useAgence';
+import useSociete from '../../../hooks/useSociete';
 import { CI_BOUNDS, MACRO_CLUSTER_THRESHOLD } from '../mapConfig';
 import { getGabState, getGabTypeLabel } from '../../../theme/gab';
-
-const BRAND_LETTER = (SITE_CONFIG.brand.entreprise || 'S').charAt(0).toUpperCase();
 
 /**
  * Crée un pin d'agence en forme de goutte (SVG) avec monogramme de l'enseigne.
  */
-function createAgencyPin(color = '#008056', isSelected = false) {
+function createAgencyPin(color = '#008056', isSelected = false, brandLetter = 'S') {
   const size = isSelected ? 46 : 34;
   return L.divIcon({
     className: '',
@@ -52,7 +51,7 @@ function createAgencyPin(color = '#008056', isSelected = false) {
           font-size: ${Math.round(size * 0.32)}px;
           line-height: 1;
           color: ${color};
-        ">${BRAND_LETTER}</span>
+        ">${brandLetter}</span>
       </div>`,
     iconSize: [size, size],
     iconAnchor: [size / 2, size],
@@ -104,46 +103,34 @@ function escapeHtml(value) {
 }
 
 /** HTML du tooltip de survol d'une agence — affiche le nom, les personnes en attente et le temps estimé par famille de prestation */
-function buildTooltipHtml(agency, primaryColor) {
-  const hasCaisse = agency.caisse && (agency.caisse.waiting != null || agency.caisse.waitMinutes != null);
-  const hasGestionnaire = agency.gestionnaire && (agency.gestionnaire.waiting != null || agency.gestionnaire.waitMinutes != null);
+function buildTooltipHtml(agency, primaryColor, brandLetter = 'S') {
+  const { caisse, gestionnaire, waitingClients, waitTimeLabel } = getAgenceSummary(agency);
+  const caisseOperators = caisse.operatorsLabel ? ` · ${caisse.operatorsLabel}` : '';
+  const gestOperators = gestionnaire.operatorsLabel ? ` · ${gestionnaire.operatorsLabel}` : '';
 
-  const caisseWaitMin = agency.caisse?.waitMinutes ?? agency.waitMinutes ?? 0;
-  const caisseWaiting = agency.caisse?.waiting ?? 0;
-  const caisseOperators = agency.caisse?.operatorsPresent;
-
-  const gestWaitMin = agency.gestionnaire?.waitMinutes ?? agency.waitMinutes ?? 0;
-  const gestWaiting = agency.gestionnaire?.waiting ?? 0;
-  const gestOperators = agency.gestionnaire?.operatorsPresent;
-
-  const caisseOperatorsLabel =
-    caisseOperators != null ? ` · ${caisseOperators} caissier${caisseOperators > 1 ? 's' : ''}` : '';
-  const gestOperatorsLabel =
-    gestOperators != null ? ` · ${gestOperators} gestionnaire${gestOperators > 1 ? 's' : ''}` : '';
-
-  const waitBlock = (hasCaisse || hasGestionnaire) ? `
+  const waitBlock = (agency.caisse || agency.gestionnaire) ? `
     <div style="margin-top:8px;padding-top:7px;border-top:1px solid #f1f5f9;display:flex;flex-direction:column;gap:5px;">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;">
         <span style="font-weight:700;color:#64748b;display:flex;align-items:center;gap:4px;">
           <span style="width:6px;height:6px;border-radius:50%;background:#008056;"></span>Caisse
         </span>
-        <span style="font-weight:800;color:#0f172a;">${escapeHtml(caisseWaitMin)} min <span style="font-size:10px;font-weight:600;color:#94a3b8;">(${escapeHtml(caisseWaiting)} en att.${escapeHtml(caisseOperatorsLabel)})</span></span>
+        <span style="font-weight:800;color:#0f172a;">${escapeHtml(caisse.waitLabel)} <span style="font-size:10px;font-weight:600;color:#94a3b8;">(${escapeHtml(caisse.waiting)} en att.${escapeHtml(caisseOperators)})</span></span>
       </div>
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;">
         <span style="font-weight:700;color:#64748b;display:flex;align-items:center;gap:4px;">
           <span style="width:6px;height:6px;border-radius:50%;background:#0284c7;"></span>Gestionnaire
         </span>
-        <span style="font-weight:800;color:#0f172a;">${escapeHtml(gestWaitMin)} min <span style="font-size:10px;font-weight:600;color:#94a3b8;">(${escapeHtml(gestWaiting)} en att.${escapeHtml(gestOperatorsLabel)})</span></span>
+        <span style="font-weight:800;color:#0f172a;">${escapeHtml(gestionnaire.waitLabel)} <span style="font-size:10px;font-weight:600;color:#94a3b8;">(${escapeHtml(gestionnaire.waiting)} en att.${escapeHtml(gestOperators)})</span></span>
       </div>
     </div>` : `
     <div style="margin-top:8px;padding-top:7px;border-top:1px solid #f1f5f9;display:flex;gap:12px;">
       <div style="display:flex;flex-direction:column;align-items:center;gap:1px;">
-        <span style="font-size:14px;font-weight:900;color:#0f172a;line-height:1;">${escapeHtml(agency.waitingClients ?? 0)}</span>
+        <span style="font-size:14px;font-weight:900;color:#0f172a;line-height:1;">${escapeHtml(waitingClients)}</span>
         <span style="font-size:10px;color:#64748b;white-space:nowrap;">en attente</span>
       </div>
       <div style="width:1px;background:#e2e8f0;align-self:stretch;"></div>
       <div style="display:flex;flex-direction:column;align-items:center;gap:1px;">
-        <span style="font-size:14px;font-weight:900;color:#0f172a;line-height:1;">${escapeHtml(agency.waitMinutes ?? 0)} min</span>
+        <span style="font-size:14px;font-weight:900;color:#0f172a;line-height:1;">${escapeHtml(waitTimeLabel)}</span>
         <span style="font-size:10px;color:#64748b;white-space:nowrap;">attente estimée</span>
       </div>
     </div>`;
@@ -151,7 +138,7 @@ function buildTooltipHtml(agency, primaryColor) {
   return `
     <div style="min-width:170px;max-width:240px;">
       <div style="display:flex;align-items:center;gap:8px;">
-        <span style="width:28px;height:28px;border-radius:50%;background:${primaryColor};color:#fff;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:11px;flex-shrink:0;">${escapeHtml(BRAND_LETTER)}</span>
+        <span style="width:28px;height:28px;border-radius:50%;background:${primaryColor};color:#fff;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:11px;flex-shrink:0;">${escapeHtml(brandLetter)}</span>
         <div style="min-width:0;flex:1;">
           <p style="margin:0;font-size:12px;font-weight:700;color:#0f172a;line-height:1.3;">${escapeHtml(agency.name)}</p>
           ${agency.city ? `<p style="margin:2px 0 0;font-size:10px;color:#64748b;">${escapeHtml(agency.city)}</p>` : ''}
@@ -236,7 +223,7 @@ function createClusterIcon(cluster) {
  * - Micro-clusters bleus chiffrés pour les agences proches ;
  * - Éclatement au zoom : natif au plugin.
  */
-function MarkerClusterGroup({ agencies, selectedAgency, onSelectAgency, primaryColor }) {
+function MarkerClusterGroup({ agencies, selectedAgency, onSelectAgency, primaryColor, brandLetter }) {
   const map = useMap();
 
   useEffect(() => {
@@ -261,15 +248,15 @@ function MarkerClusterGroup({ agencies, selectedAgency, onSelectAgency, primaryC
       .filter((a) => a.lat != null && a.lng != null)
       .map((agency) => {
         const isGab = agency.kind === 'gab';
-        const isClosed = agency.status === 'Fermé';
+        const isClosed = isAgenceClosed(agency);
         const pinColor = isClosed ? '#94a3b8' : primaryColor;
         const icon = isGab
           ? createGabPin(agency.etat, selectedAgency?.id === agency.id)
-          : createAgencyPin(pinColor, selectedAgency?.id === agency.id);
+          : createAgencyPin(pinColor, selectedAgency?.id === agency.id, brandLetter);
         const marker = L.marker([agency.lat, agency.lng], { icon });
         marker.city = agency.city;
         marker.bindTooltip(
-          isGab ? buildGabTooltipHtml(agency) : buildTooltipHtml(agency, primaryColor),
+          isGab ? buildGabTooltipHtml(agency) : buildTooltipHtml(agency, primaryColor, brandLetter),
           {
             direction: 'top',
             offset: [0, -12],
@@ -288,7 +275,7 @@ function MarkerClusterGroup({ agencies, selectedAgency, onSelectAgency, primaryC
       map.removeLayer(clusterGroup);
       clusterGroup.clearLayers();
     };
-  }, [agencies, selectedAgency, onSelectAgency, primaryColor, map]);
+  }, [agencies, selectedAgency, onSelectAgency, primaryColor, brandLetter, map]);
 
   return null;
 }
@@ -622,6 +609,7 @@ export default function AgencyMapView({
   resetTrigger,
   onLocationFound,
 }) {
+  const { brandLetter } = useSociete();
   const [isRefreshing, setIsRefreshing] = useState(false);
 
   const handleRefresh = (map) => {
@@ -675,6 +663,7 @@ export default function AgencyMapView({
           selectedAgency={selectedAgency}
           onSelectAgency={onSelectAgency}
           primaryColor={primaryColor}
+          brandLetter={brandLetter}
         />
       </MapContainer>
     </div>

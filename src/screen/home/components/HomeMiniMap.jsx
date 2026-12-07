@@ -3,6 +3,7 @@ import { MapContainer, TileLayer, Marker, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { Map as MapIcon, Clock, Users, Navigation } from 'lucide-react';
+import { getAgenceSummary, isAgenceClosed } from '../../../hooks/useAgence';
 
 /**
  * Crée un marker circulaire moderne pour la mini-carte
@@ -44,20 +45,6 @@ function MiniMapResize() {
   return null;
 }
 
-/**
- * Détermine l'heure de fermeture au format minuscule (ex: "18h00" ou "20h00")
- */
-function formatClosingTime(agency) {
-  if (agency?.openUntil) return agency.openUntil.toLowerCase();
-  if (agency?.hours) {
-    const parts = agency.hours.split(/[-–à]/);
-    if (parts.length > 1) {
-      return parts[parts.length - 1].trim().toLowerCase();
-    }
-  }
-  return '18h00';
-}
-
 export default function HomeMiniMap({
   agencies = [],
   selectedAgency,
@@ -71,6 +58,13 @@ export default function HomeMiniMap({
   const mapCenter = selectedAgency?.lat && selectedAgency?.lng
     ? [selectedAgency.lat, selectedAgency.lng]
     : defaultCenter;
+  const {
+    waitTimeLabel,
+    waitingClientsLabel,
+    isOpen,
+    closingTime,
+    directionsUrl,
+  } = getAgenceSummary(selectedAgency);
 
   return (
     <div className="w-full h-full min-h-[300px] sm:min-h-[340px] relative rounded-3xl overflow-hidden border border-slate-200/90 shadow-sm bg-slate-100 isolate z-0">
@@ -107,8 +101,8 @@ export default function HomeMiniMap({
           .filter((a) => a.lat != null && a.lng != null)
           .map((agency) => {
             const isSelected = selectedAgency?.id === agency.id;
-            const isAgencyClosed = agency.status === 'Fermé' || agency.affluence === 'fermee';
-            const color = isAgencyClosed ? '#94a3b8' : primaryColor;
+            const isClosed = isAgenceClosed(agency);
+            const color = isClosed ? '#94a3b8' : primaryColor;
             return (
               <Marker
                 key={agency.id}
@@ -125,19 +119,6 @@ export default function HomeMiniMap({
 
       {/* ── Fiche Flottante Google Maps en Bas : Agence Active ── */}
       {selectedAgency && (() => {
-        const waitTime = selectedAgency.currentWaitTime || (selectedAgency.waitMinutes != null ? `${selectedAgency.waitMinutes} min` : '0 min');
-        const waitingCount = selectedAgency.waitingClients ?? 0;
-        const closingTime = formatClosingTime(selectedAgency);
-        const isOpen = selectedAgency.status !== 'Fermé';
-        const hasCoordinates = selectedAgency.lat != null && selectedAgency.lng != null;
-        const directionsUrl = hasCoordinates
-          ? `https://www.google.com/maps/dir/?api=1&destination=${selectedAgency.lat},${selectedAgency.lng}`
-          : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-              [selectedAgency.name || 'BNI', selectedAgency.address, selectedAgency.city]
-                .filter(Boolean)
-                .join(' ')
-            )}`;
-
         return (
           <div className="absolute bottom-3 left-3 right-3 sm:left-4 sm:right-4 z-[1000] pointer-events-auto animate-in fade-in-50 duration-150">
             <div className="bg-white/95 backdrop-blur-md rounded-2xl shadow-xl border border-slate-200/90 p-3 sm:p-3.5 flex items-center justify-between gap-3">
@@ -163,12 +144,12 @@ export default function HomeMiniMap({
                 <div className="mt-0.5 text-[10px] sm:text-[11px] text-slate-500 lowercase flex items-center gap-2 flex-wrap">
                   <span className="inline-flex items-center gap-1">
                     <Clock className="w-3 h-3 text-slate-400 shrink-0" />
-                    <span>{waitTime} d'attente</span>
+                    <span>{waitTimeLabel} d'attente</span>
                   </span>
                   <span className="text-slate-300">•</span>
                   <span className="inline-flex items-center gap-1">
                     <Users className="w-3 h-3 text-slate-400 shrink-0" />
-                    <span>{waitingCount} {waitingCount > 1 ? 'personnes' : 'personne'} en attente</span>
+                    <span>{waitingClientsLabel} en attente</span>
                   </span>
                 </div>
               </div>

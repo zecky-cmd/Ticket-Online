@@ -1,4 +1,5 @@
 import { Users, ArrowRight, TrendingUp, TrendingDown, Minus } from 'lucide-react';
+import { getAgenceSummary } from '../../../hooks/useAgence';
 
 /** Tendance des 60 dernières minutes (str_agetrend). */
 const TREND_CONFIG = {
@@ -10,25 +11,22 @@ const TREND_CONFIG = {
 /**
  * Sous-carte de ventilation par pôle (Caisse / Gestionnaire).
  */
-function RoleQueueCard({ label, data, singularRole, pluralRole }) {
-  const operators = data?.operatorsPresent;
-
+function RoleQueueCard({ label, summary }) {
   return (
     <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
       <div className="text-[10px] uppercase font-bold tracking-wider text-slate-400">
         {label}
       </div>
       <div className="mt-1 text-sm font-extrabold text-slate-900">
-        {data?.waiting ?? 0}{' '}
+        {summary?.waiting ?? 0}{' '}
         <span className="text-[11px] font-medium text-slate-500">en attente</span>
       </div>
       <div className="text-[11px] text-slate-500">
-        {data?.currentWaitTime ||
-          (data?.waitMinutes != null ? `${data.waitMinutes} min` : '—')}
+        {summary?.waitLabel || '—'}
       </div>
-      {operators != null && (
+      {summary?.operatorsLabel && (
         <div className="text-[10px] text-slate-400">
-          {operators} {operators > 1 ? pluralRole : singularRole}
+          {summary.operatorsLabel}
         </div>
       )}
     </div>
@@ -45,6 +43,8 @@ function RoleQueueCard({ label, data, singularRole, pluralRole }) {
  * @param {() => void} props.onOpenMap - Action d'ouverture de la carte complète des agences
  */
 export default function HomeAgencyStatsCard({ agency, loading = false, onOpenMap }) {
+  const { isClosed, waitingClients, caisse, gestionnaire, hasSplit } = getAgenceSummary(agency);
+
   if (!agency) {
     return (
       <div className="bg-white rounded-3xl p-5 sm:p-7 shadow-sm border border-slate-100 flex flex-col items-center justify-center text-center min-h-[220px]">
@@ -62,12 +62,7 @@ export default function HomeAgencyStatsCard({ agency, loading = false, onOpenMap
     );
   }
 
-  const isClosed = agency.affluence === 'fermee' || agency.status === 'Fermé';
-  const waitingCount = agency.waitingClients ?? 0;
   const trend = TREND_CONFIG[agency.trend] || null;
-  const caisse = agency.caisse;
-  const gestionnaire = agency.gestionnaire;
-  const hasSplit = caisse?.waiting != null || gestionnaire?.waiting != null;
   const topPrestations = [...(agency.prestations || [])]
     .filter((p) => p.waiting > 0 || p.waitMinutes > 0)
     .sort((a, b) => (b.waitMinutes ?? 0) - (a.waitMinutes ?? 0))
@@ -111,25 +106,15 @@ export default function HomeAgencyStatsCard({ agency, loading = false, onOpenMap
             </div>
           </div>
           <div className="text-3xl sm:text-4xl font-black text-slate-900 tracking-tight">
-            {String(waitingCount).padStart(2, '0')}
+            {String(waitingClients).padStart(2, '0')}
           </div>
         </div>
 
         {/* Ventilation caisse / gestionnaire (nouveaux indicateurs S2Q V3) */}
         {hasSplit && !isClosed && (
           <div className="mt-3 grid grid-cols-2 gap-3">
-            <RoleQueueCard
-              label="Caisse"
-              data={caisse}
-              singularRole="caissier"
-              pluralRole="caissiers"
-            />
-            <RoleQueueCard
-              label="Gestionnaire"
-              data={gestionnaire}
-              singularRole="gestionnaire"
-              pluralRole="gestionnaires"
-            />
+            <RoleQueueCard label="Caisse" summary={caisse} />
+            <RoleQueueCard label="Gestionnaire" summary={gestionnaire} />
           </div>
         )}
 

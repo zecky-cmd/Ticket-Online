@@ -1,11 +1,10 @@
 import { MapPin, Phone, Clock, X, RotateCcw, Compass, Navigation, Landmark, Wallet, Wrench, Accessibility, Smile } from 'lucide-react';
 import Button from '../../../components/ui/Button';
 import Link from '../../../components/ui/Link';
-import { SITE_CONFIG } from '../../../config/siteConfig';
+import { getAgenceSummary } from '../../../hooks/useAgence';
+import useSociete from '../../../hooks/useSociete';
 import { formatDistance } from '../utils/geoUtils';
 import { getGabState, getGabTypeLabel, getGabEmplacementLabel } from '../../../theme/gab';
-
-const BRAND_LETTER = (SITE_CONFIG.brand.entreprise || 'S').charAt(0).toUpperCase();
 
 /** Obtient la date de maintenance formatée (JJ/MM/AAAA) */
 function formatDate(iso) {
@@ -21,8 +20,8 @@ function formatDate(iso) {
  * Variante GAB : état, opérations et informations pratiques — pas de prise de ticket.
  */
 export default function AgencyFloatingCard({ agency, theme, onClose, onReset, onTakeTicket, onSatisfaction }) {
-  const isGab = agency.kind === 'gab';
-  const isOpen = agency?.status === 'Ouvert';
+  const { brandLetter } = useSociete();
+  const { isGab, isClosed, isOpen, caisse, gestionnaire, directionsUrl } = getAgenceSummary(agency);
   const gabState = isGab ? getGabState(agency.etat) : null;
 
   const gabOps = isGab
@@ -43,7 +42,7 @@ export default function AgencyFloatingCard({ agency, theme, onClose, onReset, on
           className="w-10 h-10 rounded-xl flex items-center justify-center text-white shrink-0"
           style={{ backgroundColor: isGab ? gabState.color : theme?.colors?.primary }}
         >
-          {isGab ? <Landmark className="w-5 h-5" /> : <span className="font-black text-sm">{BRAND_LETTER}</span>}
+          {isGab ? <Landmark className="w-5 h-5" /> : <span className="font-black text-sm">{brandLetter}</span>}
         </div>
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
@@ -74,7 +73,7 @@ export default function AgencyFloatingCard({ agency, theme, onClose, onReset, on
               }`}
             >
               <span className={`w-1.5 h-1.5 rounded-full ${isOpen ? 'bg-primary-500' : 'bg-slate-400'}`} />
-              {agency.status || 'Ouvert'}
+              {isClosed ? 'Fermé' : (agency.status || 'Ouvert')}
             </span>
           )}
           {formatDistance(agency.distance) && (
@@ -105,15 +104,15 @@ export default function AgencyFloatingCard({ agency, theme, onClose, onReset, on
               </span>
               <div className="flex items-baseline gap-1 mt-0.5">
                 <span className="font-extrabold text-xs text-slate-900">
-                  {agency.caisse?.waitMinutes != null ? `${agency.caisse.waitMinutes} min` : `${agency.waitMinutes ?? 0} min`}
+                  {caisse.waitLabel}
                 </span>
                 <span className="text-[10px] text-slate-400">
-                  ({agency.caisse?.waiting ?? 0} en att.)
+                  ({caisse.waiting} en att.)
                 </span>
               </div>
-              {agency.caisse?.operatorsPresent != null && (
+              {caisse.operatorsLabel && (
                 <span className="text-[10px] text-slate-400">
-                  {agency.caisse.operatorsPresent} caissier{agency.caisse.operatorsPresent > 1 ? 's' : ''}
+                  {caisse.operatorsLabel}
                 </span>
               )}
             </div>
@@ -125,15 +124,15 @@ export default function AgencyFloatingCard({ agency, theme, onClose, onReset, on
               </span>
               <div className="flex items-baseline gap-1 mt-0.5">
                 <span className="font-extrabold text-xs text-slate-900">
-                  {agency.gestionnaire?.waitMinutes != null ? `${agency.gestionnaire.waitMinutes} min` : `${agency.waitMinutes ?? 0} min`}
+                  {gestionnaire.waitLabel}
                 </span>
                 <span className="text-[10px] text-slate-400">
-                  ({agency.gestionnaire?.waiting ?? 0} en att.)
+                  ({gestionnaire.waiting} en att.)
                 </span>
               </div>
-              {agency.gestionnaire?.operatorsPresent != null && (
+              {gestionnaire.operatorsLabel && (
                 <span className="text-[10px] text-slate-400">
-                  {agency.gestionnaire.operatorsPresent} gestionnaire{agency.gestionnaire.operatorsPresent > 1 ? 's' : ''}
+                  {gestionnaire.operatorsLabel}
                 </span>
               )}
             </div>
@@ -226,7 +225,7 @@ export default function AgencyFloatingCard({ agency, theme, onClose, onReset, on
       <div className="px-3.5 pb-3.5 space-y-2">
         {isGab ? (
           <Link
-            to={`https://www.google.com/maps/dir/?api=1&destination=${agency.lat},${agency.lng}`}
+            to={directionsUrl}
             className="w-full min-h-[44px] px-3 rounded-xl text-white text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
             style={{ backgroundColor: theme?.colors?.primary }}
           >
@@ -264,7 +263,7 @@ export default function AgencyFloatingCard({ agency, theme, onClose, onReset, on
         <div className="flex gap-2">
           {!isGab && (
             <Link
-              to={`https://www.google.com/maps/dir/?api=1&destination=${agency.lat},${agency.lng}`}
+              to={directionsUrl}
               className="flex-1 min-h-[40px] px-3 rounded-xl bg-white hover:bg-primary-50 text-primary-500 border border-primary-500 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
             >
               <Compass className="w-3.5 h-3.5" />

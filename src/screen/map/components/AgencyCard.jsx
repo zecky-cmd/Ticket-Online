@@ -1,4 +1,5 @@
 import { ChevronRight, Navigation } from 'lucide-react';
+import { getAgenceSummary } from '../../../hooks/useAgence';
 import { getGabState } from '../../../theme/gab';
 import { formatDistance } from '../utils/geoUtils';
 
@@ -8,25 +9,10 @@ import { formatDistance } from '../utils/geoUtils';
  * Variante GAB : pastille d'état, badge « GAB », 24h/24 et opérations — sans indicateurs d'attente.
  */
 export default function AgencyCard({ agency, isSelected, onClick }) {
-  const isGab = agency.kind === 'gab';
+  const { isGab, isClosed, caisse, gestionnaire, operatorsSummary } = getAgenceSummary(agency);
   const gabState = isGab ? getGabState(agency.etat) : null;
-  const isClosed = agency.status === 'Fermé';
   const dotColor = isGab ? gabState.color : (isClosed ? '#94a3b8' : '#008056');
   const distanceFormatted = formatDistance(agency.distance);
-
-  // Effectifs présents par famille (entiers du contrat agencesLive)
-  const caisseOperators = agency.caisse?.operatorsPresent;
-  const gestionnaireOperators = agency.gestionnaire?.operatorsPresent;
-  const operatorsSummary = !isGab
-    ? [
-        caisseOperators != null ? `${caisseOperators} caissier${caisseOperators > 1 ? 's' : ''}` : null,
-        gestionnaireOperators != null
-          ? `${gestionnaireOperators} gestionnaire${gestionnaireOperators > 1 ? 's' : ''}`
-          : null,
-      ]
-        .filter(Boolean)
-        .join(' · ')
-    : '';
 
   const subline = isGab
     ? [agency.h24 ? '24h/24' : '', agency.city].filter(Boolean).join(' · ')
@@ -91,20 +77,20 @@ export default function AgencyCard({ agency, isSelected, onClick }) {
             <div className="flex items-center gap-1 text-[11px] leading-tight">
               <span className="text-[10px] font-bold text-slate-500">Caisse :</span>
               <span className="font-extrabold text-slate-900 text-xs">
-                {agency.caisse?.waitMinutes != null ? `${agency.caisse.waitMinutes} min` : (agency.waitMinutes != null ? `${agency.waitMinutes} min` : '0 min')}
+                {caisse.waitLabel}
               </span>
               <span className="text-slate-400 text-[10px]">
-                ({agency.caisse?.waiting ?? 0} <span className="hidden sm:inline">en att.</span>)
+                ({caisse.waiting} <span className="hidden sm:inline">en att.</span>)
               </span>
             </div>
             {/* Gestionnaire */}
             <div className="flex items-center gap-1 text-[11px] leading-tight">
               <span className="text-[10px] font-bold text-slate-500">Gestionnaire :</span>
               <span className="font-extrabold text-slate-900 text-xs">
-                {agency.gestionnaire?.waitMinutes != null ? `${agency.gestionnaire.waitMinutes} min` : (agency.waitMinutes != null ? `${agency.waitMinutes} min` : '0 min')}
+                {gestionnaire.waitLabel}
               </span>
               <span className="text-slate-400 text-[10px]">
-                ({agency.gestionnaire?.waiting ?? 0} <span className="hidden sm:inline">en att.</span>)
+                ({gestionnaire.waiting} <span className="hidden sm:inline">en att.</span>)
               </span>
             </div>
           </div>
