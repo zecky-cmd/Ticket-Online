@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { MapPin, Phone } from 'lucide-react';
-import SearchSelect from './ui/SearchSelect';
+import SearchSelect from './SearchSelect';
 
 /**
  * Bloc de sélection d'agence partagé entre les parcours Ticket et Satisfaction :

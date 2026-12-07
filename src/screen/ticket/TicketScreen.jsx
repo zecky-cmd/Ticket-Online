@@ -13,8 +13,8 @@ import StepTimeslot from './components/StepTimeslot';
 import StepCustomerInfo from './components/StepCustomerInfo';
 import TicketReceipt from './components/TicketReceipt';
 import TicketDeliveryModal from './components/TicketDeliveryModal';
-import Modal from '../../components/ui/Modal';
-import WizardFooterActions from '../../components/ui/WizardFooterActions';
+import Modal from '../../components/Modal';
+import WizardFooterActions from '../../components/WizardFooterActions';
 
 /** Formate une date ISO (YYYY-MM-DD) en libellé lisible fr (ex: Mercredi 12 Novembre). */
 function formatDateLabel(iso) {

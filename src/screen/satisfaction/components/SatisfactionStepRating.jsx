@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Angry, Frown, Meh, Smile, Laugh, Loader2, ArrowRight, Check } from 'lucide-react';
-import StepActions from '../../../components/ui/StepActions';
+import StepActions from '../../../components/StepActions';
 import { resolveSatisfactionImageUrl } from '../../../services/satisfactionService';
 
 // Paroles visuelles & animations selon chaque niveau de sentiment (1..5)

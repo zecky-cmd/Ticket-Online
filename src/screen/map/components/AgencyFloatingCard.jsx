@@ -1,6 +1,6 @@
 import { MapPin, Phone, Clock, X, RotateCcw, Compass, Navigation, Landmark, Wallet, Wrench, Accessibility, Smile } from 'lucide-react';
-import Button from '../../../components/ui/Button';
-import Link from '../../../components/ui/Link';
+import Button from '../../../components/Button';
+import Link from '../../../components/Link';
 import { getAgenceSummary } from '../../../hooks/useAgence';
 import useSociete from '../../../hooks/useSociete';
 import { formatDistance } from '../utils/geoUtils';

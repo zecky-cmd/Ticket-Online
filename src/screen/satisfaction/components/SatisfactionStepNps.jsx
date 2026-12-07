@@ -1,5 +1,5 @@
 import { ArrowRight } from 'lucide-react';
-import StepActions from '../../../components/ui/StepActions';
+import StepActions from '../../../components/StepActions';
 
 const NPS_OPTIONS = Array.from({ length: 11 }, (_, score) => {
   let color = '#dc2626'; // Rouge (0-3)

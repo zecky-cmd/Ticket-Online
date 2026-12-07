@@ -1,7 +1,7 @@
 import { Loader2, ArrowRight } from 'lucide-react';
 import AgencyPicker from '../../../components/AgencyPicker';
 import ServicePrestationsPagedGrid from '../../../components/ServicePrestationsPagedGrid';
-import StepActions from '../../../components/ui/StepActions';
+import StepActions from '../../../components/StepActions';
 
 /**
  * Étape Opération — Agence & Prestations unifiées pour la Satisfaction
