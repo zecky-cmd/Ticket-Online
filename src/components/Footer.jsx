@@ -1,6 +1,5 @@
-import { useSelector } from 'react-redux';
 import Link from './ui/Link';
-import { SITE_CONFIG } from '../config/siteConfig';
+import useSociete from '../hooks/useSociete';
 
 /**
  * Composant Footer (Pied de page minimaliste blanc)
@@ -12,14 +11,16 @@ import { SITE_CONFIG } from '../config/siteConfig';
  */
 export default function Footer({
   brandName: brandNameProp,
-  brandSuffix = SITE_CONFIG.footer.suffix,
+  brandSuffix: brandSuffixProp,
   tagline: taglineProp,
   year = new Date().getFullYear(),
   className = ''
 }) {
-  const societe = useSelector((state) => state.societe?.data);
-  const brandName = brandNameProp || societe?.name || SITE_CONFIG.brand.entreprise || 'BNI';
-  const tagline = taglineProp || societe?.slogan || SITE_CONFIG.footer.tagline;
+  const { name: brandName, slogan: tagline, footerSuffix } = useSociete({
+    name: brandNameProp,
+    slogan: taglineProp,
+  });
+  const brandSuffix = brandSuffixProp !== undefined ? brandSuffixProp : footerSuffix;
   return (
     <footer className={`w-full bg-surface-light border-t border-slate-200 text-slate-500 py-1.5 sm:py-2.5 px-4 sm:px-8 lg:px-12 select-none ${className}`}>
       <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 sm:gap-4 text-[11px] sm:text-xs">

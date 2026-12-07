@@ -6,9 +6,9 @@ import { openModal, closeModal } from '../features/modalSlice';
 import { setSelectedAgency as setReduxSelectedAgency } from '../features/agencySlice';
 import { setSocieteData } from '../features/societeSlice';
 import { setCustomPrimaryColor } from '../features/themeSlice';
+import useSociete from '../hooks/useSociete';
 import Layout from '../layout/Layout';
 import Container from '../layout/Container';
-import SectionCard from '../layout/SectionCard';
 
 // Composants de la page d'accueil Synapse S2Q
 import HomeHero from './home/components/HomeHero';
@@ -38,6 +38,20 @@ export default function OnlineScreen() {
 
   const theme = useSelector((state) => state.theme.theme);
   const activeModal = useSelector((state) => state.modal.activeModal);
+  const { name: societeName, color: societeColor } = useSociete();
+
+  // Synchronise le titre et la couleur du thème avec la société chargée.
+  useEffect(() => {
+    if (societeName) {
+      document.title = `${societeName} - Ticket & Rendez-vous en ligne`;
+    }
+  }, [societeName]);
+
+  useEffect(() => {
+    if (societeColor) {
+      dispatch(setCustomPrimaryColor(societeColor));
+    }
+  }, [societeColor, dispatch]);
 
   const [agencies, setAgencies] = useState([]);
   const [agenciesLoading, setAgenciesLoading] = useState(true);
@@ -91,13 +105,6 @@ export default function OnlineScreen() {
       .then((data) => {
         if (!active || !data) return;
         dispatch(setSocieteData(data));
-        if (data.str_socname) {
-          document.title = `${data.str_socname} - Ticket & Rendez-vous en ligne`;
-        }
-        // Si une couleur primaire spécifique est configurée pour la société, on synchronise le thème
-        if (data.str_soccolor) {
-          dispatch(setCustomPrimaryColor(data.str_soccolor));
-        }
       })
       .catch((err) => {
         if (active) {
