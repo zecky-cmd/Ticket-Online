@@ -12,6 +12,7 @@ import { DEFAULT_PRIMARY_COLOR } from '../../theme/themes';
 function createMiniPin(color = DEFAULT_PRIMARY_COLOR, isSelected = false) {
   const size = isSelected ? 30 : 22;
   return L.divIcon({
+    className: '',
     html: `
       <div style="position: relative; display: flex; align-items: center; justify-content: center; cursor: pointer;">
         ${isSelected ? `<span style="position: absolute; width: 40px; height: 40px; border-radius: 9999px; background: ${color}40; animation: ping 2s cubic-bezier(0, 0, 0.2, 1) infinite;"></span>` : ''}

@@ -197,6 +197,7 @@ function createClusterIcon(cluster) {
     const label = getClusterLabel(cluster);
     const size = 54;
     return L.divIcon({
+      className: '',
       html: `
         <div style="position:relative;width:${size}px;height:${size}px;">
           <span class="cluster-pulse" style="position:absolute;inset:-10px;border-radius:50%;background:rgba(220,38,38,0.35);"></span>
@@ -349,6 +350,7 @@ function MapControlsOverlay({
 
       // Point bleu vibrant avec halo radar pulsant
       const userIcon = L.divIcon({
+        className: '',
         html: `
           <div style="position:relative;display:flex;align-items:center;justify-content:center;cursor:pointer;">
             <span style="position:absolute;width:36px;height:36px;border-radius:50%;background:rgba(37,99,235,0.35);animation:ping 2s cubic-bezier(0,0,0.2,1) infinite;"></span>
