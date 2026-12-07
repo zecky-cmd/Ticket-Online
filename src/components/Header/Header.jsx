@@ -1,8 +1,8 @@
 import { useDispatch } from 'react-redux';
-import HeaderBrand from './header/HeaderBrand';
-import HeaderContact from './header/HeaderContact';
-import { openModal } from '../features/modalSlice';
-import { DEFAULT_THEME } from '../theme/themes';
+import HeaderBrand from './HeaderBrand';
+import HeaderContact from './HeaderContact';
+import { openModal } from '../../features/modalSlice';
+import { DEFAULT_THEME } from '../../theme/themes';
 
 // ── Configuration déclarative du menu central (module-level : créée une seule fois) ──
 // Pour ajouter une entrée, ajouter un objet ici — aucun JSX à dupliquer.

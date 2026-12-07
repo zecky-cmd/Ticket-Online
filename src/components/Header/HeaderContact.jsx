@@ -1,23 +1,20 @@
-import { useSelector } from 'react-redux';
 import { Phone, ArrowRight } from 'lucide-react';
 import Link from '../ui/Link';
-import { SITE_CONFIG } from '../../config/siteConfig';
+import useSociete from '../../hooks/useSociete';
 
 /**
  * Composant HeaderContact (Pilule d'Assistance Téléphonique)
- * 
+ *
  * Conforme aux maquettes Desktop et Mobile :
  * - Desktop : Icône téléphone + "Besoin d'aide ?" + Numéro en gras + Flèche '→'
  * - Mobile : Pilule compacte avec numéro en gras
  * - Cliquable direct via protocole tel:
  */
-export default function HeaderContact({
-  label = SITE_CONFIG.contact.label,
-  phone: phoneProp,
-  className = ''
-}) {
-  const societe = useSelector((state) => state.societe?.data);
-  const phone = phoneProp || societe?.phone || SITE_CONFIG.contact.phone;
+export default function HeaderContact({ label, phone: phoneProp, className = '' }) {
+  const { phone, contactLabel } = useSociete({
+    phone: phoneProp,
+    contactLabel: label,
+  });
 
   if (!phone) return null;
 
@@ -33,7 +30,7 @@ export default function HeaderContact({
 
       {/* Textes Desktop */}
       <div className="hidden sm:flex flex-col text-left leading-none">
-        <span className="text-[10px] text-white/85 font-medium">{label}</span>
+        <span className="text-[10px] text-white/85 font-medium">{contactLabel}</span>
         <span className="text-xs sm:text-sm font-black tracking-tight text-white mt-0.5">
           {phone}
         </span>

@@ -1,7 +1,6 @@
-import React, { useState } from 'react';
-import { useSelector } from 'react-redux';
+import { isValidElement, useState } from 'react';
 import Link from '../ui/Link';
-import { SITE_CONFIG } from '../../config/siteConfig';
+import useSociete from '../../hooks/useSociete';
 
 /**
  * Composant HeaderBrand (Identité de marque dans l'en-tête)
@@ -16,12 +15,13 @@ export default function HeaderBrand({
   tag,
   href,
   onClick,
-  className = ''
+  className = '',
 }) {
-  const societe = useSelector((state) => state.societe?.data);
-  const logo = logoProp || societe?.logoBase64 || SITE_CONFIG.brand.logo;
-  const entreprise = entrepriseProp || societe?.name || SITE_CONFIG.brand.entreprise;
-  const logoAlt = logoAltProp || entreprise || SITE_CONFIG.brand.logoAlt;
+  const { logo, name: entreprise, logoAlt } = useSociete({
+    logo: logoProp,
+    name: entrepriseProp,
+    logoAlt: logoAltProp,
+  });
 
   const [imgError, setImgError] = useState(false);
 
@@ -48,20 +48,17 @@ export default function HeaderBrand({
       );
     }
 
-    if (React.isValidElement(logo)) {
+    if (isValidElement(logo)) {
       return logo;
     }
 
-    // Pas de logo disponible
     return null;
   };
 
   const brandContent = (
     <div className={`group flex items-center gap-3 sm:gap-3.5 cursor-pointer select-none focus:outline-hidden ${className}`}>
-      {/* Logo affiché naturellement sans encadrement */}
       {renderLogoVisual()}
 
-      {/* Nom de l'entreprise */}
       {entreprise && (
         <div className="flex items-center gap-2 leading-none">
           <span className="text-xl sm:text-2xl md:text-[26px] font-black tracking-tight text-white block">
