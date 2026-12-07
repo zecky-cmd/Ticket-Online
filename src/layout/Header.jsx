@@ -1,10 +1,10 @@
 import { isValidElement, useState } from 'react';
 import { useDispatch } from 'react-redux';
 import { ArrowRight, Phone } from 'lucide-react';
-import Link from '../ui/Link';
-import useSociete from '../../hooks/useSociete';
-import { openModal } from '../../features/modalSlice';
-import { DEFAULT_THEME } from '../../theme/themes';
+import Link from '../components/ui/Link';
+import useSociete from '../hooks/useSociete';
+import { openModal } from '../features/modalSlice';
+import { DEFAULT_THEME } from '../theme/themes';
 
 // ── Configuration déclarative du menu central (module-level : créée une seule fois) ──
 // Pour ajouter une entrée, ajouter un objet ici — aucun JSX à dupliquer.

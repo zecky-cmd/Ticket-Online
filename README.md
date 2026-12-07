@@ -80,8 +80,8 @@ src/
 ├── config/              # siteConfig (identité, contact, footer)
 ├── features/            # Slices Redux (thème, modales, agence, ticket)
 ├── hooks/               # Hooks partagés (useSociete, useAgence)
-├── components/          # Composants partagés (Header/, BottomNav, UI, wizard)
-├── layout/              # Layout et container
+├── components/          # Composants partagés (BottomNav, UI, wizard)
+├── layout/              # Layout, Header, Footer et container
 ├── screen/
 │   ├── home/            # Accueil : hero, accès rapides, fluidité, expérience
 │   ├── map/             # Carte des agences
