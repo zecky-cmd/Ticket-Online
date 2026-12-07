@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ArrowRight, Play } from 'lucide-react';
-import { DEFAULT_PRIMARY_COLOR } from '../../../theme/themes';
+import { DEFAULT_PRIMARY_COLOR } from '../../theme/themes';
 
 /**
  * Bannière d'accueil principale (Hero) de la page d'accueil.

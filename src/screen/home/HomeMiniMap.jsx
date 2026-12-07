@@ -3,8 +3,8 @@ import { MapContainer, TileLayer, Marker, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { Map as MapIcon, Clock, Users, Navigation } from 'lucide-react';
-import { getAgenceSummary, isAgenceClosed } from '../../../hooks/useAgence';
-import { DEFAULT_PRIMARY_COLOR } from '../../../theme/themes';
+import { getAgenceSummary, isAgenceClosed } from '../../hooks/useAgence';
+import { DEFAULT_PRIMARY_COLOR } from '../../theme/themes';
 
 /**
  * Crée un marker circulaire moderne pour la mini-carte

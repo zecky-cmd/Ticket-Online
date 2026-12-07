@@ -1,5 +1,5 @@
 import { Users, ArrowRight, TrendingUp, TrendingDown, Minus } from 'lucide-react';
-import { getAgenceSummary } from '../../../hooks/useAgence';
+import { getAgenceSummary } from '../../hooks/useAgence';
 
 /** Tendance des 60 dernières minutes (str_agetrend). */
 const TREND_CONFIG = {

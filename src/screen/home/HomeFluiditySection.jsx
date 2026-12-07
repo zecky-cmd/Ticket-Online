@@ -1,7 +1,7 @@
-import SectionCard from '../../../layout/SectionCard';
+import SectionCard from '../../layout/SectionCard';
 import HomeAgencyStatsCard from './HomeAgencyStatsCard';
 import HomeMiniMap from './HomeMiniMap';
-import { DEFAULT_PRIMARY_COLOR } from '../../../theme/themes';
+import { DEFAULT_PRIMARY_COLOR } from '../../theme/themes';
 
 /**
  * Section Fluidité en Temps Réel

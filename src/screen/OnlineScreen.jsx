@@ -12,9 +12,9 @@ import Layout from '../layout/Layout';
 import Container from '../layout/Container';
 
 // Composants de la page d'accueil Synapse S2Q
-import HomeHero from './home/components/HomeHero';
-import HomeQuickAccess from './home/components/HomeQuickAccess';
-import HomeFluiditySection from './home/components/HomeFluiditySection';
+import HomeHero from './home/HomeHero';
+import HomeQuickAccess from './home/HomeQuickAccess';
+import HomeFluiditySection from './home/HomeFluiditySection';
 import BottomNav from '../components/BottomNav';
 
 // Modales fonctionnelles

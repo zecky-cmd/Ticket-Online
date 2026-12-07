@@ -1,5 +1,5 @@
 import { Clock, ArrowRight } from 'lucide-react';
-import { DEFAULT_PRIMARY_COLOR } from '../../../theme/themes';
+import { DEFAULT_PRIMARY_COLOR } from '../../theme/themes';
 
 /**
  *
