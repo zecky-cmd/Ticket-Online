@@ -79,7 +79,8 @@ src/
 ├── assets/css/          # Configuration Tailwind v4 (@theme, police)
 ├── config/              # siteConfig (identité, contact, footer)
 ├── features/            # Slices Redux (thème, modales, agence, ticket)
-├── components/          # Composants partagés (Header, BottomNav, UI, wizard)
+├── hooks/               # Hooks partagés (useSociete, useAgence)
+├── components/          # Composants partagés (Header/, BottomNav, UI, wizard)
 ├── layout/              # Layout et container
 ├── screen/
 │   ├── home/            # Accueil : hero, accès rapides, fluidité, expérience
