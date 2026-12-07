@@ -5,35 +5,33 @@ import { SITE_CONFIG } from '../config/siteConfig';
  * Adapté pour le développement Synapse et le déploiement client.
  */
 const SERVEUR = {
-  ORIGINE: typeof window !== 'undefined' ? window.location.origin : '',
-  HOSTNAME: typeof window !== 'undefined' ? window.location.hostname : 'localhost',
-  PROTOCOL: typeof window !== 'undefined' ? window.location.protocol + '//' : 'http://',
+  ORIGINE: window.location.origin,
+  HOSTNAME: window.location.hostname,
+  PROTOCOL: window.location.protocol + '//',
   SYNAPSE: 'SYNAPSEPCDEV07',
   REVERSE_PROXY: 'https://gfadiffuseur-backend.apps.bni',
   PORT_GFA: '9081',
   RACINE_API: 's2q',
-  // Identifiants société (client) — configurés dans src/config/siteConfig.js
-  socId: SITE_CONFIG.societe.id,
-  socCode: SITE_CONFIG.societe.code,
 };
 
 const MODE_PROD = import.meta.env.MODE;
 
-export const API_BASE_URL =
+const CONFIGURATION_BASEURL =
   MODE_PROD === 'development'
     ? `${SERVEUR.PROTOCOL}${SERVEUR.SYNAPSE}:${SERVEUR.PORT_GFA}/${SERVEUR.RACINE_API}/`
     : SERVEUR.ORIGINE.includes('apps.bni')
     ? `${SERVEUR.REVERSE_PROXY}/${SERVEUR.RACINE_API}/`
-    : `${SERVEUR.PROTOCOL}${SERVEUR.HOSTNAME}:${SERVEUR.PORT_GFA}/${SERVEUR.RACINE_API}/`;
+    : `${SERVEUR.PROTOCOL}${SERVEUR.SYNAPSE}:${SERVEUR.PORT_GFA}/${SERVEUR.RACINE_API}/`;
 
-// Identifiants société exposés
-export const SOC_ID = SERVEUR.socId;
-export const SOC_CODE = SERVEUR.socCode;
-
+// Identifiants société (client) — configurés dans src/config/siteConfig.js
+const SOC_ID = SITE_CONFIG.societe.id;
+const SOC_CODE = SITE_CONFIG.societe.code;
 
 // Préfixes des micro-services backend
-export const API_SERVICES = {
+const API_SERVICES = {
   configuration: 'configuration-service',
   parametre: 'parametre-service',
   admin: 'admin-service',
 };
+
+export { CONFIGURATION_BASEURL, SOC_ID, SOC_CODE, API_SERVICES };

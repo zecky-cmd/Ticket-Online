@@ -1,12 +1,12 @@
 import axios from 'axios';
-import { API_BASE_URL } from './serveur';
+import { CONFIGURATION_BASEURL } from './serveur';
 
 /**
  * Instance Axios configurée pour communiquer avec le backend.
  * Le développeur n'a qu'à ajuster les interceptors ou les headers si besoin.
  */
 export const apiClient = axios.create({
-  baseURL: API_BASE_URL,
+  baseURL: CONFIGURATION_BASEURL,
   timeout: 10000,
   headers: {
     'Content-Type': 'application/json',

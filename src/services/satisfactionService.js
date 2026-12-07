@@ -1,5 +1,5 @@
 import { apiClient } from './api';
-import { API_BASE_URL, SOC_ID, API_SERVICES } from './serveur';
+import { CONFIGURATION_BASEURL, SOC_ID, API_SERVICES } from './serveur';
 import { extractData, extractList } from './apiHelpers';
 
 /**
@@ -41,7 +41,7 @@ function normalizeJustificatif(j) {
 export function resolveSatisfactionImageUrl(rawUrl) {
   if (!rawUrl) return '';
   if (/^(https?:|\/\/|data:|blob:)/i.test(rawUrl)) return rawUrl;
-  const base = (API_BASE_URL || '').replace(/\/+$/, '');
+  const base = (CONFIGURATION_BASEURL || '').replace(/\/+$/, '');
   const cleanPath = rawUrl.startsWith('/') ? rawUrl.slice(1) : rawUrl;
   return `${base}/${cleanPath}`;
 }
