@@ -81,6 +81,23 @@ export function getAgenceSummary(agency = null) {
 }
 
 /**
+ * Filtre une liste d'agences selon un texte de recherche (nom, ville ou adresse).
+ *
+ * @param {any[]} [agencies=[]]
+ * @param {string} [query='']
+ * @returns {any[]}
+ */
+export function filterAgencesByQuery(agencies = [], query = '') {
+  const term = String(query || '').trim().toLowerCase();
+  if (!term) return agencies;
+  return agencies.filter((agency) =>
+    [agency?.name, agency?.city, agency?.address].some(
+      (field) => field && String(field).toLowerCase().includes(term)
+    )
+  );
+}
+
+/**
  * Informations d'affichage de l'agence sélectionnée dans Redux.
  * Pour une agence reçue en prop, préférer `getAgenceSummary(agency)` (pur,
  * sans abonnement au store).
