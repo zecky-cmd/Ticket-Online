@@ -63,7 +63,7 @@ export default function HomeQuickAccess({
                 <p className="text-[11px] sm:text-sm font-bold text-slate-900 group-hover:text-emerald-800 transition-colors leading-tight line-clamp-2 sm:line-clamp-1">
                   {item.title}
                 </p>
-                <p className="text-[10px] sm:text-xs text-slate-500 leading-tight line-clamp-2 sm:line-clamp-1 mt-0.5">
+                <p className="hidden sm:block text-xs text-slate-500 truncate mt-0.5">
                   {item.desc}
                 </p>
               </div>

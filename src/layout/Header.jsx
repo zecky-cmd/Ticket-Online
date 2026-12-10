@@ -1,6 +1,6 @@
 import { isValidElement, useState } from 'react';
 import { useDispatch } from 'react-redux';
-import { ArrowRight, Phone } from 'lucide-react';
+import { Phone } from 'lucide-react';
 import Link from '../components/Link';
 import useSociete from '../hooks/useSociete';
 import { openModal } from '../features/modalSlice';
