@@ -29,7 +29,19 @@ const NAV_SELECTORS = ['[data-tour="main-nav"]', '[data-tour="mobile-nav"]'];
  * @returns {{ startGuide: () => void, isActive: boolean }}
  */
 export default function useUserGuide({ onOpenModal, onCloseModal }) {
-  const openedModalByGuideRef = useRef(false);
+  // Modale ouverte par le guide (null si aucune) — permet de la refermer
+  // même si l'état Redux a changé entre-temps.
+  const guideModalRef = useRef(/** @type {'ticket'|'map'|'satisfaction'|null} */ (null));
+
+  // Les étapes sont figées au démarrage du guide (activeStepsRef côté moteur) :
+  // on ne doit donc JAMAIS lire onOpenModal/onCloseModal via une closure de render
+  // (sinon `handleCloseModal` garde un `activeModal` périmé → modale impossible à fermer).
+  // On passe toujours par une ref vers les derniers callbacks.
+  const callbacksRef = useRef({ onOpenModal, onCloseModal });
+  useEffect(() => {
+    callbacksRef.current = { onOpenModal, onCloseModal };
+  });
+
   const [isMobile, setIsMobile] = useState(
     () => typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches
   );
@@ -45,20 +57,20 @@ export default function useUserGuide({ onOpenModal, onCloseModal }) {
 
   const openModalStep = useCallback(
     async (modal, { signal }) => {
-      openedModalByGuideRef.current = true;
-      onOpenModal?.(modal);
+      guideModalRef.current = modal;
+      callbacksRef.current.onOpenModal?.(modal);
       await delay(MODAL_ENTER_DELAY_MS, signal);
     },
-    [onOpenModal]
+    []
   );
 
   const closeModalStep = useCallback(
     async ({ signal }) => {
-      openedModalByGuideRef.current = false;
-      onCloseModal?.();
+      callbacksRef.current.onCloseModal?.();
+      guideModalRef.current = null;
       await delay(MODAL_EXIT_DELAY_MS, signal);
     },
-    [onCloseModal]
+    []
   );
 
   const steps = useMemo(
@@ -163,12 +175,12 @@ export default function useUserGuide({ onOpenModal, onCloseModal }) {
       popoverClass: 's2q-tour-popover',
     },
     onStart: () => {
-      openedModalByGuideRef.current = false;
+      guideModalRef.current = null;
     },
     onClose: () => {
-      if (openedModalByGuideRef.current) {
-        openedModalByGuideRef.current = false;
-        onCloseModal?.();
+      if (guideModalRef.current) {
+        guideModalRef.current = null;
+        callbacksRef.current.onCloseModal?.();
       }
     },
   });
