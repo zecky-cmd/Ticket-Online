@@ -87,7 +87,7 @@ export default function HomeHero({ onOpenTicket, onStartGuide, primaryColor = DE
               <Play className="w-3 h-3 fill-current ml-0.5" />
             </span>
             <span>Voir comment ça marche</span>
-            <span className="text-slate-400 font-normal text-xs">| 2 min</span>
+            
           </button>
         </div>
       </div>
