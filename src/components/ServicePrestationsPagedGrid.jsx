@@ -1,24 +1,10 @@
 import { useState, useMemo } from 'react';
-import { Check, CreditCard, Landmark, Briefcase, FileText, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight } from 'lucide-react';
 import { DEFAULT_PRIMARY_COLOR } from '../theme/themes';
+import ServiceIcon from './ServiceIcon';
 
 /** 4 colonnes x 2 lignes = 8 prestations max par vue */
 const PRESTATIONS_PAGE_SIZE = 8;
-
-/** Icône de secours selon le type de service ou le nom */
-function ServiceFallbackGlyph({ name = '', type = '', className = '' }) {
-  const n = name.toLowerCase();
-  if (n.includes('caisse') || n.includes('guichet') || type === 'caisse') {
-    return <CreditCard className={className} />;
-  }
-  if (n.includes('compte') || n.includes('client')) {
-    return <Landmark className={className} />;
-  }
-  if (n.includes('credit') || n.includes('prêt') || n.includes('produit')) {
-    return <Briefcase className={className} />;
-  }
-  return <FileText className={className} />;
-}
 
 /**
  * Grille de prestations paginée avec chevrons < et > (Style Sobre & Moderne)
@@ -66,19 +52,11 @@ export default function ServicePrestationsPagedGrid({
       {/* En-tête du service */}
       <div className="flex items-center gap-2 pb-2.5 mb-2 border-b border-slate-100">
         <div className="w-6 h-6 rounded-lg bg-slate-100 flex items-center justify-center text-slate-600 shrink-0">
-          {serviceGroup.image ? (
-            <img
-              src={serviceGroup.image}
-              alt=""
-              className="w-3.5 h-3.5 object-contain"
-            />
-          ) : (
-            <ServiceFallbackGlyph
-              name={serviceGroup.name}
-              type={serviceGroup.serviceType}
-              className="w-3.5 h-3.5"
-            />
-          )}
+          <ServiceIcon
+            image={serviceGroup.image}
+            kind="service"
+            className="w-3.5 h-3.5"
+          />
         </div>
 
         <h4 className="font-extrabold text-xs sm:text-sm text-slate-900 tracking-tight">
@@ -145,19 +123,11 @@ export default function ServicePrestationsPagedGrid({
                     isSelected ? 'bg-emerald-100/70 text-emerald-700' : 'bg-slate-100 text-slate-600 group-hover:bg-slate-200/70'
                   }`}
                 >
-                  {pres.image ? (
-                    <img
-                      src={pres.image}
-                      alt=""
-                      className="w-4 h-4 object-contain"
-                    />
-                  ) : (
-                    <ServiceFallbackGlyph
-                      name={pres.name}
-                      type={pres.serviceType}
-                      className="w-4 h-4"
-                    />
-                  )}
+                  <ServiceIcon
+                    image={pres.image}
+                    kind="prestation"
+                    className="w-4 h-4"
+                  />
                 </div>
 
                 {/* Nom de la prestation */}
