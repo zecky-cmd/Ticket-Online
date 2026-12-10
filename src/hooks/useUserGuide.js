@@ -19,7 +19,7 @@ const NAV_SELECTORS = ['[data-tour="main-nav"]', '[data-tour="mobile-nav"]'];
  * Hook métier S2Q pilotant le guide utilisateur interactif via `react-driver-guide`.
  *
  * Contient uniquement la configuration spécifique au portail :
- * - les 5 étapes de la page d'accueil ;
+ * - les 4 étapes de la page d'accueil ;
  * - les 3 étapes d'exploration des modales (Ticket, Carte des agences, Satisfaction) ;
  * - l'ouverture/fermeture des modales Redux via `onOpenModal` / `onCloseModal`.
  *
@@ -75,16 +75,6 @@ export default function useUserGuide({ onOpenModal, onCloseModal }) {
 
   const steps = useMemo(
     () => [
-      {
-        element: '[data-tour="hero-cta"]',
-        popover: {
-          title: 'Prendre un ticket en ligne',
-          description:
-            'Cliquez ici à tout moment pour réserver votre passage en agence et recevoir votre ticket sans faire la queue.',
-          side: 'bottom',
-          align: 'start',
-        },
-      },
       {
         element: '[data-tour="quick-access"]',
         popover: {

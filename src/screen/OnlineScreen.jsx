@@ -153,9 +153,8 @@ export default function OnlineScreen() {
     <Layout>
       <div className="w-full">
         <Container maxWidth="max-w-7xl" padding={true} className="w-full">
-          {/* 1. Hero Section (Accroche + CTA + Bannière) */}
+          {/* 1. Hero Section (Accroche + Guide) */}
           <HomeHero
-            onOpenTicket={() => handleOpenModal('ticket')}
             onStartGuide={startGuide}
             primaryColor={primaryColor}
           />
