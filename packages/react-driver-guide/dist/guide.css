@@ -1,0 +1,23 @@
+/**
+ * Styles optionnels de react-driver-guide (variables CSS personnalisables par l'hôte).
+ * L'application consommatrice peut importer `react-driver-guide/styles.css`
+ * qui inclut déjà `driver.js/dist/driver.css` suivi de cette base neutre.
+ */
+:root {
+  --driver-primary-color: #0f172a;
+  --driver-popover-radius: 1rem;
+}
+
+.driver-popover.react-driver-guide-popover {
+  border-radius: var(--driver-popover-radius);
+  padding: 1rem 1.25rem;
+  box-shadow: 0 20px 45px -12px rgba(15, 23, 42, 0.25);
+  border: 1px solid rgba(226, 232, 240, 0.9);
+}
+
+.driver-popover.react-driver-guide-popover .driver-popover-next-btn {
+  background-color: var(--driver-primary-color);
+  border-color: var(--driver-primary-color);
+  color: #ffffff;
+  text-shadow: none;
+}
