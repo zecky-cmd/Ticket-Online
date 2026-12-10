@@ -40,7 +40,7 @@ export default function OnlineScreen() {
 
   const theme = useSelector((state) => state.theme.theme);
   const activeModal = useSelector((state) => state.modal.activeModal);
-  const { name: societeName, color: societeColor } = useSociete();
+  const { socName: societeName, socColor: societeColor } = useSociete();
 
   // Synchronise le titre et la couleur du thème avec la société chargée.
   useEffect(() => {

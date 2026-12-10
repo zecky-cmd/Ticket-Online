@@ -16,9 +16,9 @@ export default function Footer({
   year = new Date().getFullYear(),
   className = ''
 }) {
-  const { name: brandName, slogan: tagline, footerSuffix } = useSociete({
-    name: brandNameProp,
-    slogan: taglineProp,
+  const { socName: brandName, socSlogan: tagline, footerSuffix } = useSociete({
+    socName: brandNameProp,
+    socSlogan: taglineProp,
   });
   const brandSuffix = brandSuffixProp !== undefined ? brandSuffixProp : footerSuffix;
   return (

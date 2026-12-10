@@ -2,19 +2,31 @@ import { createSlice } from '@reduxjs/toolkit';
 import { SITE_CONFIG } from '../config/siteConfig';
 import { DEFAULT_PRIMARY_COLOR } from '../theme/themes';
 
+/**
+ * Modèle société normalisé (REGLE.md) :
+ * camelCase, préfixe métier `soc` conservé, structure API préservée.
+ * Aucune donnée brute n'est stockée (pas de `raw`).
+ */
 const initialState = {
   data: {
-    id: SITE_CONFIG.societe.id,
-    name: SITE_CONFIG.brand.entreprise || 'BNI',
-    description: "BANQUE NATIONALE D'INVESTISSEMENT",
-    code: SITE_CONFIG.societe.code,
+    socId: SITE_CONFIG.societe.id ?? null,
+    socName: SITE_CONFIG.brand.entreprise || 'BNI',
+    socDescription: "BANQUE NATIONALE D'INVESTISSEMENT",
+    socCode: SITE_CONFIG.societe.code ?? null,
+    socLogo: null,
+    logoUrl: null,
     logoBase64: null,
-    phone: SITE_CONFIG.contact.phone || '+225 27 20 00 00',
-    email: '',
-    address: '',
-    slogan: SITE_CONFIG.footer.tagline || '',
-    color: DEFAULT_PRIMARY_COLOR,
-    raw: null,
+    socPaysId: null,
+    socAddress: '',
+    socMail: '',
+    socPhone: SITE_CONFIG.contact.phone ?? null,
+    socLienApp: '',
+    socSlogan: SITE_CONFIG.footer.tagline || '',
+    socColor: DEFAULT_PRIMARY_COLOR,
+    socLogoSec: null,
+    socSong: null,
+    socModeAuth: null,
+    socNbreReservDay: null,
   },
 };
 
@@ -22,23 +34,14 @@ const societeSlice = createSlice({
   name: 'societe',
   initialState,
   reducers: {
+    /**
+     * Reçoit un modèle société DÉJÀ normalisé
+     * (voir societeService.normalizeSociete) et le fusionne avec les valeurs
+     * par défaut de siteConfig.
+     */
     setSocieteData: (state, action) => {
-      const raw = action.payload;
-      if (!raw) return;
-      state.data = {
-        id: raw.lg_socid || state.data.id,
-        name: raw.str_socname || state.data.name,
-        description: raw.str_socdescription || state.data.description,
-        code: raw.str_soccode || state.data.code,
-        logoBase64: raw.logo_base64 || null,
-        phone: raw.str_socphone || state.data.phone,
-        email: raw.str_socmail || state.data.email,
-        address: raw.str_socaddress || state.data.address,
-        slogan: raw.str_socslogan || state.data.slogan,
-        color: raw.str_soccolor || state.data.color,
-        appLink: raw.str_soclienapp || '',
-        raw,
-      };
+      if (!action.payload) return;
+      state.data = { ...state.data, ...action.payload };
     },
   },
 });

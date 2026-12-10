@@ -25,7 +25,7 @@ const NAV_BUTTON_CLASS =
  * Les valeurs proviennent de Redux (societeSlice) ou de src/config/siteConfig.js.
  */
 function HeaderBrand() {
-  const { logo, name: entreprise, logoAlt } = useSociete();
+  const { logo, socName: entreprise, logoAlt } = useSociete();
   const [imgError, setImgError] = useState(false);
 
   const renderLogoVisual = () => {
@@ -72,7 +72,7 @@ function HeaderBrand() {
  * Cliquable direct via le protocole tel:.
  */
 function HeaderContact() {
-  const { phone, contactLabel } = useSociete();
+  const { socPhone: phone, contactLabel } = useSociete();
 
   if (!phone) return null;
 
