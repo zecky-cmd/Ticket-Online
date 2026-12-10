@@ -636,6 +636,7 @@ export default function TicketScreen({
       {currentStep <= 3 && (
         <TicketSidebarStepper
           title="Ticket"
+          tourId="ticket"
           steps={steps}
           activeStepId={currentStep}
           isCollapsed={isSidebarCollapsed}

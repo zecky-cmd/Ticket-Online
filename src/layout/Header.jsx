@@ -131,7 +131,11 @@ export default function Header({ theme }) {
         <HeaderBrand />
 
         {/* ── Menu Central (Desktop uniquement) ── */}
-        <nav className="hidden md:flex items-center gap-2 lg:gap-3" aria-label="Navigation principale">
+        <nav
+          data-tour="main-nav"
+          className="hidden md:flex items-center gap-2 lg:gap-3"
+          aria-label="Navigation principale"
+        >
           {NAV_ITEMS.map((item) => (
             <button
               key={item.id}

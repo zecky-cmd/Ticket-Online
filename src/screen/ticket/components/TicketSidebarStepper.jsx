@@ -26,6 +26,7 @@ export default function TicketSidebarStepper({
   isCollapsed = false,
   onToggleCollapse,
   primaryColor = DEFAULT_PRIMARY_COLOR,
+  tourId,
   className = '',
 }) {
   const activeIndex = Math.max(
@@ -36,7 +37,10 @@ export default function TicketSidebarStepper({
   return (
     <>
       {/* ── VERSION MOBILE (< md) : BANDEAU COMPACT HORIZONTAL ── */}
-      <div className="md:hidden w-full bg-slate-50 border-b border-slate-100 px-4 py-3 shrink-0">
+      <div
+        data-tour={tourId ? `${tourId}-stepper-mobile` : undefined}
+        className="md:hidden w-full bg-slate-50 border-b border-slate-100 px-4 py-3 shrink-0"
+      >
         <div className="flex items-center justify-between gap-3 text-xs">
           <div className="flex items-center gap-2">
             <span
@@ -67,6 +71,7 @@ export default function TicketSidebarStepper({
 
       {/* ── VERSION DESKTOP (md+) : SIDEBAR VERTICALE COLLAPSIBLE CONFORME À LA MAQUETTE ── */}
       <aside
+        data-tour={tourId ? `${tourId}-stepper-desktop` : undefined}
         className={`hidden md:flex flex-col justify-between shrink-0 bg-[#fbfdfc] border-r border-slate-100/80 transition-all duration-300 ease-in-out relative select-none ${
           isCollapsed ? 'w-20 px-3 py-7 items-center' : 'w-64 lg:w-72 p-7'
         } ${className}`}

@@ -103,6 +103,7 @@ export default function SatisfactionScreen({
       {!submitted && (
         <TicketSidebarStepper
           title="Satisfaction"
+          tourId="satisfaction"
           steps={STEPS}
           activeStepId={step}
           isCollapsed={isSidebarCollapsed}

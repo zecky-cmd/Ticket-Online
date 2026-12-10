@@ -25,13 +25,6 @@ export default function HomeQuickAccess({
       desc: 'Carte et infos en temps réel',
       onClick: onOpenMap,
     },
-    // {
-    //   id: 'follow',
-    //   image: '/follow.png',
-    //   title: 'Suivez votre ticket',
-    //   desc: 'En temps réel',
-    //   onClick: onFollowTicket || onOpenTicket,
-    // },
     {
       id: 'satisfaction',
       image: '/satisfaction.png',
@@ -43,8 +36,11 @@ export default function HomeQuickAccess({
 
   return (
     <div className="relative z-20 -mt-9 sm:-mt-12 md:-mt-14 px-3 sm:px-6 w-full max-w-6xl mx-auto">
-      <div className="bg-white/98 backdrop-blur-md rounded-2xl sm:rounded-3xl shadow-xl shadow-slate-900/8 border border-slate-200/90 p-3 sm:p-4 md:p-5 transition-all">
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 lg:gap-0 lg:divide-x divide-slate-100">
+      <div
+        data-tour="quick-access"
+        className="bg-white/98 backdrop-blur-md rounded-2xl sm:rounded-3xl shadow-xl shadow-slate-900/8 border border-slate-200/90 p-3 sm:p-4 md:p-5 transition-all"
+      >
+        <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 lg:gap-0 lg:divide-x divide-slate-100">
           {items.map((item) => (
             <button
               key={item.id}

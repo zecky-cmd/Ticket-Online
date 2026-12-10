@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { ArrowRight, Play } from 'lucide-react';
 import { DEFAULT_PRIMARY_COLOR } from '../../theme/themes';
 
@@ -11,15 +10,15 @@ import { DEFAULT_PRIMARY_COLOR } from '../../theme/themes';
  *   garantir la lisibilité du titre et des boutons.
  * - Marge basse volontairement généreuse (`pb-16 sm:pb-20 md:pb-24`) pour laisser
  *   la barre `HomeQuickAccess` chevaucher le bas de la bannière.
- * - Double action : ouverture de la prise de ticket (`onOpenTicket`) et affichage
- *   dépliable de l'encart explicatif « Comment ça marche ? » (`showHowItWorks`).
+ * - Double action : ouverture de la prise de ticket (`onOpenTicket`) et lancement
+ *   du guide interactif utilisateur (`onStartGuide`).
  *
  * @param {Object} props
  * @param {() => void} [props.onOpenTicket] - Callback appelé au clic sur « Prendre un ticket en ligne »
+ * @param {() => void} [props.onStartGuide] - Callback appelé au clic sur « Voir comment ça marche »
  * @param {string} [props.primaryColor] - Couleur primaire appliquée au sous-titre d'accroche et au bouton principal
  */
-export default function HomeHero({ onOpenTicket, primaryColor = DEFAULT_PRIMARY_COLOR }) {
-  const [showHowItWorks, setShowHowItWorks] = useState(false);
+export default function HomeHero({ onOpenTicket, onStartGuide, primaryColor = DEFAULT_PRIMARY_COLOR }) {
 
   return (
     <section className="relative w-full rounded-3xl sm:rounded-[36px] overflow-hidden shadow-sm border border-slate-200/80 bg-white">
@@ -68,6 +67,7 @@ export default function HomeHero({ onOpenTicket, primaryColor = DEFAULT_PRIMARY_
           {/* CTA Principal : Prendre un ticket */}
           <button
             type="button"
+            data-tour="hero-cta"
             onClick={onOpenTicket}
             className="inline-flex items-center justify-center gap-2.5 px-6 sm:px-7 py-3.5 sm:py-4 rounded-full text-white font-bold text-sm sm:text-base shadow-xl shadow-emerald-950/20 hover:shadow-2xl transition-all duration-200 hover:scale-[1.02] active:scale-[0.98] cursor-pointer"
             style={{ backgroundColor: primaryColor }}
@@ -77,11 +77,10 @@ export default function HomeHero({ onOpenTicket, primaryColor = DEFAULT_PRIMARY_
             <ArrowRight className="w-4 h-4 sm:w-5 sm:h-5 ml-0.5" />
           </button>
 
-          {/* Bouton Secondaire : Voir comment ça marche */}
+          {/* Bouton Secondaire : Voir comment ça marche (lance le guide driver.js) */}
           <button
             type="button"
-            onClick={() => setShowHowItWorks((prev) => !prev)}
-            aria-expanded={showHowItWorks}
+            onClick={onStartGuide}
             className="inline-flex items-center justify-center gap-2 px-4 py-3 text-slate-800 hover:text-slate-950 text-xs sm:text-sm font-semibold rounded-full hover:bg-white/70 transition-colors cursor-pointer"
           >
             <span className="w-6 h-6 rounded-full border border-slate-300 flex items-center justify-center text-slate-700 bg-white shadow-xs">
@@ -91,16 +90,6 @@ export default function HomeHero({ onOpenTicket, primaryColor = DEFAULT_PRIMARY_
             <span className="text-slate-400 font-normal text-xs">| 2 min</span>
           </button>
         </div>
-
-        {showHowItWorks && (
-          <div className="mt-4 sm:mt-5 max-w-xl rounded-2xl border border-emerald-100 bg-white/85 backdrop-blur-sm p-4 text-xs sm:text-sm text-slate-700 shadow-sm animate-in fade-in slide-in-from-top-2 duration-200">
-            <p className="font-bold text-slate-900">Comment ça marche ?</p>
-            <p className="mt-1 leading-relaxed">
-              Choisissez votre agence, réservez un créneau ou prenez un ticket en temps réel,
-              puis présentez votre QR code à votre arrivée.
-            </p>
-          </div>
-        )}
       </div>
     </section>
   );

@@ -250,7 +250,10 @@ export default function AgencyMapScreen({
         </div>
 
         {/* ── Recherche + filtres type / affluence ───────────────────────────── */}
-        <div className="px-3 sm:px-4 py-2 flex flex-col sm:flex-row sm:items-center gap-2 shrink-0 border-b border-slate-100">
+        <div
+          data-tour="map-toolbar"
+          className="px-3 sm:px-4 py-2 flex flex-col sm:flex-row sm:items-center gap-2 shrink-0 border-b border-slate-100"
+        >
           <div className="relative w-full sm:flex-1 sm:min-w-0">
             <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
             <input

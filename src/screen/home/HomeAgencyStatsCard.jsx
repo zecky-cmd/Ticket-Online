@@ -47,7 +47,10 @@ export default function HomeAgencyStatsCard({ agency, loading = false, onOpenMap
 
   if (!agency) {
     return (
-      <div className="bg-white rounded-3xl p-5 sm:p-7 shadow-sm border border-slate-100 flex flex-col items-center justify-center text-center min-h-[220px]">
+      <div
+        data-tour="agency-stats"
+        className="bg-white rounded-3xl p-5 sm:p-7 shadow-sm border border-slate-100 flex flex-col items-center justify-center text-center min-h-[220px]"
+      >
         {loading ? (
           <p className="text-sm font-bold text-slate-500">Chargement des agences…</p>
         ) : (
@@ -69,7 +72,10 @@ export default function HomeAgencyStatsCard({ agency, loading = false, onOpenMap
     .slice(0, 3);
 
   return (
-    <div className="bg-white rounded-3xl p-5 sm:p-7 shadow-sm border border-slate-100 flex flex-col justify-between">
+    <div
+      data-tour="agency-stats"
+      className="bg-white rounded-3xl p-5 sm:p-7 shadow-sm border border-slate-100 flex flex-col justify-between"
+    >
       <div>
         {/* Nom de l'agence & Statut */}
         <div className="mt-2 flex items-center justify-between gap-3 flex-wrap">

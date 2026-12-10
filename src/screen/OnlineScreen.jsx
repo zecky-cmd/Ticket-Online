@@ -8,6 +8,7 @@ import { setSocieteData } from '../features/societeSlice';
 import { setCustomPrimaryColor } from '../features/themeSlice';
 import useSociete from '../hooks/useSociete';
 import usePrimaryColor from '../hooks/usePrimaryColor';
+import useUserGuide from '../hooks/useUserGuide';
 import Layout from '../layout/Layout';
 import Container from '../layout/Container';
 
@@ -82,6 +83,11 @@ export default function OnlineScreen() {
     }, 200);
   };
 
+  const { startGuide } = useUserGuide({
+    onOpenModal: handleOpenModal,
+    onCloseModal: handleCloseModal,
+  });
+
   const handleOpenTicketForAgency = (/** @type {any} */ agency) => {
     if (agency) {
       setSelectedAgency(agency);
@@ -150,6 +156,7 @@ export default function OnlineScreen() {
           {/* 1. Hero Section (Accroche + CTA + Bannière) */}
           <HomeHero
             onOpenTicket={() => handleOpenModal('ticket')}
+            onStartGuide={startGuide}
             primaryColor={primaryColor}
           />
 

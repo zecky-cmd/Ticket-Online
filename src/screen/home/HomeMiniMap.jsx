@@ -143,7 +143,10 @@ export default function HomeMiniMap({
   } = getAgenceSummary(selectedAgency);
 
   return (
-    <div className="w-full h-full min-h-[300px] sm:min-h-[340px] relative rounded-3xl overflow-hidden border border-slate-200/90 shadow-sm bg-slate-100 isolate z-0">
+    <div
+      data-tour="mini-map"
+      className="w-full h-full min-h-[300px] sm:min-h-[340px] relative rounded-3xl overflow-hidden border border-slate-200/90 shadow-sm bg-slate-100 isolate z-0"
+    >
       {/* ── Barre Supérieure Flottante : Recherche (sm+) + Bouton "Voir la carte" ── */}
       <div className="absolute top-3.5 left-3.5 right-3.5 z-[1000] flex items-start justify-end sm:justify-between gap-2.5 pointer-events-none">
         {/* Recherche repliée en icône par défaut, dépliable au clic (masquée < 640px) */}
