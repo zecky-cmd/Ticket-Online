@@ -8,7 +8,7 @@ import { DEFAULT_PRIMARY_COLOR } from '../../theme/themes';
  * - Arrière-plan photo (`/image.jpg` avec repli automatique sur `/img/img1.jpg`).
  * - Superposition de dégradés (horizontal sur desktop, vertical sur mobile) pour
  *   garantir la lisibilité du titre.
- * - Marge basse volontairement généreuse (`pb-16 sm:pb-20 md:pb-24`) pour laisser
+ * - Marge basse volontairement généreuse (`pb-20 sm:pb-24 md:pb-28`) pour laisser
  *   la barre `HomeQuickAccess` chevaucher le bas de la bannière.
  * - Action unique : lancement du guide interactif utilisateur (`onStartGuide`).
  *
@@ -48,7 +48,7 @@ export default function HomeHero({ onStartGuide, primaryColor = DEFAULT_PRIMARY_
       </div>
 
       {/* ── 3. Contenu Textuel Superposé sur le Fond Travaillé ── */}
-      <div className="relative z-10 px-6 sm:px-10 md:px-12 lg:px-16 pt-8 sm:pt-12 md:pt-16 pb-16 sm:pb-20 md:pb-24 max-w-2xl lg:max-w-3xl">
+      <div className="relative z-10 px-6 sm:px-10 md:px-12 lg:px-16 pt-10 sm:pt-14 md:pt-20 pb-20 sm:pb-24 md:pb-28 max-w-2xl lg:max-w-3xl">
         {/* Titre Principal */}
         <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-[56px] font-black text-slate-900 tracking-tight leading-[1.08]">
           Votre agence,<br />

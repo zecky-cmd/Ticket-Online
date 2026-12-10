@@ -98,9 +98,6 @@ function HeaderContact() {
       <span className="sm:hidden text-xs font-bold text-white tracking-tight">
         {phone}
       </span>
-
-      {/* Flèche droite */}
-      <ArrowRight className="w-3.5 h-3.5 text-white/85 transition-transform duration-200 group-hover:translate-x-0.5 flex-shrink-0" />
     </Link>
   );
 }
