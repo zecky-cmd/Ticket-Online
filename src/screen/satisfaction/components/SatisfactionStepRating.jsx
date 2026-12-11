@@ -45,10 +45,10 @@ function getSpeechForEmoticon(satis, totalCount = 5) {
   if (!satis) return EMOTICON_SPEECH[3];
   const count = Math.max(totalCount, 1);
   if (count <= 5) {
-    return EMOTICON_SPEECH[satis.order] || EMOTICON_SPEECH[Math.min(5, Math.max(1, satis.order))] || EMOTICON_SPEECH[3];
+    return EMOTICON_SPEECH[satis.satisOrdre] || EMOTICON_SPEECH[Math.min(5, Math.max(1, satis.satisOrdre))] || EMOTICON_SPEECH[3];
   }
   // Normalisation dynamique pour 6 à 10 émoticônes
-  const ratio = (Number(satis.order || 1) - 1) / (count - 1);
+  const ratio = (Number(satis.satisOrdre || 1) - 1) / (count - 1);
   const bucket = Math.min(5, Math.max(1, Math.round(ratio * 4) + 1));
   return EMOTICON_SPEECH[bucket] || EMOTICON_SPEECH[3];
 }
@@ -89,8 +89,9 @@ function EmoticonGlyph({ bucket = 3, className = '', color }) {
  */
 function EmoticonVisual({ satis, isSelected, isLarge, isCompactSet, totalCount }) {
   const [imgError, setImgError] = useState(false);
-  const imgUrl = resolveSatisfactionImageUrl(satis.image);
-  const bucket = getEmoticonBucket(satis.order, totalCount);
+  const satisColor = satis.satisColor || '#64748b';
+  const imgUrl = resolveSatisfactionImageUrl(satis.satisImageUrl);
+  const bucket = getEmoticonBucket(satis.satisOrdre, totalCount);
   const speech = getSpeechForEmoticon(satis, totalCount);
 
   // Tailles adaptatives : calculées selon le mode (5 ou 10 émoticônes) et avant/après clic
@@ -115,7 +116,7 @@ function EmoticonVisual({ satis, isSelected, isLarge, isCompactSet, totalCount }
       {isSelected && (
         <span
           className="absolute inset-0 rounded-full animate-ping opacity-25"
-          style={{ backgroundColor: satis.color }}
+          style={{ backgroundColor: satisColor }}
         />
       )}
 
@@ -127,16 +128,16 @@ function EmoticonVisual({ satis, isSelected, isLarge, isCompactSet, totalCount }
             : 'group-hover:scale-110 group-hover:-translate-y-1'
         }`}
         style={{
-          backgroundColor: satis.colorSec || '#f8fafc',
-          boxShadow: isSelected ? `0 10px 22px -6px ${satis.color}60` : undefined,
+          backgroundColor: satis.satisColorSec || '#f8fafc',
+          boxShadow: isSelected ? `0 10px 22px -6px ${satisColor}60` : undefined,
           // @ts-ignore
-          '--tw-ring-color': isSelected ? satis.color : 'transparent',
+          '--tw-ring-color': isSelected ? satisColor : 'transparent',
         }}
       >
         {imgUrl && !imgError ? (
           <img
             src={imgUrl}
-            alt={satis.label}
+            alt={satis.satisLib}
             onError={() => setImgError(true)}
             className="w-full h-full object-contain drop-shadow-sm select-none pointer-events-none"
           />
@@ -144,7 +145,7 @@ function EmoticonVisual({ satis, isSelected, isLarge, isCompactSet, totalCount }
           <EmoticonGlyph
             bucket={bucket}
             className={`${iconSizeClass} transition-transform`}
-            color={satis.color}
+            color={satisColor}
           />
         )}
 
@@ -152,7 +153,7 @@ function EmoticonVisual({ satis, isSelected, isLarge, isCompactSet, totalCount }
         {isSelected && (
           <span
             className="absolute -top-1 -right-1 w-4 h-4 sm:w-5 sm:h-5 rounded-full flex items-center justify-center text-white shadow-md animate-in zoom-in-75 duration-200"
-            style={{ backgroundColor: satis.color }}
+            style={{ backgroundColor: satisColor }}
           >
             <Check className="w-2.5 h-2.5 sm:w-3 sm:h-3 stroke-[3]" />
           </span>
@@ -185,7 +186,7 @@ export default function SatisfactionStepRating({
   theme,
   hideActions = false,
 }) {
-  const isAutreSelected = Boolean(selectedJustificatif?.isAutre);
+  const isAutreSelected = Boolean(selectedJustificatif?.jusEstAutre);
   const totalCount = satisfactions.length || 5;
   const isLargeSet = totalCount > 5; // Détection du mode 10 émoticônes
 
@@ -247,13 +248,13 @@ export default function SatisfactionStepRating({
         <div className={`w-full ${isLargeSet ? 'max-w-3xl' : 'max-w-2xl'} mx-auto px-2 sm:px-4 shrink-0`}>
           <div className={gridLayoutClass}>
             {satisfactions.map((satis) => {
-              const isSelected = selectedSatis?.id === satis.id;
+              const isSelected = selectedSatis?.satisId === satis.satisId;
               const hasSelection = Boolean(selectedSatis);
               const isFaded = hasSelection && !isSelected;
 
               return (
                 <button
-                  key={satis.id}
+                  key={satis.satisId}
                   type="button"
                   onClick={() => onSelectSatis(satis)}
                   className={`group rounded-2xl flex flex-col items-center justify-center transition-all duration-200 cursor-pointer ${
@@ -281,9 +282,9 @@ export default function SatisfactionStepRating({
                         ? 'text-[9px] sm:text-[10px]'
                         : 'text-xs sm:text-sm mt-0.5'
                     } ${isSelected ? 'text-slate-900' : 'text-slate-600 group-hover:text-slate-900'}`}
-                    style={isSelected ? { color: satis.color } : {}}
+                    style={isSelected ? { color: satis.satisColor || '#64748b' } : {}}
                   >
-                    {satis.label}
+                    {satis.satisLib}
                   </span>
                 </button>
               );
@@ -307,10 +308,10 @@ export default function SatisfactionStepRating({
           ) : (
             <div className="flex flex-wrap gap-1.5 justify-center max-h-[88px] overflow-hidden">
               {justificatifs.map((justif) => {
-                const isChecked = selectedJustificatif?.id === justif.id;
+                const isChecked = selectedJustificatif?.jusId === justif.jusId;
                 return (
                   <button
-                    key={justif.id}
+                    key={justif.jusId}
                     type="button"
                     onClick={() => onSelectJustificatif(isChecked ? null : justif)}
                     className={`px-3 py-1.5 sm:px-4 sm:py-2 rounded-full border text-xs sm:text-sm font-bold transition-all duration-150 cursor-pointer ${
@@ -320,7 +321,7 @@ export default function SatisfactionStepRating({
                     }`}
                     style={isChecked ? { backgroundColor: theme?.colors?.primary || DEFAULT_PRIMARY_COLOR } : {}}
                   >
-                    {justif.label}
+                    {justif.jusDescription}
                   </button>
                 );
               })}

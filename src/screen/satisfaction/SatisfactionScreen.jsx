@@ -56,7 +56,7 @@ export default function SatisfactionScreen({
     if (!rating.selectedSatis) return false;
     if (rating.justificatifsLoading) return false;
     if (hasJustificatifs && !rating.selectedJustificatif) return false;
-    if (rating.selectedJustificatif?.isAutre) {
+    if (rating.selectedJustificatif?.jusEstAutre) {
       return Boolean(rating.comment?.trim());
     }
     return true;

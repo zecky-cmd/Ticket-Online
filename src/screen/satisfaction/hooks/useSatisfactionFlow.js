@@ -50,7 +50,7 @@ export default function useSatisfactionFlow({ isOpen, onClose }) {
   const [clientInfo, setClientInfo] = useState({ nom: '', prenoms: '', tel: '', email: '' });
 
   // ── Vote & réseau ────────────────────────────────────────────────────────
-  const [voteId, setVoteId] = useState(/** @type {string | null} */ (null));
+  const [satvId, setSatvId] = useState(/** @type {string | null} */ (null));
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
 
@@ -161,16 +161,16 @@ export default function useSatisfactionFlow({ isOpen, onClose }) {
         lg_ageid: selectedAgencyId,
         lg_serid: currentService?.serId,
         lg_presid: currentPrestation?.presId,
-        lg_satisid: satis.id,
+        lg_satisid: satis.satisId,
       });
-      if (res?.success) setVoteId(res.voteId || null);
+      if (res?.success) setSatvId(res.satvId || null);
     } catch (err) {
       console.warn('Sauvegarde silencieuse échouée.', err);
     }
 
     setJustificatifsLoading(true);
     try {
-      const list = await satisfactionService.getJustificatifs(satis.id);
+      const list = await satisfactionService.getJustificatifs(satis.satisId);
       setJustificatifs(list);
     } catch (err) {
       console.warn('Chargement des justificatifs échoué.', err);
@@ -182,7 +182,7 @@ export default function useSatisfactionFlow({ isOpen, onClose }) {
   /** Sélectionne un justificatif (le texte libre est réservé au motif « Autre ») */
   const selectJustificatif = (/** @type {any} */ justif) => {
     setSelectedJustificatif(justif);
-    if (!justif?.isAutre) {
+    if (!justif?.jusEstAutre) {
       setComment('');
     }
   };
@@ -196,15 +196,15 @@ export default function useSatisfactionFlow({ isOpen, onClose }) {
         lg_ageid: selectedAgencyId,
         lg_serid: currentService?.serId,
         lg_presid: currentPrestation?.presId,
-        lg_satisid: selectedSatis?.id,
+        lg_satisid: selectedSatis?.satisId,
         int_npsnote: npsNote,
-        lg_jusid: selectedJustificatif?.id || undefined,
+        lg_jusid: selectedJustificatif?.jusId || undefined,
         str_satvautre: comment,
-        lg_satvid: voteId || undefined,
+        lg_satvid: satvId || undefined,
         clientInfo: withClientInfo ? clientInfo : undefined,
       });
       if (res?.success) {
-        setVoteId(res.voteId || voteId);
+        setSatvId(res.satvId || satvId);
         setSecondsLeft(6);
         setSubmitted(true);
       } else {
@@ -232,7 +232,7 @@ export default function useSatisfactionFlow({ isOpen, onClose }) {
     setComment('');
     setNpsNote(null);
     setClientInfo({ nom: '', prenoms: '', tel: '', email: '' });
-    setVoteId(null);
+    setSatvId(null);
     setSecondsLeft(0);
     setErrorMessage('');
     onClose();

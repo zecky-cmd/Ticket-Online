@@ -15,29 +15,40 @@ function buildEmoticonImageUrl(item) {
   return '';
 }
 
-function normalizeSatisfaction(item) {
+/**
+ * Normalise une émoticône de satisfaction.
+ * @param {any} item
+ */
+export function normalizeSatisfaction(item = {}) {
   return {
-    id: String(item.lg_satisid ?? item.id ?? ''),
-    label: item.str_satislib || item.label || '',
-    image: buildEmoticonImageUrl(item),
-    color: item.str_satiscolor || '#64748b',
-    colorSec: item.str_satiscolorsec || '#f8fafc',
-    order: Number(item.int_satisordre ?? item.order) || 0,
-    note: Number(item.int_satisnote ?? item.note) || 0,
+    satisId: item.lg_satisid != null ? String(item.lg_satisid) : null,
+    satisLib: item.str_satislib ?? '',
+    satisImg: item.str_satisimg ?? '',
+    satisImgUrl: item.str_satisimg_url ?? '',
+    // URL affichable dérivée (chemin medias/getFile ou URL fournie)
+    satisImageUrl: buildEmoticonImageUrl(item),
+    satisColor: item.str_satiscolor ?? null,
+    satisColorSec: item.str_satiscolorsec ?? null,
+    satisOrdre: Number(item.int_satisordre) || 0,
+    satisNote: Number(item.int_satisnote) || 0,
   };
 }
 
-function normalizeJustificatif(j) {
-  const label = j.str_jusdescription || j.label || '';
+/**
+ * Normalise un justificatif de satisfaction.
+ * @param {any} j
+ */
+export function normalizeJustificatif(j = {}) {
+  const description = j.str_jusdescription ?? '';
   return {
-    id: String(j.lg_jusid ?? j.id ?? ''),
-    label,
-    isAutre: j.str_jusestautre === 'enable' || label.toLowerCase().trim() === 'autre',
-    order: Number(j.int_jusordre ?? j.order) || 0,
+    jusId: j.lg_jusid != null ? String(j.lg_jusid) : null,
+    jusDescription: description,
+    jusEstAutre: j.str_jusestautre === 'enable' || description.toLowerCase().trim() === 'autre',
+    jusOrdre: Number(j.int_jusordre) || 0,
   };
 }
 
-/** Résout l'URL complète d'une image d'émoticône retournée par l'API */
+/** Résout l'URL complète d'une image d'émoticône retournée par l'API. */
 export function resolveSatisfactionImageUrl(rawUrl) {
   if (!rawUrl) return '';
   if (/^(https?:|\/\/|data:|blob:)/i.test(rawUrl)) return rawUrl;
@@ -57,7 +68,7 @@ export const satisfactionService = {
     });
     return extractList(response)
       .map(normalizeSatisfaction)
-      .sort((a, b) => a.order - b.order);
+      .sort((a, b) => a.satisOrdre - b.satisOrdre);
   },
 
   /**
@@ -70,15 +81,16 @@ export const satisfactionService = {
     });
     return extractList(response)
       .map(normalizeJustificatif)
-      .sort((a, b) => a.order - b.order);
+      .sort((a, b) => a.jusOrdre - b.jusOrdre);
   },
 
   /**
    * Enregistre (ou met à jour via lg_satvid) le vote de satisfaction.
+   * Le payload d'entrée utilise le contrat API (snake_case).
    * Route réelle : POST parametre-service/satisfaction/saveVote
    *
    * @param {Object} payload
-   * @param {string} payload.lg_ageid - Agence choisie (obligatoire pour SERVICE_PRESTATION)
+   * @param {string} payload.lg_ageid - Agence choisie
    * @param {string} payload.lg_serid
    * @param {string} payload.lg_presid
    * @param {string} payload.lg_satisid
@@ -87,6 +99,7 @@ export const satisfactionService = {
    * @param {string} [payload.str_satvautre] - commentaire libre
    * @param {string} [payload.lg_satvid] - ID du vote à mettre à jour
    * @param {Object} [payload.clientInfo] - { nom, prenoms, tel, email }
+   * @returns {Promise<{ success: boolean, satvId: string|null }>}
    */
   async saveVote(payload = {}) {
     const body = {
@@ -113,10 +126,10 @@ export const satisfactionService = {
 
     const response = await apiClient.post(`/${API_SERVICES.parametre}/satisfaction/saveVote`, body);
     const data = extractData(response);
+
     return {
       success: true,
-      voteId: data?.lg_satvid || payload.lg_satvid || null,
-      data,
+      satvId: data?.lg_satvid != null ? String(data.lg_satvid) : payload.lg_satvid || null,
     };
   },
 };
