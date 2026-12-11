@@ -60,7 +60,7 @@ export function attachAndSortByDistance(agencies, userLocation) {
   }
 
   const withDist = agencies.map((agency) => {
-    const dist = calculateDistance(userLocation.lat, userLocation.lng, agency.lat, agency.lng);
+    const dist = calculateDistance(userLocation.lat, userLocation.lng, agency.ageLatitude, agency.ageLongitude);
     return {
       ...agency,
       distance: dist,

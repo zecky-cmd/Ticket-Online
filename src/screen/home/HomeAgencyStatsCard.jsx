@@ -65,10 +65,10 @@ export default function HomeAgencyStatsCard({ agency, loading = false, onOpenMap
     );
   }
 
-  const trend = TREND_CONFIG[agency.trend] || null;
+  const trend = TREND_CONFIG[agency.ageTrend] || null;
   const topPrestations = [...(agency.prestations || [])]
-    .filter((p) => p.waiting > 0 || p.waitMinutes > 0)
-    .sort((a, b) => (b.waitMinutes ?? 0) - (a.waitMinutes ?? 0))
+    .filter((p) => p.tppNbrePersAvt > 0 || p.tppEstimationAttente > 0)
+    .sort((a, b) => (b.tppEstimationAttente ?? 0) - (a.tppEstimationAttente ?? 0))
     .slice(0, 3);
 
   return (
@@ -80,7 +80,7 @@ export default function HomeAgencyStatsCard({ agency, loading = false, onOpenMap
         {/* Nom de l'agence & Statut */}
         <div className="mt-2 flex items-center justify-between gap-3 flex-wrap">
           <h2 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-            {agency.name || 'Agence'}
+            {agency.ageDescription || 'Agence'}
           </h2>
 
           <div className="flex items-center gap-2 flex-wrap">
@@ -132,11 +132,11 @@ export default function HomeAgencyStatsCard({ agency, loading = false, onOpenMap
             </div>
             <div className="space-y-1.5">
               {topPrestations.map((p) => (
-                <div key={p.id || p.name} className="flex items-center justify-between gap-2 text-[11px]">
-                  <span className="text-slate-600 truncate">{p.name || 'Opération'}</span>
+                <div key={p.presId || p.presName} className="flex items-center justify-between gap-2 text-[11px]">
+                  <span className="text-slate-600 truncate">{p.presName || 'Opération'}</span>
                   <span className="font-bold text-slate-800 shrink-0">
-                    {p.waiting ?? 0} en attente ·{' '}
-                    {p.waitMinutes != null ? `${p.waitMinutes} min` : '—'}
+                    {p.tppNbrePersAvt ?? 0} en attente ·{' '}
+                    {p.tppEstimationAttente != null ? `${p.tppEstimationAttente} min` : '—'}
                   </span>
                 </div>
               ))}

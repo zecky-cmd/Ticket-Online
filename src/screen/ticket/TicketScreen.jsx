@@ -67,7 +67,7 @@ export default function TicketScreen({
 
   // 1. Agence
   const [selectedAgencyIdOverride, setSelectedAgencyIdOverride] = useState(/** @type {string | null} */ (null));
-  const selectedAgencyId = selectedAgencyIdOverride ?? reduxSelectedAgency?.id ?? null;
+  const selectedAgencyId = selectedAgencyIdOverride ?? reduxSelectedAgency?.ageId ?? null;
 
   // 2. Catalogue services + prestations (chargé automatiquement pour l'agence)
   const [services, setServices] = useState(/** @type {any[]} */ ([]));
@@ -110,7 +110,7 @@ export default function TicketScreen({
   const [isDeliveryModalOpen, setIsDeliveryModalOpen] = useState(false);
 
   // Objets résolus
-  const currentAgency = agencies.find((a) => String(a.id) === String(selectedAgencyId)) || null;
+  const currentAgency = agencies.find((a) => String(a.ageId) === String(selectedAgencyId)) || null;
   const currentService = services.find((s) => s.id === selectedServiceId) || null;
   const currentPrestation = currentService?.prestations?.find((p) => p.id === selectedPrestationId) || null;
   const needsGestionnaire = currentPrestation?.serviceType === 'gestionnaire';
@@ -281,7 +281,7 @@ export default function TicketScreen({
   // Changement d'agence : réinitialise l'opération
   const handleSelectAgency = (/** @type {string} */ agencyId) => {
     setSelectedAgencyIdOverride(agencyId);
-    const ag = agencies.find((a) => String(a.id) === String(agencyId));
+    const ag = agencies.find((a) => String(a.ageId) === String(agencyId));
     if (ag) dispatch(setReduxAgency(ag));
     setSelectedServiceId(null);
     setSelectedPrestationId(null);

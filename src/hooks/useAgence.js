@@ -10,21 +10,23 @@ function formatWait(minutes) {
  * Détermine si une agence est fermée.
  * Une agence est considérée fermée si son statut est 'Fermé' OU si son
  * affluence est 'fermee' (contrat S2Q) ; tout autre statut est traité comme
- * ouvert (le service défaut déjà `status` à 'Ouvert').
+ * ouvert.
  */
 export function isAgenceClosed(agency) {
   if (!agency) return false;
-  return agency.status === 'Fermé' || agency.affluence === 'fermee';
+  return agency.ageStatus === 'Fermé' || agency.ageAffluence === 'fermee';
 }
 
-/** Construit le résumé d'une famille de files (caisse ou gestionnaire). */
-function buildFamily(family, fallbackMinutes, singular, plural) {
-  const waitMinutes = family?.waitMinutes ?? fallbackMinutes ?? null;
-  const operatorsPresent = family?.operatorsPresent ?? null;
+/**
+ * Construit le résumé d'une famille de files (caisse ou gestionnaire)
+ * à partir des champs plats `age*`.
+ */
+function buildFamily(waiting, waitMinutes, fallbackWaitMinutes, operatorsPresent, singular, plural) {
+  const resolvedWaitMinutes = waitMinutes ?? fallbackWaitMinutes ?? null;
 
   return {
-    waiting: family?.waiting ?? 0,
-    waitLabel: family?.currentWaitTime || formatWait(waitMinutes) || '0 min',
+    waiting: waiting ?? 0,
+    waitLabel: formatWait(resolvedWaitMinutes) || '0 min',
     operatorsLabel:
       operatorsPresent != null
         ? `${operatorsPresent} ${operatorsPresent > 1 ? plural : singular}`
@@ -34,9 +36,9 @@ function buildFamily(family, fallbackMinutes, singular, plural) {
 
 /** Détermine l'heure de fermeture lisible d'une agence. */
 function getClosingTime(agency) {
-  if (agency?.openUntil) return agency.openUntil.toLowerCase();
-  if (agency?.hours) {
-    const parts = agency.hours.split(/[-–à]/);
+  if (agency?.ageOpenUntil) return String(agency.ageOpenUntil).toLowerCase();
+  if (agency?.ageHours) {
+    const parts = agency.ageHours.split(/[-–à]/);
     if (parts.length > 1) {
       return parts[parts.length - 1].trim().toLowerCase();
     }
@@ -52,13 +54,27 @@ function getClosingTime(agency) {
  * @param {any} agency
  */
 export function getAgenceSummary(agency = null) {
-  const waitMinutes = agency?.waitMinutes ?? null;
+  const waitMinutes = agency?.ageWaitMinutes ?? null;
   const isClosed = isAgenceClosed(agency);
-  const caisse = buildFamily(agency?.caisse, waitMinutes, 'caissier', 'caissiers');
-  const gestionnaire = buildFamily(agency?.gestionnaire, waitMinutes, 'gestionnaire', 'gestionnaires');
-  const waitingClients = agency?.waitingClients ?? 0;
-  const hasCoordinates = agency?.lat != null && agency?.lng != null;
-  const locationQuery = [agency?.name || 'BNI', agency?.address, agency?.city]
+  const caisse = buildFamily(
+    agency?.ageWaitingCaisse,
+    agency?.ageWaitMinutesCaisse,
+    waitMinutes,
+    agency?.ageOperateursCaisse,
+    'caissier',
+    'caissiers'
+  );
+  const gestionnaire = buildFamily(
+    agency?.ageWaitingGestionnaire,
+    agency?.ageWaitMinutesGestionnaire,
+    waitMinutes,
+    agency?.ageOperateursGestionnaire,
+    'gestionnaire',
+    'gestionnaires'
+  );
+  const waitingClients = agency?.ageTotalWaiting ?? 0;
+  const hasCoordinates = agency?.ageLatitude != null && agency?.ageLongitude != null;
+  const locationQuery = [agency?.ageDescription || 'BNI', agency?.ageLocalisation, agency?.ageVille]
     .filter(Boolean)
     .join(' ');
 
@@ -66,16 +82,17 @@ export function getAgenceSummary(agency = null) {
     isGab: agency?.kind === 'gab',
     isClosed,
     isOpen: Boolean(agency && !isClosed),
-    waitTimeLabel: agency?.currentWaitTime || formatWait(waitMinutes) || '0 min',
+    waitMinutes,
+    waitTimeLabel: formatWait(waitMinutes) || '0 min',
     waitingClients,
     waitingClientsLabel: `${waitingClients} ${waitingClients > 1 ? 'personnes' : 'personne'}`,
     caisse,
     gestionnaire,
-    hasSplit: agency?.caisse?.waiting != null || agency?.gestionnaire?.waiting != null,
+    hasSplit: agency?.ageWaitingCaisse != null || agency?.ageWaitingGestionnaire != null,
     operatorsSummary: [caisse.operatorsLabel, gestionnaire.operatorsLabel].filter(Boolean).join(' · '),
     closingTime: getClosingTime(agency),
     directionsUrl: hasCoordinates
-      ? `https://www.google.com/maps/dir/?api=1&destination=${agency.lat},${agency.lng}`
+      ? `https://www.google.com/maps/dir/?api=1&destination=${agency.ageLatitude},${agency.ageLongitude}`
       : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(locationQuery)}`,
   };
 }
@@ -91,7 +108,7 @@ export function filterAgencesByQuery(agencies = [], query = '') {
   const term = String(query || '').trim().toLowerCase();
   if (!term) return agencies;
   return agencies.filter((agency) =>
-    [agency?.name, agency?.city, agency?.address].some(
+    [agency?.ageDescription, agency?.ageVille, agency?.ageLocalisation].some(
       (field) => field && String(field).toLowerCase().includes(term)
     )
   );

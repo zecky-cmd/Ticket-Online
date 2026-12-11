@@ -103,7 +103,7 @@ export default function useSatisfactionFlow({ isOpen, onClose }) {
   // Présélection de l'agence si ouverte depuis la carte ou le store Redux
   // (ajustement pendant le rendu : déclenche selectAgency une seule fois)
   const preselectKey =
-    isOpen && reduxSelectedAgency?.id && !selectedAgencyId ? String(reduxSelectedAgency.id) : null;
+    isOpen && reduxSelectedAgency?.ageId && !selectedAgencyId ? String(reduxSelectedAgency.ageId) : null;
   const [lastPreselectKey, setLastPreselectKey] = useState(/** @type {string | null} */ (null));
   if (preselectKey && lastPreselectKey !== preselectKey) {
     setLastPreselectKey(preselectKey);

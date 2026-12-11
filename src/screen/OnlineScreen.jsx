@@ -132,7 +132,7 @@ export default function OnlineScreen() {
         if (active && Array.isArray(data)) {
           setAgencies(data);
           // Agence par défaut : Cocody ou la première
-          const cocody = data.find((a) => a.name?.toLowerCase().includes('cocody')) || data[0];
+          const cocody = data.find((a) => a.ageDescription?.toLowerCase().includes('cocody')) || data[0];
           setSelectedAgency(cocody || null);
         }
       })

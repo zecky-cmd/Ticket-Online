@@ -21,7 +21,7 @@ import SearchSelect from './SearchSelect';
 /** Construit le libellé « Nom agence - adresse/localisation - ville » (sans doublons). */
 function formatAgencyLabel(agency) {
   const seen = new Set();
-  const parts = [agency?.name, agency?.address, agency?.city]
+  const parts = [agency?.ageDescription, agency?.ageLocalisation, agency?.ageVille]
     .map((value) => String(value ?? '').trim())
     .filter((value) => {
       if (!value) return false;
@@ -42,7 +42,7 @@ export default function AgencyPicker({
   label = "1. Sélectionnez votre agence bancaire",
 }) {
   const currentAgency = useMemo(
-    () => agencies.find((a) => String(a.id) === String(selectedAgencyId)) || null,
+    () => agencies.find((a) => String(a.ageId) === String(selectedAgencyId)) || null,
     [agencies, selectedAgencyId]
   );
 
@@ -53,26 +53,26 @@ export default function AgencyPicker({
         label={label}
         placeholder={agenciesLoading ? 'Chargement des agences…' : 'Sélectionner une agence…'}
         options={agencies}
-        valueKey="id"
-        labelKey="name"
+        valueKey="ageId"
+        labelKey="ageDescription"
         renderLabel={formatAgencyLabel}
-        value={currentAgency?.id ?? null}
+        value={currentAgency?.ageId ?? null}
         onChange={(value) => value !== null && onSelectAgencyId(value)}
         disabled={agenciesLoading}
       />
 
       {currentAgency && (
         <div className="flex items-center gap-3 text-[11px] text-slate-500 px-1 pt-0.5 flex-wrap">
-          {currentAgency.city && (
+          {currentAgency.ageVille && (
             <span className="flex items-center gap-1">
               <MapPin className="w-3 h-3 text-slate-400 shrink-0" />
-              <span>{currentAgency.city}</span>
+              <span>{currentAgency.ageVille}</span>
             </span>
           )}
-          {currentAgency.phone && (
+          {currentAgency.agePhone && (
             <span className="flex items-center gap-1">
               <Phone className="w-3 h-3 text-slate-400 shrink-0" />
-              <span>{currentAgency.phone}</span>
+              <span>{currentAgency.agePhone}</span>
             </span>
           )}
         </div>

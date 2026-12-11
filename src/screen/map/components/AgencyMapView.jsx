@@ -109,7 +109,7 @@ function buildTooltipHtml(agency, primaryColor, brandLetter = 'S') {
   const caisseOperators = caisse.operatorsLabel ? ` · ${caisse.operatorsLabel}` : '';
   const gestOperators = gestionnaire.operatorsLabel ? ` · ${gestionnaire.operatorsLabel}` : '';
 
-  const waitBlock = (agency.caisse || agency.gestionnaire) ? `
+  const waitBlock = (agency.ageWaitingCaisse != null || agency.ageWaitingGestionnaire != null) ? `
     <div style="margin-top:8px;padding-top:7px;border-top:1px solid #f1f5f9;display:flex;flex-direction:column;gap:5px;">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;">
         <span style="font-weight:700;color:#64748b;display:flex;align-items:center;gap:4px;">
@@ -141,8 +141,8 @@ function buildTooltipHtml(agency, primaryColor, brandLetter = 'S') {
       <div style="display:flex;align-items:center;gap:8px;">
         <span style="width:28px;height:28px;border-radius:50%;background:${primaryColor};color:#fff;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:11px;flex-shrink:0;">${escapeHtml(brandLetter)}</span>
         <div style="min-width:0;flex:1;">
-          <p style="margin:0;font-size:12px;font-weight:700;color:#0f172a;line-height:1.3;">${escapeHtml(agency.name)}</p>
-          ${agency.city ? `<p style="margin:2px 0 0;font-size:10px;color:#64748b;">${escapeHtml(agency.city)}</p>` : ''}
+          <p style="margin:0;font-size:12px;font-weight:700;color:#0f172a;line-height:1.3;">${escapeHtml(agency.ageDescription)}</p>
+          ${agency.ageVille ? `<p style="margin:2px 0 0;font-size:10px;color:#64748b;">${escapeHtml(agency.ageVille)}</p>` : ''}
         </div>
       </div>
       ${waitBlock}
@@ -151,13 +151,13 @@ function buildTooltipHtml(agency, primaryColor, brandLetter = 'S') {
 
 /** HTML du tooltip de survol d'un GAB — état, disponibilité 24h/24 et opérations (pas de file d'attente) */
 function buildGabTooltipHtml(gab) {
-  const state = getGabState(gab.etat);
-  const typeLabel = getGabTypeLabel(gab.type);
+  const state = getGabState(gab.gabEtat);
+  const typeLabel = getGabTypeLabel(gab.gabType);
   const ops = [
-    gab.retrait && 'Retrait',
-    gab.depot && 'Dépôt',
-    gab.paiement && 'Paiement',
-    gab.change && 'Change',
+    gab.gabRetrait && 'Retrait',
+    gab.gabDepot && 'Dépôt',
+    gab.gabPaiement && 'Paiement',
+    gab.gabChange && 'Change',
   ].filter(Boolean);
 
   return `
@@ -165,15 +165,15 @@ function buildGabTooltipHtml(gab) {
       <div style="display:flex;align-items:center;gap:8px;">
         <span style="width:28px;height:28px;border-radius:8px;background:${state.color};color:#fff;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:11px;flex-shrink:0;">GAB</span>
         <div style="min-width:0;flex:1;">
-          <p style="margin:0;font-size:12px;font-weight:700;color:#0f172a;line-height:1.3;">${escapeHtml(gab.name || 'GAB')}</p>
-          ${(typeLabel || gab.city) ? `<p style="margin:2px 0 0;font-size:10px;color:#64748b;">${escapeHtml([typeLabel, gab.city].filter(Boolean).join(' · '))}</p>` : ''}
+          <p style="margin:0;font-size:12px;font-weight:700;color:#0f172a;line-height:1.3;">${escapeHtml(gab.ageDescription || 'GAB')}</p>
+          ${(typeLabel || gab.ageVille) ? `<p style="margin:2px 0 0;font-size:10px;color:#64748b;">${escapeHtml([typeLabel, gab.ageVille].filter(Boolean).join(' · '))}</p>` : ''}
         </div>
         <span style="flex-shrink:0;padding:2px 7px;border-radius:999px;background:${state.color}22;color:${state.color};font-size:10px;font-weight:800;border:1px solid ${state.color}44;">${escapeHtml(state.label)}</span>
       </div>
       <div style="margin-top:8px;padding-top:7px;border-top:1px solid #f1f5f9;display:flex;flex-wrap:wrap;gap:4px;">
-        ${gab.h24 ? '<span style="padding:1px 7px;border-radius:999px;background:#f1f5f9;color:#475569;font-size:10px;font-weight:700;">24h/24</span>' : ''}
+        ${gab.gab24h ? '<span style="padding:1px 7px;border-radius:999px;background:#f1f5f9;color:#475569;font-size:10px;font-weight:700;">24h/24</span>' : ''}
         ${ops.map((op) => `<span style="padding:1px 7px;border-radius:999px;background:#f1f5f9;color:#475569;font-size:10px;font-weight:700;">${escapeHtml(op)}</span>`).join('')}
-        ${ops.length === 0 && !gab.h24 ? '<span style="font-size:10px;color:#94a3b8;">Aucune opération renseignée</span>' : ''}
+        ${ops.length === 0 && !gab.gab24h ? '<span style="font-size:10px;color:#94a3b8;">Aucune opération renseignée</span>' : ''}
       </div>
     </div>`;
 }
@@ -182,7 +182,7 @@ function buildGabTooltipHtml(gab) {
 function getClusterLabel(cluster) {
   const counts = {};
   cluster.getAllChildMarkers().forEach((marker) => {
-    const key = marker.city;
+    const key = marker.ageVille;
     if (key) counts[key] = (counts[key] || 0) + 1;
   });
   const entries = Object.entries(counts).sort((a, b) => b[1] - a[1]);
@@ -247,16 +247,16 @@ function MarkerClusterGroup({ agencies, selectedAgency, onSelectAgency, primaryC
     });
 
     const markers = agencies
-      .filter((a) => a.lat != null && a.lng != null)
+      .filter((a) => a.ageLatitude != null && a.ageLongitude != null)
       .map((agency) => {
         const isGab = agency.kind === 'gab';
         const isClosed = isAgenceClosed(agency);
         const pinColor = isClosed ? '#94a3b8' : primaryColor;
         const icon = isGab
-          ? createGabPin(agency.etat, selectedAgency?.id === agency.id)
-          : createAgencyPin(pinColor, selectedAgency?.id === agency.id, brandLetter);
-        const marker = L.marker([agency.lat, agency.lng], { icon });
-        marker.city = agency.city;
+          ? createGabPin(agency.gabEtat, selectedAgency?.ageId === agency.ageId)
+          : createAgencyPin(pinColor, selectedAgency?.ageId === agency.ageId, brandLetter);
+        const marker = L.marker([agency.ageLatitude, agency.ageLongitude], { icon });
+        marker.ageVille = agency.ageVille;
         marker.bindTooltip(
           isGab ? buildGabTooltipHtml(agency) : buildTooltipHtml(agency, primaryColor, brandLetter),
           {
@@ -542,11 +542,11 @@ function MapSearchFocus({ targets }) {
   const map = useMap();
   useEffect(() => {
     if (!targets || !targets.length) return;
-    const withCoords = targets.filter((a) => a.lat != null && a.lng != null);
+    const withCoords = targets.filter((a) => a.ageLatitude != null && a.ageLongitude != null);
     if (withCoords.length === 1) {
-      map.flyTo([withCoords[0].lat, withCoords[0].lng], 13, { duration: 0.8 });
+      map.flyTo([withCoords[0].ageLatitude, withCoords[0].ageLongitude], 13, { duration: 0.8 });
     } else if (withCoords.length > 1) {
-      const bounds = L.latLngBounds(withCoords.map((a) => [a.lat, a.lng]));
+      const bounds = L.latLngBounds(withCoords.map((a) => [a.ageLatitude, a.ageLongitude]));
       map.flyToBounds(bounds, { padding: [40, 40], duration: 0.8 });
     }
   }, [targets, map]);
@@ -641,7 +641,7 @@ export default function AgencyMapView({
 
         {/* Recentre la carte si une agence est sélectionnée */}
         {selectedAgency && (
-          <MapRecenter lat={selectedAgency.lat} lng={selectedAgency.lng} />
+          <MapRecenter lat={selectedAgency.ageLatitude} lng={selectedAgency.ageLongitude} />
         )}
 
         {/* Recentre la carte sur les résultats d'une recherche */}

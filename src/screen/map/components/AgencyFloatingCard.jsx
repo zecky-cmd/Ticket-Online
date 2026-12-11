@@ -22,14 +22,14 @@ function formatDate(iso) {
 export default function AgencyFloatingCard({ agency, theme, onClose, onReset, onTakeTicket, onSatisfaction }) {
   const { brandLetter } = useSociete();
   const { isGab, isClosed, isOpen, caisse, gestionnaire, directionsUrl } = getAgenceSummary(agency);
-  const gabState = isGab ? getGabState(agency.etat) : null;
+  const gabState = isGab ? getGabState(agency.gabEtat) : null;
 
   const gabOps = isGab
     ? [
-        agency.retrait && 'Retrait',
-        agency.depot && 'Dépôt',
-        agency.paiement && 'Paiement',
-        agency.change && 'Change',
+        agency.gabRetrait && 'Retrait',
+        agency.gabDepot && 'Dépôt',
+        agency.gabPaiement && 'Paiement',
+        agency.gabChange && 'Change',
       ].filter(Boolean)
     : [];
 
@@ -46,7 +46,7 @@ export default function AgencyFloatingCard({ agency, theme, onClose, onReset, on
         </div>
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
-            <h4 className="font-extrabold text-sm text-slate-900 truncate">{agency.name}</h4>
+            <h4 className="font-extrabold text-sm text-slate-900 truncate">{agency.ageDescription}</h4>
             {isGab && (
               <span className="px-1.5 py-0.5 rounded-md text-[10px] font-extrabold" style={{ backgroundColor: `${gabState.color}1a`, color: gabState.color }}>
                 GAB
@@ -55,8 +55,8 @@ export default function AgencyFloatingCard({ agency, theme, onClose, onReset, on
           </div>
           <p className="text-xs text-slate-500 truncate">
             {isGab
-              ? [getGabTypeLabel(agency.type), agency.city].filter(Boolean).join(' · ')
-              : agency.city}
+              ? [getGabTypeLabel(agency.gabType), agency.ageVille].filter(Boolean).join(' · ')
+              : agency.ageVille}
           </p>
           {isGab ? (
             <span
@@ -73,7 +73,7 @@ export default function AgencyFloatingCard({ agency, theme, onClose, onReset, on
               }`}
             >
               <span className={`w-1.5 h-1.5 rounded-full ${isOpen ? 'bg-primary-500' : 'bg-slate-400'}`} />
-              {isClosed ? 'Fermé' : (agency.status || 'Ouvert')}
+              {isClosed ? 'Fermé' : (agency.ageStatus || 'Ouvert')}
             </span>
           )}
           {formatDistance(agency.distance) && (
@@ -142,26 +142,26 @@ export default function AgencyFloatingCard({ agency, theme, onClose, onReset, on
 
       {/* Informations */}
       <div className="px-3.5 pb-3 space-y-1.5 text-xs text-slate-600">
-        {agency.address && (
+        {agency.ageLocalisation && (
           <p className="flex items-center gap-2">
             <MapPin className="w-3.5 h-3.5 text-primary-500 shrink-0" />
-            <span className="line-clamp-2">{agency.address}</span>
+            <span className="line-clamp-2">{agency.ageLocalisation}</span>
           </p>
         )}
 
         {isGab && (
           <>
-            {agency.terminalId && (
+            {agency.gabTerminalId && (
               <p className="flex items-center gap-2">
                 <Landmark className="w-3.5 h-3.5 text-primary-500 shrink-0" />
-                <span>Terminal {agency.terminalId}</span>
+                <span>Terminal {agency.gabTerminalId}</span>
               </p>
             )}
-            {(agency.h24 || agency.emplacement) && (
+            {(agency.gab24h || agency.gabEmplacement) && (
               <p className="flex items-center gap-2">
                 <Clock className="w-3.5 h-3.5 text-primary-500 shrink-0" />
                 <span>
-                  {[agency.h24 ? '24h/24' : '', getGabEmplacementLabel(agency.emplacement)]
+                  {[agency.gab24h ? '24h/24' : '', getGabEmplacementLabel(agency.gabEmplacement)]
                     .filter(Boolean)
                     .join(' · ')}
                 </span>
@@ -179,22 +179,22 @@ export default function AgencyFloatingCard({ agency, theme, onClose, onReset, on
                 ))}
               </div>
             )}
-            {agency.devises && (
+            {agency.gabDevises && (
               <p className="flex items-center gap-2">
                 <Wallet className="w-3.5 h-3.5 text-primary-500 shrink-0" />
                 <span>
-                  Devises : {agency.devises}
-                  {agency.montantMax != null ? ` · max ${agency.montantMax.toLocaleString('fr-FR')} F` : ''}
+                  Devises : {agency.gabDevises}
+                  {agency.gabMontantMax != null ? ` · max ${agency.gabMontantMax.toLocaleString('fr-FR')} F` : ''}
                 </span>
               </p>
             )}
-            {agency.prochaineMaintenance && (
+            {agency.gabProchaineMaintenance && (
               <p className="flex items-center gap-2">
                 <Wrench className="w-3.5 h-3.5 text-primary-500 shrink-0" />
-                <span>Prochaine maintenance : {formatDate(agency.prochaineMaintenance)}</span>
+                <span>Prochaine maintenance : {formatDate(agency.gabProchaineMaintenance)}</span>
               </p>
             )}
-            {agency.pmr && (
+            {agency.gabAccesPmr && (
               <p className="flex items-center gap-2">
                 <Accessibility className="w-3.5 h-3.5 text-primary-500 shrink-0" />
                 <span>Accès PMR</span>
@@ -205,16 +205,16 @@ export default function AgencyFloatingCard({ agency, theme, onClose, onReset, on
 
         {!isGab && (
           <>
-            {agency.phone && (
+            {agency.agePhone && (
               <p className="flex items-center gap-2">
                 <Phone className="w-3.5 h-3.5 text-primary-500 shrink-0" />
-                <span>{agency.phone}</span>
+                <span>{agency.agePhone}</span>
               </p>
             )}
-            {agency.hours && (
+            {agency.ageHours && (
               <p className="flex items-center gap-2">
                 <Clock className="w-3.5 h-3.5 text-primary-500 shrink-0" />
-                <span className="line-clamp-2">{agency.hours}</span>
+                <span className="line-clamp-2">{agency.ageHours}</span>
               </p>
             )}
           </>

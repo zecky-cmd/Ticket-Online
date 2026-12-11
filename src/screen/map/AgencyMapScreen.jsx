@@ -27,7 +27,7 @@ function applyFilters(points, activeType, term) {
 
   if (!term) return base;
   return base.filter((p) =>
-    [p.name, p.city, p.address, p.terminalId, p.emplacement].some(
+    [p.ageDescription, p.ageVille, p.ageLocalisation, p.gabTerminalId, p.gabEmplacement].some(
       (v) => v && String(v).toLowerCase().includes(term)
     )
   );
@@ -106,9 +106,9 @@ export default function AgencyMapScreen({
   // Les agences sans coordonnées restent listées : fallback hors carte.
   const inBounds = visibleBounds
     ? agenciesWithDistance.filter((a) => {
-        if (a.lat == null || a.lng == null) return true;
+        if (a.ageLatitude == null || a.ageLongitude == null) return true;
         const [[s, w], [n, e]] = visibleBounds;
-        return a.lat >= s && a.lat <= n && a.lng >= w && a.lng <= e;
+        return a.ageLatitude >= s && a.ageLatitude <= n && a.ageLongitude >= w && a.ageLongitude <= e;
       })
     : agenciesWithDistance;
 
@@ -154,12 +154,12 @@ export default function AgencyMapScreen({
 
     // Détecte les points d'accueil (agences et GAB) les plus proches disposant de coordonnées
     const sorted = attachAndSortByDistance(allPoints, loc).filter(
-      (a) => a.lat != null && a.lng != null
+      (a) => a.ageLatitude != null && a.ageLongitude != null
     );
     const closest = sorted.slice(0, 4);
 
     if (closest.length > 0 && map) {
-      const points = [[loc.lat, loc.lng], ...closest.map((a) => [a.lat, a.lng])];
+      const points = [[loc.lat, loc.lng], ...closest.map((a) => [a.ageLatitude, a.ageLongitude])];
       const bounds = L.latLngBounds(points);
       map.flyToBounds(bounds, { padding: [60, 60], maxZoom: 15, duration: 1.2 });
     }
@@ -348,9 +348,9 @@ export default function AgencyMapScreen({
                   ) : (
                     visibleAgencies.map((agency) => (
                       <AgencyCard
-                        key={agency.id}
+                        key={agency.ageId}
                         agency={agency}
-                        isSelected={selectedAgency?.id === agency.id}
+                        isSelected={selectedAgency?.ageId === agency.ageId}
                         onClick={() => handleSelectAgency(agency)}
                       />
                     ))
@@ -426,9 +426,9 @@ export default function AgencyMapScreen({
                   ) : (
                     visibleAgencies.map((agency) => (
                       <AgencyCard
-                        key={agency.id}
+                        key={agency.ageId}
                         agency={agency}
-                        isSelected={selectedAgency?.id === agency.id}
+                        isSelected={selectedAgency?.ageId === agency.ageId}
                         onClick={() => handleSelectAgency(agency)}
                       />
                     ))

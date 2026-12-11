@@ -130,9 +130,9 @@ export default function HomeMiniMap({
   };
 
   const defaultCenter = [5.3484, -4.0150]; // Abidjan Cocody
-  const hasAgencyCoords = selectedAgency?.lat != null && selectedAgency?.lng != null;
-  const centerLat = hasAgencyCoords ? selectedAgency.lat : defaultCenter[0];
-  const centerLng = hasAgencyCoords ? selectedAgency.lng : defaultCenter[1];
+  const hasAgencyCoords = selectedAgency?.ageLatitude != null && selectedAgency?.ageLongitude != null;
+  const centerLat = hasAgencyCoords ? selectedAgency.ageLatitude : defaultCenter[0];
+  const centerLng = hasAgencyCoords ? selectedAgency.ageLongitude : defaultCenter[1];
   const mapCenter = [centerLat, centerLng];
   const {
     waitTimeLabel,
@@ -220,9 +220,9 @@ export default function HomeMiniMap({
                   {filteredAgencies.map((agency, idx) => {
                     const closed = isAgenceClosed(agency);
                     const isHighlighted = idx === highlightedIndex;
-                    const isCurrent = selectedAgency?.id === agency.id;
+                    const isCurrent = selectedAgency?.ageId === agency.ageId;
                     return (
-                      <li key={agency.id}>
+                      <li key={agency.ageId}>
                         <button
                           type="button"
                           role="option"
@@ -240,11 +240,11 @@ export default function HomeMiniMap({
                             />
                             <div className="min-w-0">
                               <p className="text-xs font-bold text-slate-800 truncate">
-                                {agency.name || 'Agence'}
+                                {agency.ageDescription || 'Agence'}
                               </p>
-                              {agency.city && (
+                              {agency.ageVille && (
                                 <p className="text-[10px] text-slate-400 truncate">
-                                  {agency.city}
+                                  {agency.ageVille}
                                 </p>
                               )}
                             </div>
@@ -295,15 +295,15 @@ export default function HomeMiniMap({
 
         {/* Marqueurs des agences avec détection au survol et au clic */}
         {agencies
-          .filter((a) => a.lat != null && a.lng != null)
+          .filter((a) => a.ageLatitude != null && a.ageLongitude != null)
           .map((agency) => {
-            const isSelected = selectedAgency?.id === agency.id;
+            const isSelected = selectedAgency?.ageId === agency.ageId;
             const isClosed = isAgenceClosed(agency);
             const color = isClosed ? '#94a3b8' : primaryColor;
             return (
               <Marker
-                key={agency.id}
-                position={[agency.lat, agency.lng]}
+                key={agency.ageId}
+                position={[agency.ageLatitude, agency.ageLongitude]}
                 icon={createMiniPin(color, isSelected)}
                 eventHandlers={{
                   click: () => onSelectAgency && onSelectAgency(agency),
@@ -328,7 +328,7 @@ export default function HomeMiniMap({
                 {/* Ligne 1 : Nom de l'agence */}
                 <div className="flex items-center gap-2">
                   <h4 className="text-xs sm:text-sm font-extrabold text-slate-900 truncate tracking-tight">
-                    {selectedAgency.name || 'Agence'}
+                    {selectedAgency.ageDescription || 'Agence'}
                   </h4>
                 </div>
 

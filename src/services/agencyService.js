@@ -53,85 +53,62 @@ function toNumber(v) {
 }
 
 /**
- * Formate une attente en minutes pour l'affichage (ex: "12 min").
- * Les champs str_*currentwaittime du backend ne sont plus utilisés : le front
- * formate lui-même à partir des champs int_*minutes du contrat agencesLive.
- * @param {number|null} minutes
- * @returns {string}
+ * Normalise une prestation brute de l'API (modèle plat, préfixes métier préservés).
+ * @param {any} p
  */
-function formatWaitTime(minutes) {
-  return minutes != null ? `${minutes} min` : '';
+function normalizePrestation(p) {
+  return {
+    presId: p.lg_presid != null ? String(p.lg_presid) : null,
+    presName: p.str_presname ?? '',
+    presType: p.str_prestype ?? '',
+    agrType: p.str_agrtype ?? '',
+    tppNbrePersAvt: toNumber(p.int_tppnbrepersavt),
+    tppEstimationAttente: toNumber(p.int_tppestimationattente),
+    presCapaciteGuichets: toNumber(p.num_prescapaciteguichets),
+    presPression: toNumber(p.num_prespression),
+    presAffluence: p.str_presaffluence ?? '',
+  };
 }
 
 /**
- * Normalise une agence brute de l'API S2Q (agencesLive) vers le modèle du frontend.
- * Contrat du 27/11/2026 : champs plats, plus d'alias, str_ageville unique,
- * opérateurs présents distincts des capacités fractionnaires.
+ * Normalise une agence brute de l'API S2Q (agencesLive) vers le modèle frontend.
+ * Contrat du 27/11/2026 : champs plats, str_ageville unique, opérateurs présents
+ * distincts des capacités fractionnaires.
  * @param {any} a
  */
-function normalizeAgency(a) {
+export function normalizeAgency(a) {
   const waitMin = toNumber(a.int_agewaitminutes);
-  const caisseWaitMin = toNumber(a.int_agewaitminutes_caisse);
-  const gestionnaireWaitMin = toNumber(a.int_agewaitminutes_gestionnaire);
-  const affluence = computeAffluence(a.str_ageaffluence, waitMin);
 
   return {
-    id: String(a.lg_ageid ?? ''),
     kind: 'agence',
-    code: a.str_agecode ?? '',
-    name: a.str_agedescription ?? '',
-    // str_ageville est l'unique champ de localisation administrative (plus de district/commune)
-    city: a.str_ageville ?? '',
-    address: a.str_agelocalisation ?? null,
-    hours: a.str_agehours ?? '',
-    openUntil: a.str_ageopenuntil ?? null,
-    phone: a.str_agephone ?? '',
-    status: a.str_agestatus ?? 'Ouvert',
-    // Clients en attente et attente maximale estimée
-    waitingClients: toNumber(a.int_agetotalwaiting) ?? 0,
-    waitMinutes: waitMin,
-    currentWaitTime: formatWaitTime(waitMin),
-    affluence,
-    trend: a.str_agetrend ?? '',
-    // Opérateurs présents (effectifs entiers, distincts des capacités fractionnaires)
-    operatorsPresent: toNumber(a.int_ageoperateurs_presents),
-    operators: {
-      present: toNumber(a.int_ageoperateurs_presents),
-      caisse: toNumber(a.int_ageoperateurs_caisse),
-      gestionnaire: toNumber(a.int_ageoperateurs_gestionnaire),
-      polyvalents: toNumber(a.int_ageoperateurs_polyvalents),
-      sansFamille: toNumber(a.int_ageoperateurs_sans_famille),
-    },
-    // Ventilation caisse / gestionnaire
-    caisse: {
-      waiting: toNumber(a.int_agewaiting_caisse) ?? 0,
-      waitMinutes: caisseWaitMin,
-      currentWaitTime: formatWaitTime(caisseWaitMin),
-      operatorsPresent: toNumber(a.int_ageoperateurs_caisse),
-      // Capacité/ETP fractionnaire : ne jamais l'afficher comme un nombre de personnes
-      capacity: toNumber(a.num_agecapacite_caisse),
-    },
-    gestionnaire: {
-      waiting: toNumber(a.int_agewaiting_gestionnaire) ?? 0,
-      waitMinutes: gestionnaireWaitMin,
-      currentWaitTime: formatWaitTime(gestionnaireWaitMin),
-      operatorsPresent: toNumber(a.int_ageoperateurs_gestionnaire),
-      capacity: toNumber(a.num_agecapacite_gestionnaire),
-    },
-    // Détail par prestation (champs plats du nouveau contrat)
-    prestations: (Array.isArray(a.prestations) ? a.prestations : []).map((p) => ({
-      id: String(p.lg_presid ?? ''),
-      name: p.str_presname || '',
-      serviceType: String(p.str_prestype ?? ''),
-      roleType: String(p.str_agrtype ?? ''),
-      waiting: toNumber(p.int_tppnbrepersavt) ?? 0,
-      waitMinutes: toNumber(p.int_tppestimationattente),
-      capacity: toNumber(p.num_prescapaciteguichets),
-      pressure: toNumber(p.num_prespression),
-      affluence: p.str_presaffluence || '',
-    })),
-    lat: parseCoord(a.str_agelatitude, true),
-    lng: parseCoord(a.str_agelongitude, false),
+    ageId: a.lg_ageid != null ? String(a.lg_ageid) : null,
+    ageCode: a.str_agecode ?? '',
+    ageDescription: a.str_agedescription ?? '',
+    // str_ageville est l'unique champ de localisation administrative
+    ageVille: a.str_ageville ?? '',
+    ageLocalisation: a.str_agelocalisation ?? null,
+    ageHours: a.str_agehours ?? '',
+    ageOpenUntil: a.str_ageopenuntil ?? null,
+    agePhone: a.str_agephone ?? '',
+    ageStatus: a.str_agestatus ?? '',
+    ageTotalWaiting: toNumber(a.int_agetotalwaiting),
+    ageWaitMinutes: waitMin,
+    ageWaitMinutesCaisse: toNumber(a.int_agewaitminutes_caisse),
+    ageWaitMinutesGestionnaire: toNumber(a.int_agewaitminutes_gestionnaire),
+    ageAffluence: computeAffluence(a.str_ageaffluence, waitMin),
+    ageTrend: a.str_agetrend ?? '',
+    ageOperateursPresents: toNumber(a.int_ageoperateurs_presents),
+    ageOperateursCaisse: toNumber(a.int_ageoperateurs_caisse),
+    ageOperateursGestionnaire: toNumber(a.int_ageoperateurs_gestionnaire),
+    ageOperateursPolyvalents: toNumber(a.int_ageoperateurs_polyvalents),
+    ageOperateursSansFamille: toNumber(a.int_ageoperateurs_sans_famille),
+    ageWaitingCaisse: toNumber(a.int_agewaiting_caisse),
+    ageWaitingGestionnaire: toNumber(a.int_agewaiting_gestionnaire),
+    ageCapaciteCaisse: toNumber(a.num_agecapacite_caisse),
+    ageCapaciteGestionnaire: toNumber(a.num_agecapacite_gestionnaire),
+    ageLatitude: parseCoord(a.str_agelatitude, true),
+    ageLongitude: parseCoord(a.str_agelongitude, false),
+    prestations: (Array.isArray(a.prestations) ? a.prestations : []).map(normalizePrestation),
   };
 }
 
@@ -148,50 +125,38 @@ function toBool(v) {
 }
 
 /**
- * Normalise un GAB brut de l'API S2Q (configuration-service/public/agences?type=gab)
- * vers le modèle du frontend. Les GAB n'ont ni file d'attente ni affluence.
+ * Normalise un GAB brut de l'API S2Q vers le modèle frontend (plat, préfixes métier).
+ * Les GAB n'ont ni file d'attente ni affluence.
  * @param {any} g
  */
-function normalizeGab(g) {
+export function normalizeGab(g) {
   return {
-    id: String(g.lg_ageid ?? ''),
     kind: 'gab',
-    code: g.str_agecode || '',
-    name: g.str_agedescription || '',
-    city: g.str_ageville || '',
-    address: g.str_agelocalisation || null,
-    hours: '',
-    openUntil: null,
-    phone: '',
-    status: '',
-    // Pas de données temps réel pour un GAB
-    waitingClients: null,
-    waitMinutes: null,
-    currentWaitTime: '',
-    affluence: '',
-    trend: '',
-    operatorsPresent: null,
-    operators: { present: null, caisse: null, gestionnaire: null, polyvalents: null, sansFamille: null },
-    caisse: { waiting: null, waitMinutes: null, currentWaitTime: '', operatorsPresent: null, capacity: null },
-    gestionnaire: { waiting: null, waitMinutes: null, currentWaitTime: '', operatorsPresent: null, capacity: null },
-    prestations: [],
-    // Champs spécifiques GAB
-    terminalId: g.str_gabterminalid || '',
-    type: g.str_gabtype || '',
-    etat: g.str_gabetat || '',
-    h24: toBool(g.bln_gab24h),
-    retrait: toBool(g.bln_gabretrait),
-    depot: toBool(g.bln_gabdepot),
-    paiement: toBool(g.bln_gabpaiement),
-    change: toBool(g.bln_gabchange),
-    devises: g.str_gabdevises || '',
-    montantMax: g.numeric_gabmontantmax != null ? Number(g.numeric_gabmontantmax) : null,
-    emplacement: g.str_gabemplacement || '',
-    contact: g.str_gabcontact || '',
-    pmr: toBool(g.bln_gabaccespmr),
-    prochaineMaintenance: g.dt_gabprochainemaintenance || '',
-    lat: parseCoord(g.str_agelatitude, true),
-    lng: parseCoord(g.str_agelongitude, false),
+    ageId: g.lg_ageid != null ? String(g.lg_ageid) : null,
+    ageCode: g.str_agecode ?? '',
+    ageDescription: g.str_agedescription ?? '',
+    ageVille: g.str_ageville ?? '',
+    ageLocalisation: g.str_agelocalisation ?? null,
+    ageHours: g.str_agehours ?? '',
+    ageOpenUntil: g.str_ageopenuntil ?? null,
+    agePhone: g.str_agephone ?? '',
+    ageStatus: g.str_agestatus ?? '',
+    ageLatitude: parseCoord(g.str_agelatitude, true),
+    ageLongitude: parseCoord(g.str_agelongitude, false),
+    gabTerminalId: g.str_gabterminalid ?? '',
+    gabType: g.str_gabtype ?? '',
+    gabEtat: g.str_gabetat ?? '',
+    gab24h: toBool(g.bln_gab24h),
+    gabRetrait: toBool(g.bln_gabretrait),
+    gabDepot: toBool(g.bln_gabdepot),
+    gabPaiement: toBool(g.bln_gabpaiement),
+    gabChange: toBool(g.bln_gabchange),
+    gabDevises: g.str_gabdevises ?? '',
+    gabMontantMax: toNumber(g.numeric_gabmontantmax),
+    gabEmplacement: g.str_gabemplacement ?? '',
+    gabContact: g.str_gabcontact ?? '',
+    gabAccesPmr: toBool(g.bln_gabaccespmr),
+    gabProchaineMaintenance: g.dt_gabprochainemaintenance ?? '',
   };
 }
 

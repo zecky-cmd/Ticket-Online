@@ -12,13 +12,13 @@ import { formatDistance } from '../utils/geoUtils';
 export default function AgencyCard({ agency, isSelected, onClick }) {
   const { isGab, isClosed, caisse, gestionnaire, operatorsSummary } = getAgenceSummary(agency);
   const primaryColor = usePrimaryColor();
-  const gabState = isGab ? getGabState(agency.etat) : null;
+  const gabState = isGab ? getGabState(agency.gabEtat) : null;
   const dotColor = isGab ? gabState.color : (isClosed ? '#94a3b8' : primaryColor);
   const distanceFormatted = formatDistance(agency.distance);
 
   const subline = isGab
-    ? [agency.h24 ? '24h/24' : '', agency.city].filter(Boolean).join(' · ')
-    : [agency.city, operatorsSummary, agency.openUntil ? `ouverte jusqu'à ${agency.openUntil}` : '']
+    ? [agency.gab24h ? '24h/24' : '', agency.ageVille].filter(Boolean).join(' · ')
+    : [agency.ageVille, operatorsSummary, agency.ageOpenUntil ? `ouverte jusqu'à ${agency.ageOpenUntil}` : '']
         .filter(Boolean)
         .join(' · ');
 
@@ -41,7 +41,7 @@ export default function AgencyCard({ agency, isSelected, onClick }) {
         <div className="min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
             <p className="font-bold text-slate-900 text-sm leading-snug truncate">
-              {agency.name}
+              {agency.ageDescription}
             </p>
             {isGab && (
               <span
