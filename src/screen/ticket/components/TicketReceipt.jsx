@@ -24,7 +24,7 @@ export default function TicketReceipt({ ticket, isGestionnaire: isGestionnairePr
   const email = ticket?.email || '';
   const phoneNumber = ticket?.phoneNumber || '';
   const isGestionnaire =
-    isGestionnaireProp !== undefined ? isGestionnaireProp : Boolean(ticket?.gestionnaire);
+    isGestionnaireProp !== undefined ? isGestionnaireProp : Boolean(ticket?.gestionnaireLabel);
 
   // Compte à rebours de fermeture automatique (comme satisfaction)
   const [secondsLeft, setSecondsLeft] = useState(6);

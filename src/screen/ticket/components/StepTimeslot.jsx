@@ -146,12 +146,12 @@ export default function StepTimeslot({
     }
   }, [selectedDate, today, setSelectedDate]);
 
-  const openingTime = dayAvailability?.openingTime || '08:00';
-  const closingTime = dayAvailability?.closingTime || '18:00';
+  const openingTime = dayAvailability?.heureOuverture || '08:00';
+  const closingTime = dayAvailability?.heureFermeture || '18:00';
   const isFerie = Boolean(dayAvailability?.isFerie);
   const isGestionnaireAbsent = Boolean(dayAvailability?.isGestionnaireAbsent);
   // Heures absentes = agence fermée / horaires non configurés ce jour-là
-  const isClosed = Boolean(dayAvailability) && (!dayAvailability?.openingTime || !dayAvailability?.closingTime);
+  const isClosed = Boolean(dayAvailability) && (!dayAvailability?.heureOuverture || !dayAvailability?.heureFermeture);
   const isDayBlocked = isFerie || isGestionnaireAbsent || isClosed;
 
   // Calcul dynamique des heures ouvrées disponibles (ex: 08 à 18)

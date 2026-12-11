@@ -266,7 +266,7 @@ export default function TicketScreen({
       .getCaptcha()
       .then((challenge) => {
         if (!active) return;
-        setCaptcha(challenge.token ? challenge : null);
+        setCaptcha(challenge.captchaToken ? challenge : null);
         setCaptchaLoading(false);
       })
       .catch((err) => {
@@ -406,7 +406,7 @@ export default function TicketScreen({
       return;
     }
 
-    if (captcha?.token && !captchaAnswer.trim()) {
+    if (captcha?.captchaToken && !captchaAnswer.trim()) {
       setErrorMessage('Veuillez recopier le code de sécurité affiché.');
       return;
     }
@@ -441,7 +441,7 @@ export default function TicketScreen({
         firstName: firstName.trim(),
         phoneNumber: effectivePhone,
         email: effectiveEmail,
-        captchaToken: captcha?.token || '',
+        captchaToken: captcha?.captchaToken || '',
         captchaAnswer: captchaAnswer.trim(),
       };
 
@@ -461,7 +461,7 @@ export default function TicketScreen({
         return;
       }
 
-      if (status === 400 && !captcha?.token) {
+      if (status === 400 && !captcha?.captchaToken) {
         setErrorMessage('Veuillez recopier le code de sécurité pour valider.');
         refreshCaptcha();
         return;
@@ -533,9 +533,9 @@ export default function TicketScreen({
         setErrorMessage('Le conseiller sélectionné est absent ce jour-là. Veuillez choisir une autre date.');
         return;
       }
-      if (dayAvailability?.openingTime && dayAvailability?.closingTime) {
-        if (selectedTime < dayAvailability.openingTime || selectedTime > dayAvailability.closingTime) {
-          setErrorMessage(`L'heure doit être comprise entre ${dayAvailability.openingTime} et ${dayAvailability.closingTime}.`);
+      if (dayAvailability?.heureOuverture && dayAvailability?.heureFermeture) {
+        if (selectedTime < dayAvailability.heureOuverture || selectedTime > dayAvailability.heureFermeture) {
+          setErrorMessage(`L'heure doit être comprise entre ${dayAvailability.heureOuverture} et ${dayAvailability.heureFermeture}.`);
           return;
         }
       }
@@ -590,8 +590,8 @@ export default function TicketScreen({
       if (!selectedDate || !selectedTime) return true;
       if (dayLoading) return true;
       if (dayAvailability?.isFerie || dayAvailability?.isGestionnaireAbsent) return true;
-      if (dayAvailability?.openingTime && dayAvailability?.closingTime) {
-        if (selectedTime < dayAvailability.openingTime || selectedTime > dayAvailability.closingTime) {
+      if (dayAvailability?.heureOuverture && dayAvailability?.heureFermeture) {
+        if (selectedTime < dayAvailability.heureOuverture || selectedTime > dayAvailability.heureFermeture) {
           return true;
         }
       }
@@ -666,7 +666,7 @@ export default function TicketScreen({
         <div className="flex items-center justify-between pb-2 shrink-0">
           <div>
             <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-400">
-              {currentAgency ? currentAgency.name : 'Rendez-vous en ligne'}
+              {currentAgency ? currentAgency.ageDescription : 'Rendez-vous en ligne'}
             </span>
           </div>
 
@@ -803,7 +803,7 @@ export default function TicketScreen({
           errorMessage={errorMessage}
           phoneNumber={phoneNumber}
           email={email}
-          agencyName={currentAgency?.name || ''}
+          agencyName={currentAgency?.ageDescription || ''}
           selectedDate={selectedDate}
           selectedTime={selectedTime}
           isGestionnaire={needsGestionnaire}

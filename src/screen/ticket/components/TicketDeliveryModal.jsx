@@ -89,7 +89,7 @@ export default function TicketDeliveryModal({
       return;
     }
 
-    if (captcha?.token && !captchaAnswer.trim()) {
+    if (captcha?.captchaToken && !captchaAnswer.trim()) {
       setLocalCaptchaError('Veuillez recopier le code de sécurité affiché.');
       return;
     }
@@ -102,7 +102,7 @@ export default function TicketDeliveryModal({
 
   const readableDate = formatReadableDate(selectedDate);
   const isConfirmDisabled =
-    isSubmitting || Boolean(captcha?.token && !captchaAnswer.trim());
+    isSubmitting || Boolean(captcha?.captchaToken && !captchaAnswer.trim());
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200">
@@ -263,10 +263,10 @@ export default function TicketDeliveryModal({
               </button>
             </div>
 
-            {captcha?.image ? (
+            {captcha?.captchaImage ? (
               <div className="flex items-center gap-3 flex-wrap">
                 <img
-                  src={captcha.image}
+                  src={captcha.captchaImage}
                   alt="Code de sécurité anti-robot"
                   className="h-12 sm:h-14 rounded-lg border border-slate-200 bg-white shadow-2xs select-none"
                 />
@@ -307,7 +307,7 @@ export default function TicketDeliveryModal({
             {localCaptchaError && (
               <p className="text-[11px] font-bold text-rose-600">{localCaptchaError}</p>
             )}
-            {captcha?.image && captchaError && (
+            {captcha?.captchaImage && captchaError && (
               <p className="text-[11px] text-rose-600 font-medium">{captchaError}</p>
             )}
           </div>
