@@ -111,15 +111,26 @@ export default function TicketScreen({
 
   // Objets résolus
   const currentAgency = agencies.find((a) => String(a.ageId) === String(selectedAgencyId)) || null;
-  const currentService = services.find((s) => s.id === selectedServiceId) || null;
-  const currentPrestation = currentService?.prestations?.find((p) => p.id === selectedPrestationId) || null;
-  const needsGestionnaire = currentPrestation?.serviceType === 'gestionnaire';
+  const currentService = services.find((s) => s.serId === selectedServiceId) || null;
+  const currentPrestation = currentService?.prestations?.find((p) => p.presId === selectedPrestationId) || null;
+  const needsGestionnaire = currentPrestation?.presType === 'gestionnaire';
   const currentGestionnaire = useMemo(() => {
     if (!selectedGestionnaireId) return null;
     if (selectedGestionnaireId === 'auto') {
-      return { id: 'auto', name: 'Sans préférence', isAuto: true, managerToken: '' };
+      return {
+        utiId: null,
+        usrId: '',
+        managerToken: '',
+        utiFirstLastname: 'Sans préférence',
+        rolLibelle: 'Affectation automatique',
+        typeRoleLibelle: '',
+        agrTypeLibelle: '',
+        utiPic: null,
+        fileAttente: null,
+        isAuto: true,
+      };
     }
-    return gestionnaires.find((g) => String(g.id) === String(selectedGestionnaireId)) || null;
+    return gestionnaires.find((g) => String(g.managerToken) === String(selectedGestionnaireId)) || null;
   }, [gestionnaires, selectedGestionnaireId]);
 
   // Étapes épurées en 3 temps
@@ -313,13 +324,13 @@ export default function TicketScreen({
 
   // Clic sur une tuile d'opération
   const handleSelectPrestation = (/** @type {any} */ pres, /** @type {any} */ serviceGroup) => {
-    setSelectedServiceId(serviceGroup.id);
-    setSelectedPrestationId(pres.id);
+    setSelectedServiceId(serviceGroup.serId);
+    setSelectedPrestationId(pres.presId);
     setSelectedGestionnaireId(null);
     setErrorMessage('');
 
-    if (pres.serviceType === 'gestionnaire') {
-      loadGestionnaires(pres.id);
+    if (pres.presType === 'gestionnaire') {
+      loadGestionnaires(pres.presId);
     } else {
       setGestionnaires([]);
     }

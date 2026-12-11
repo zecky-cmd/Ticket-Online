@@ -39,12 +39,18 @@ function GestionnairesBorneView({
   const allGestionnaires = useMemo(() => {
     return [
       {
-        id: 'auto',
-        name: 'Sans préférence',
-        role: 'Affectation automatique',
+        utiId: null,
+        usrId: '',
+        managerToken: '',
+        utiFirstLastname: 'Sans préférence',
+        rolLibelle: 'Affectation automatique',
+        typeRoleLibelle: '',
+        agrTypeLibelle: '',
+        utiPic: null,
+        fileAttente: null,
         isAuto: true,
       },
-      ...gestionnaires.filter((g) => !g.isAuto && g.id !== 'auto'),
+      ...gestionnaires.filter((g) => !g.isAuto),
     ];
   }, [gestionnaires]);
 
@@ -72,9 +78,9 @@ function GestionnairesBorneView({
               Opération sélectionnée
             </span>
             <p className="text-xs sm:text-sm font-extrabold text-slate-900 truncate">
-              {selectedPrestation?.name || 'Opération'}{' '}
+              {selectedPrestation?.presName || 'Opération'}{' '}
               <span className="text-slate-400 font-normal">
-                • {selectedService?.name || 'Service'}
+                • {selectedService?.serName || 'Service'}
               </span>
             </p>
           </div>
@@ -131,13 +137,14 @@ function GestionnairesBorneView({
 
             <div className="flex-1 grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-2.5">
               {visibleGestionnaires.map((g) => {
-                const isSelected = Boolean(selectedGestionnaireId) && String(selectedGestionnaireId) === String(g.id);
+                const selectionId = g.isAuto ? 'auto' : g.managerToken;
+                const isSelected = Boolean(selectedGestionnaireId) && String(selectedGestionnaireId) === String(selectionId);
 
                 return (
                   <button
-                    key={g.id}
+                    key={selectionId}
                     type="button"
-                    onClick={() => onSelectGestionnaireId(g.id)}
+                    onClick={() => onSelectGestionnaireId(selectionId)}
                     className={`flex items-center gap-2.5 p-2 sm:p-2.5 rounded-xl text-left transition-all cursor-pointer select-none shadow-2xs relative group min-h-[64px] ${
                       isSelected
                         ? 'bg-slate-50 border-2 text-slate-900 shadow-sm ring-2 ring-emerald-500/15'
@@ -157,8 +164,8 @@ function GestionnairesBorneView({
                     >
                       {g.isAuto ? (
                         <Users className="w-4 h-4" />
-                      ) : g.pic ? (
-                        <img src={g.pic} alt="" className="w-full h-full rounded-lg object-cover" />
+                      ) : g.utiPic ? (
+                        <img src={g.utiPic} alt="" className="w-full h-full rounded-lg object-cover" />
                       ) : (
                         <User className="w-4 h-4" />
                       )}
@@ -166,23 +173,23 @@ function GestionnairesBorneView({
 
                     <div className="flex-1 min-w-0 pr-3">
                       <p className={`text-xs tracking-tight truncate ${isSelected ? 'font-black text-slate-950' : 'font-bold text-slate-900'}`}>
-                        {g.name}
+                        {g.utiFirstLastname}
                       </p>
                       <p className="text-[10px] text-slate-400 truncate mt-0.5 font-normal">
-                        {g.role || 'Conseiller clientèle'}
+                        {g.rolLibelle || 'Conseiller clientèle'}
                       </p>
 
                       {/* Indicateur de file d'attente globale */}
-                      {!g.isAuto && g.waiting != null && (
+                      {!g.isAuto && g.fileAttente?.nombrePersonnes != null && (
                         <div className="flex items-center gap-1.5 mt-1 text-[10px] font-semibold">
                           <span className="flex items-center gap-0.5 text-slate-700 font-bold">
                             <Users className="w-2.5 h-2.5 text-emerald-600 shrink-0" />
-                            {g.waiting} <span className="font-normal text-slate-400">att.</span>
+                            {g.fileAttente.nombrePersonnes} <span className="font-normal text-slate-400">att.</span>
                           </span>
                           <span className="text-slate-300">•</span>
                           <span className="flex items-center gap-0.5 text-slate-600">
                             <Clock className="w-2.5 h-2.5 text-slate-400 shrink-0" />
-                            {g.waitMinutes} min
+                            {g.fileAttente.tempsAttenteGlobalMinutes ?? '—'} min
                           </span>
                         </div>
                       )}
@@ -254,7 +261,7 @@ export default function StepAgencyPrestation({
   const { currentPrestation, currentService } = (() => {
     if (!selectedPrestationId) return { currentPrestation: null, currentService: null };
     for (const s of services) {
-      const p = (s.prestations || []).find((pres) => pres.id === selectedPrestationId);
+      const p = (s.prestations || []).find((pres) => pres.presId === selectedPrestationId);
       if (p) return { currentPrestation: p, currentService: s };
     }
     return { currentPrestation: null, currentService: null };
@@ -262,7 +269,7 @@ export default function StepAgencyPrestation({
 
   const handlePrestationClick = (pres, serviceGroup) => {
     onSelectPrestation(pres, serviceGroup);
-    if (pres.serviceType === 'gestionnaire') {
+    if (pres.presType === 'gestionnaire') {
       setIsViewingGestionnaires(true);
     } else {
       setIsViewingGestionnaires(false);
@@ -337,7 +344,7 @@ export default function StepAgencyPrestation({
 
                 return (
                   <ServicePrestationsPagedGrid
-                    key={serviceGroup.id}
+                    key={serviceGroup.serId}
                     serviceGroup={serviceGroup}
                     prestations={prestations}
                     selectedPrestationId={selectedPrestationId}

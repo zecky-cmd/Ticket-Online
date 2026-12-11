@@ -76,7 +76,7 @@ export default function SatisfactionStepContext({
 
               return (
                 <ServicePrestationsPagedGrid
-                  key={serviceGroup.id}
+                  key={serviceGroup.serId}
                   serviceGroup={serviceGroup}
                   prestations={prestations}
                   selectedPrestationId={selectedPrestationId}

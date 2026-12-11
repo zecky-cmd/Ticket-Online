@@ -55,9 +55,9 @@ export default function useSatisfactionFlow({ isOpen, onClose }) {
   const [errorMessage, setErrorMessage] = useState('');
 
   // Objets résolus
-  const currentService = services.find((s) => s.id === selectedServiceId) || null;
+  const currentService = services.find((s) => s.serId === selectedServiceId) || null;
   const currentPrestation =
-    currentService?.prestations?.find((p) => p.id === selectedPrestationId) || null;
+    currentService?.prestations?.find((p) => p.presId === selectedPrestationId) || null;
 
   /** Sélectionne l'agence et charge ses services */
   const selectAgency = async (/** @type {string} */ id) => {
@@ -137,8 +137,8 @@ export default function useSatisfactionFlow({ isOpen, onClose }) {
 
   /** Sélectionne la prestation et son service */
   const selectPrestation = (/** @type {any} */ pres, /** @type {any} */ serviceGroup) => {
-    const pId = pres && typeof pres === 'object' ? pres.id : pres;
-    const sId = serviceGroup && typeof serviceGroup === 'object' ? serviceGroup.id : serviceGroup;
+    const pId = pres && typeof pres === 'object' ? pres.presId : pres;
+    const sId = serviceGroup && typeof serviceGroup === 'object' ? serviceGroup.serId : serviceGroup;
     setSelectedPrestationId(pId);
     if (sId) {
       setSelectedServiceId(sId);
@@ -159,8 +159,8 @@ export default function useSatisfactionFlow({ isOpen, onClose }) {
     try {
       const res = await satisfactionService.saveVote({
         lg_ageid: selectedAgencyId,
-        lg_serid: currentService?.id,
-        lg_presid: currentPrestation?.id,
+        lg_serid: currentService?.serId,
+        lg_presid: currentPrestation?.presId,
         lg_satisid: satis.id,
       });
       if (res?.success) setVoteId(res.voteId || null);
@@ -194,8 +194,8 @@ export default function useSatisfactionFlow({ isOpen, onClose }) {
     try {
       const res = await satisfactionService.saveVote({
         lg_ageid: selectedAgencyId,
-        lg_serid: currentService?.id,
-        lg_presid: currentPrestation?.id,
+        lg_serid: currentService?.serId,
+        lg_presid: currentPrestation?.presId,
         lg_satisid: selectedSatis?.id,
         int_npsnote: npsNote,
         lg_jusid: selectedJustificatif?.id || undefined,

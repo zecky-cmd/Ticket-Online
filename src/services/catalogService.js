@@ -3,33 +3,40 @@ import { API_SERVICES } from './serveur';
 import { extractList } from './apiHelpers';
 
 /**
- * Résout le type de service/prestation : "1" = caisse, sinon gestionnaire.
- * @param {string|number} [strPrestype]
+ * Résout le type de prestation lisible : "1" = caisse, sinon gestionnaire.
+ * @param {string|number} [strPresType]
  */
-function resolveType(strPrestype) {
-  return String(strPrestype) === '1' ? 'caisse' : 'gestionnaire';
+function resolveType(strPresType) {
+  return String(strPresType) === '1' ? 'caisse' : 'gestionnaire';
 }
 
-function normalizePrestation(p) {
+/**
+ * Normalise une prestation brute (modèle plat, préfixes métier préservés).
+ * @param {any} p
+ */
+export function normalizePrestation(p) {
   return {
-    id: String(p.lg_presid ?? p.id ?? ''),
-    name: p.str_presname || p.name || '',
-    description: p.str_presdescription || p.description || '',
+    presId: p.lg_presid != null ? String(p.lg_presid) : null,
+    presName: p.str_presname ?? '',
+    presDescription: p.str_presdescription ?? '',
     // Alias API : URL dédiée, nom de fichier ou URL générique
-    image: p.str_presimageurl || p.str_presimage || p.urlImage || p.image || null,
-    serviceType: resolveType(p.str_prestype ?? p.serviceType),
+    presImageUrl: p.str_presimageurl || p.str_presimage || p.urlImage || p.image || null,
+    presType: resolveType(p.str_prestype),
   };
 }
 
-function normalizeService(s) {
+/**
+ * Normalise un service brut du catalogue.
+ * @param {any} s
+ */
+export function normalizeService(s) {
   return {
-    id: String(s.lg_serid ?? s.id ?? ''),
-    name: s.str_sername || s.name || '',
-    description: s.str_serdescription || s.description || '',
+    serId: s.lg_serid != null ? String(s.lg_serid) : null,
+    serName: s.str_sername ?? '',
+    serDescription: s.str_serdescription ?? '',
     // Alias API : URL dédiée, nom de fichier ou URL générique
-    image: s.str_serimageurl || s.str_serimage || s.urlImage || s.image || null,
-    serviceType: resolveType(s.str_prestype ?? s.serviceType),
-    prestations: (s.prestations || []).map(normalizePrestation),
+    serImageUrl: s.str_serimageurl || s.str_serimage || s.urlImage || s.image || null,
+    presType: resolveType(s.str_prestype),
   };
 }
 

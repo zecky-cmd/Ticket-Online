@@ -47,9 +47,9 @@ export const ticketService = {
 
     // Payload conforme au contrat backend S2Q (POST /rendezvous)
     const body = {
-      lg_ageid: String(agency?.id ?? ''),
-      lg_presid: String(prestation?.id ?? ''),
-      manager_token: String(gestionnaire?.managerToken ?? gestionnaire?.usrid ?? ''),
+      lg_ageid: String(agency?.ageId ?? ''),
+      lg_presid: String(prestation?.presId ?? ''),
+      manager_token: String(gestionnaire?.managerToken ?? gestionnaire?.usrId ?? ''),
       captcha_token: captchaToken,
       captcha_answer: String(captchaAnswer).trim(),
       int_ticclient: isClient ? '1' : '0',
@@ -58,7 +58,7 @@ export const ticketService = {
         date: timeslot?.date || '',
         time: timeslot?.time || '',
       },
-      serviceName: prestation?.name || '',
+      serviceName: prestation?.presName || '',
       str_ncompteclient: isClient ? accountNumber : '',
       str_ticemail: email || '',
       str_ticlangueclient: 'fr',
@@ -74,12 +74,12 @@ export const ticketService = {
       id: data.lg_ticid || null,
       rdvId: data.lg_rdvid || null,
       code: data.str_ticnumero || '',
-      agency: data.str_agedescription || agency?.name || '',
-      serviceName: data.str_sername || service?.name || '',
-      prestationName: data.str_presname || prestation?.name || '',
+      agency: data.str_agedescription || agency?.ageDescription || '',
+      serviceName: data.str_sername || service?.serName || '',
+      prestationName: data.str_presname || prestation?.presName || '',
       gestionnaire: gestionnaire?.isAuto
         ? 'Premier disponible (Attribution auto)'
-        : gestionnaire?.name || '',
+        : gestionnaire?.utiFirstLastname || '',
       isClient: Boolean(isClient),
       accountNumber: isClient ? accountNumber : '',
       appointmentTime: data.dt_rdv && data.hr_debut

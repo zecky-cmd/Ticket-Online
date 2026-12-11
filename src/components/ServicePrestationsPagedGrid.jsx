@@ -11,7 +11,7 @@ const PRESTATIONS_PAGE_SIZE = 8;
  * 4 colonnes x 2 lignes max par page (8 tuiles max)
  *
  * @param {Object} props
- * @param {any} props.serviceGroup - Groupe service (name, image, serviceType)
+ * @param {any} props.serviceGroup - Groupe service (serName, serImageUrl, presType)
  * @param {Array} [props.prestations] - Prestations à afficher
  * @param {string|null} props.selectedPrestationId
  * @param {(pres: any, serviceGroup: any) => void} props.onSelectPrestation
@@ -31,7 +31,7 @@ export default function ServicePrestationsPagedGrid({
   if (lastSelection !== selectedPrestationId) {
     setLastSelection(selectedPrestationId);
     if (selectedPrestationId) {
-      const index = prestations.findIndex((p) => p.id === selectedPrestationId);
+      const index = prestations.findIndex((p) => p.presId === selectedPrestationId);
       if (index !== -1) {
         setPage(Math.floor(index / PRESTATIONS_PAGE_SIZE));
       }
@@ -53,14 +53,14 @@ export default function ServicePrestationsPagedGrid({
       <div className="flex items-center gap-2 pb-2.5 mb-2 border-b border-slate-100">
         <div className="w-6 h-6 rounded-lg bg-slate-100 flex items-center justify-center text-slate-600 shrink-0">
           <ServiceIcon
-            image={serviceGroup.image}
+            image={serviceGroup.serImageUrl}
             kind="service"
             className="w-3.5 h-3.5"
           />
         </div>
 
         <h4 className="font-extrabold text-xs sm:text-sm text-slate-900 tracking-tight">
-          {serviceGroup.name}
+          {serviceGroup.serName}
         </h4>
 
         {hasPagination && (
@@ -91,11 +91,11 @@ export default function ServicePrestationsPagedGrid({
 
         <div className="flex-1 grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-2.5">
           {visiblePrestations.map((pres) => {
-            const isSelected = selectedPrestationId === pres.id;
+            const isSelected = selectedPrestationId === pres.presId;
 
             return (
               <button
-                key={pres.id}
+                key={pres.presId}
                 type="button"
                 onClick={() => onSelectPrestation(pres, serviceGroup)}
                 className={`flex flex-col items-center justify-center p-2.5 sm:p-3 rounded-xl text-center transition-all cursor-pointer relative select-none shadow-2xs group min-h-[92px] ${
@@ -124,7 +124,7 @@ export default function ServicePrestationsPagedGrid({
                   }`}
                 >
                   <ServiceIcon
-                    image={pres.image}
+                    image={pres.presImageUrl}
                     kind="prestation"
                     className="w-4 h-4"
                   />
@@ -136,7 +136,7 @@ export default function ServicePrestationsPagedGrid({
                     isSelected ? 'text-slate-950' : 'text-slate-800'
                   }`}
                 >
-                  {pres.name}
+                  {pres.presName}
                 </span>
               </button>
             );
